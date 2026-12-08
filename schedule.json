@@ -40,6 +40,13 @@
           "title": "Wake up",
           "start": "05:30",
           "end": "05:40",
+          "days": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday"
+          ],
           "icon": "sun",
           "color": "amber",
           "note": "Drink water"
@@ -49,6 +56,13 @@
           "title": "Americano",
           "start": "05:40",
           "end": "06:00",
+          "days": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday"
+          ],
           "icon": "coffee",
           "color": "amber",
           "note": "No sugar",
@@ -167,6 +181,13 @@
           "title": "Shower and change",
           "start": "07:05",
           "end": "07:30",
+          "days": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday"
+          ],
           "showEnd": true,
           "icon": "shower",
           "color": "mint"
@@ -176,15 +197,129 @@
           "title": "Breakfast",
           "start": "07:30",
           "end": "08:00",
+          "days": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday"
+          ],
           "icon": "utensils",
           "color": "amber",
           "note": "3 eggs, 150 g cooked brown rice, and half an avocado. Water and unsweetened Americano."
+        },
+        {
+          "id": "activity-weekend-wake",
+          "title": "Wake up",
+          "start": "06:30",
+          "end": "06:40",
+          "days": [
+            "saturday",
+            "sunday"
+          ],
+          "icon": "sun",
+          "color": "amber",
+          "note": "Drink water"
+        },
+        {
+          "id": "activity-weekend-coffee",
+          "title": "Americano",
+          "start": "06:40",
+          "end": "07:00",
+          "days": [
+            "saturday",
+            "sunday"
+          ],
+          "icon": "coffee",
+          "color": "amber",
+          "note": "No sugar",
+          "optional": true
+        },
+        {
+          "id": "activity-saturday-breakfast",
+          "title": "Breakfast",
+          "start": "07:00",
+          "end": "08:00",
+          "days": [
+            "saturday"
+          ],
+          "showEnd": true,
+          "icon": "utensils",
+          "color": "amber",
+          "note": "Review your lesson. 3 eggs, 150 g cooked brown rice, and half an avocado."
+        },
+        {
+          "id": "activity-sunday-breakfast",
+          "title": "Breakfast",
+          "start": "07:00",
+          "end": "08:00",
+          "days": [
+            "sunday"
+          ],
+          "showEnd": true,
+          "icon": "utensils",
+          "color": "amber",
+          "note": "Slow morning. 3 eggs, 150 g cooked brown rice, and half an avocado."
+        },
+        {
+          "id": "activity-walking",
+          "title": "Easy treadmill walk",
+          "start": "08:00",
+          "end": "08:25",
+          "days": [
+            "saturday",
+            "sunday"
+          ],
+          "showEnd": true,
+          "icon": "walk",
+          "color": "mint",
+          "optional": true
+        },
+        {
+          "id": "activity-saturday-shower",
+          "title": "Shower and change",
+          "start": "08:25",
+          "end": "08:50",
+          "days": [
+            "saturday"
+          ],
+          "showEnd": true,
+          "icon": "shower",
+          "color": "mint",
+          "note": "At home. Grab your teaching bag."
+        },
+        {
+          "id": "activity-sunday-ready",
+          "title": "Get ready",
+          "start": "08:25",
+          "end": "08:50",
+          "days": [
+            "sunday"
+          ],
+          "showEnd": true,
+          "icon": "bag",
+          "color": "blue",
+          "note": "Review your lesson."
+        },
+        {
+          "id": "activity-weekend-teaching",
+          "title": "Teaching",
+          "start": "09:00",
+          "end": "12:00",
+          "days": [
+            "sunday",
+            "saturday"
+          ],
+          "showEnd": true,
+          "icon": "book",
+          "color": "blue",
+          "classes": []
         }
       ]
     },
     {
       "id": "phase-1",
-      "title": "Work Time",
+      "title": "Daytime",
       "items": [
         {
           "id": "activity-office",
@@ -219,6 +354,18 @@
           "color": "amber",
           "note": "150–200 g unsweetened Greek yoghurt with banana, berries or papaya.",
           "optional": true
+        },
+        {
+          "id": "activity-monday-prep",
+          "title": "Get ready for Monday",
+          "start": "16:00",
+          "end": "16:30",
+          "days": [
+            "sunday"
+          ],
+          "showEnd": true,
+          "icon": "bag",
+          "color": "blue"
         }
       ]
     },
@@ -308,43 +455,29 @@
           "title": "Sleep",
           "start": "21:30",
           "end": "05:30",
+          "days": [
+            "sunday",
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday"
+          ],
           "icon": "moon",
           "color": "lavender",
           "note": "No phone in bed. Alarm 5:30 AM."
-        }
-      ]
-    },
-    {
-      "id": "phase-3",
-      "title": "Weekend",
-      "items": [
-        {
-          "id": "activity-walking",
-          "title": "Walk",
-          "start": "06:00",
-          "end": "07:00",
-          "days": [
-            "sunday",
-            "saturday"
-          ],
-          "icon": "walk",
-          "color": "mint",
-          "note": "Keep the same sleep times as weekdays.",
-          "showEnd": true
         },
         {
-          "id": "activity-weekend-teaching",
-          "title": "Weekend teaching",
-          "start": "09:00",
-          "end": "12:00",
+          "id": "activity-weekend-sleep",
+          "title": "Sleep",
+          "start": "21:30",
+          "end": "06:30",
           "days": [
-            "sunday",
+            "friday",
             "saturday"
           ],
-          "showEnd": true,
-          "icon": "book",
-          "color": "blue",
-          "classes": []
+          "icon": "moon",
+          "color": "lavender",
+          "note": "No phone in bed. Alarm 6:30 AM."
         }
       ]
     }
