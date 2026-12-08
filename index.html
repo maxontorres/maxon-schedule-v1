@@ -41,6 +41,7 @@
 <div class="shell">
 <header class="top"><h1>Maxon OS</h1><button id="download-schedule" class="text-button" type="button" disabled>Download as text</button></header>
 <main>
+<div class="side">
 <section tabindex="-1" id="now" class="now-card" aria-labelledby="now-heading" hidden>
 <div class="now-top"><h2 id="now-heading"><span class="status-dot" aria-hidden="true"></span><span id="now-label">Now</span></h2><span class="now-clock"><span id="now-time"></span> <span class="now-zone">Vientiane</span></span></div>
 <div id="now-content" class="now-content" role="status" aria-live="polite" aria-atomic="true">
@@ -49,17 +50,20 @@
 <div class="now-next"><span id="next-icon" aria-hidden="true"></span><span class="next-text"><span class="next-label">Next</span><a id="next-activity" href="#now"></a></span><p id="next-time"></p></div>
 </div>
 </section>
+<details class="rules" id="nutrition" hidden><summary id="nutrition-toggle">Food rules<span class="toggle-icon" aria-hidden="true"></span></summary><div id="nutrition-details"></div></details>
+</div>
+<div class="day">
 <section id="day-picker" aria-labelledby="schedule-date" hidden>
 <div class="date-header">
 <h2 id="schedule-date" aria-live="polite"></h2>
-<button id="back-today" type="button" hidden>Back to today</button>
-<span class="week-arrows"><button type="button" id="previous-day" aria-label="Previous day">‹</button><button type="button" id="next-day" aria-label="Next day">›</button></span>
+<button id="back-today" type="button" title="Back to today (T)" hidden>Back to today</button>
+<span class="week-arrows"><button type="button" id="previous-day" aria-label="Previous day" title="Previous day (←)">‹</button><button type="button" id="next-day" aria-label="Next day" title="Next day (→)">›</button></span>
 </div>
 <div id="week-days" role="group" aria-label="Select schedule day"></div>
 </section>
 <button id="toggle-done" class="done-toggle" type="button" aria-expanded="false" hidden></button>
 <div class="timeline" aria-busy="true"><p class="schedule-message" role="status">Loading schedule…</p><noscript>Enable JavaScript to view the schedule.</noscript></div>
-<details class="rules" id="nutrition" hidden><summary>Food rules</summary><div id="nutrition-details"></div></details>
+</div>
 </main>
 </div>
 <dialog id="workout-dialog" class="workout-dialog" aria-labelledby="workout-title">

@@ -147,6 +147,16 @@ swipeArea.addEventListener("touchend", event => {
   swipeStart = null;
   if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 2) chooseDay(shiftDay(displayedDay, dx < 0 ? 1 : -1));
 }, {passive: true});
+// Keyboard: ← and → change day, T goes back to today.
+document.addEventListener("keydown", event => {
+  if (!displayedDay || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.target.closest?.("input, select, textarea, dialog, [contenteditable]")) return;
+  const step = {ArrowLeft: -1, ArrowRight: 1}[event.key];
+  if (step) chooseDay(shiftDay(displayedDay, step));
+  else if (event.key.toLowerCase() === "t" && !document.getElementById("back-today").hidden) chooseDay(null);
+  else return;
+  event.preventDefault();
+});
 document.getElementById("back-today").addEventListener("click", () => {
   chooseDay(null);
   weekDays.children[(new Date(displayedDay).getUTCDay() + 6) % 7].focus();
@@ -310,6 +320,20 @@ doneToggle?.addEventListener("click", async () => {
   }
   showDone = false;
   updateDoneToggle();
+});
+
+// Food rules slide open and closed instead of jumping.
+const rules = document.getElementById("nutrition");
+let rulesAnimating = false;
+document.getElementById("nutrition-toggle").addEventListener("click", async event => {
+  event.preventDefault();
+  if (rulesAnimating) return;
+  const details = document.getElementById("nutrition-details");
+  const opening = !rules.open;
+  rulesAnimating = true;
+  if (opening) { rules.open = true; await slide([details], true); }
+  else { rules.classList.add("is-closing"); await slide([details], false); rules.open = false; rules.classList.remove("is-closing"); }
+  rulesAnimating = false;
 });
 
 function durationLabel(minutes) {
