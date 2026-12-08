@@ -437,3 +437,75 @@ test('optional activities are marked next to their names and in current/next lab
   assert(text.includes('Yoghurt with fruit (optional)'));
   assert(!text.includes('Gym (optional)'));
 });
+
+function routineWithClasses() {
+  const data=structuredClone(routine);
+  const items=data.sections.flatMap(section=>section.items);
+  items.find(item=>item.id==='activity-teaching').classes=[
+    {name:'Term A class',startDate:'2026-10-01',finalExamDate:'2026-12-08'},
+    {name:'Term B class',startDate:'2026-12-09',finalExamDate:'2027-03-09'}
+  ];
+  items.find(item=>item.id==='activity-weekend-teaching').classes=[
+    {name:'Weekend class',startDate:'2026-11-01',finalExamDate:'2027-01-31'}
+  ];
+  return data;
+}
+test('teaching shows the current class and its inclusive final-exam date',async()=>{
+  const page=createPage(routineWithClasses());await page.context.loadRoutine();
+  page.context.updateActivity(new Date('2026-12-08T17:45:00+07:00'));
+  const row=page.document.getElementById('activity-teaching');
+  assert.equal(row.querySelector('h4').textContent,'Term A class');
+  assert.equal(row.querySelector('.class-final').textContent,'Final exam: Dec 8, 2026 · Today');
+  assert(row.querySelector('.class-final').classList.contains('is-today'));
+  assert.equal(page.document.getElementById('now-activity').textContent,'Teaching · Term A class');
+});
+test('class terms roll over using Vientiane calendar dates',async()=>{
+  const page=createPage(routineWithClasses());await page.context.loadRoutine();
+  page.context.updateActivity(new Date('2026-12-08T17:00:00Z'));
+  const row=page.document.getElementById('activity-teaching');
+  assert.equal(row.querySelector('h4').textContent,'Term B class');
+  assert.equal(row.querySelector('.class-final').textContent,'Final exam: Mar 9, 2027');
+  assert(!row.querySelector('.class-final').classList.contains('is-today'));
+  page.context.updateActivity(new Date('2027-03-10T17:45:00+07:00'));
+  assert.equal(row.querySelector('.class-empty').textContent,'No active classes');
+  assert.equal(page.document.getElementById('now-activity').textContent,'Teaching');
+});
+test('future classes are identified as upcoming without appearing as the current class',async()=>{
+  const page=createPage(routineWithClasses());await page.context.loadRoutine();
+  page.context.updateActivity(new Date('2026-09-28T17:45:00+07:00'));
+  const row=page.document.getElementById('activity-teaching');
+  assert.equal(row.querySelector('h4').textContent,'Term A class');
+  assert.equal(row.querySelector('.class-upcoming').textContent,'Upcoming');
+  assert.equal(page.document.getElementById('now-activity').textContent,'Teaching');
+});
+test('current and upcoming teaching labels select classes on the correct teaching days',async()=>{
+  const data=routineWithClasses();
+  const teacher=data.sections.flatMap(section=>section.items).find(item=>item.id==='activity-teaching');
+  teacher.classes=[
+    {name:'Monday class',startDate:'2026-10-01',finalExamDate:'2026-12-31',days:['monday']},
+    {name:'Tuesday class',startDate:'2026-10-01',finalExamDate:'2026-12-31',days:['tuesday']}
+  ];
+  const page=createPage(data);await page.context.loadRoutine();
+  page.context.updateActivity(new Date('2026-12-07T17:45:00+07:00'));
+  assert.equal(page.document.getElementById('now-activity').textContent,'Teaching · Monday class');
+  page.context.updateActivity(new Date('2026-12-08T17:00:00+07:00'));
+  assert.equal(page.document.getElementById('next-activity').textContent,'Teaching · Tuesday class');
+  page.context.updateActivity(new Date('2026-12-12T09:30:00+07:00'));
+  assert.equal(page.document.getElementById('now-activity').textContent,'Weekend teaching · Weekend class');
+});
+test('class validation rejects invalid calendar dates, reversed terms, and mismatched teaching days',()=>{
+  for(const change of [
+    course=>course.startDate='2026-02-30',course=>course.finalExamDate='2026-09-30',
+    course=>course.days=['friday'],course=>course.name='',course=>delete course.finalExamDate
+  ]) {
+    const data=routineWithClasses();
+    change(data.sections.flatMap(section=>section.items).find(item=>item.id==='activity-teaching').classes[0]);
+    assert.throws(()=>sandbox.normalizeRoutine(data));
+  }
+});
+test('text downloads include class names, teaching days, term dates, and final exams',()=>{
+  const page=createPage();
+  const text=page.context.buildRoutineText(sandbox.normalizeRoutine(routineWithClasses()));
+  assert(text.includes('  Class: Term A class\r\n    Days: Monday, Tuesday, Wednesday, Thursday\r\n    Starts: Oct 1, 2026\r\n    Final exam: Dec 8, 2026'));
+  assert(text.includes('Class: Weekend class'));
+});

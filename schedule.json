@@ -190,7 +190,8 @@
           "showEnd": true,
           "icon": "board",
           "color": "blue",
-          "note": "Monday–Thursday"
+          "note": "Monday–Thursday",
+          "classes": []
         }
       ]
     },
@@ -285,7 +286,8 @@
           "showEnd": true,
           "icon": "board",
           "color": "blue",
-          "note": "Saturday and Sunday"
+          "note": "Saturday and Sunday",
+          "classes": []
         }
       ]
     }

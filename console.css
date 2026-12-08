@@ -84,3 +84,7 @@ html{scroll-behavior:smooth;scroll-padding-top:20px}
 @media print{.workout-overview,.workout-dialog{display:none}}
 
 .optional-label{color:#f3c477;font:12px Plex,monospace;white-space:nowrap}
+
+.class-details{margin-top:12px}.class-card{position:relative;margin-top:10px;padding:12px 14px;border-left:2px solid #6596bc;background:#14222e;border-radius:0 6px 6px 0}
+.class-card h4{font-size:15px;margin:0 0 6px}.class-card p{font-size:12px;margin:4px 0;color:var(--muted)}.class-card .class-final{color:var(--ice)}.class-card .class-final.is-today{color:#f3c477}
+.class-upcoming{display:inline-block;color:#85d9b4;font:10px Plex,monospace;margin-bottom:5px}.class-days{line-height:1.6}.class-empty{font-size:12px;color:var(--muted);margin:0}

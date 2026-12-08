@@ -10,6 +10,7 @@ A personal daily schedule built with HTML, CSS, and JavaScript. The app is brand
 - Routine blocks, with lunch and snacks grouped inside Work Time.
 - Interactive schedule index and colored activity icons.
 - Gym muscle-day summaries and a workout overview with numbered exercises.
+- Teaching class names, term dates, and final-exam dates.
 - Human-readable `.txt` download from the hero.
 - Responsive layout and locally bundled fonts.
 
@@ -28,6 +29,8 @@ Then visit http://localhost:3000. No dependency installation is needed.
 Update `schedule.json`. Times use 24-hour `HH:MM` format. An end time earlier than its start continues into the next day. Omit `days` for daily activities, or use weekday names such as `monday` and `saturday`.
 
 Gym workouts are keyed by weekday inside the Gym item’s `workouts` object. Each day has a `name` and an `exercises` array in display order; `optional: true` marks optional sessions. The overview includes Arms Specialization on Monday, Legs + Core on Tuesday, optional Recovery on Wednesday, Upper Push on Thursday, Upper Pull on Friday, and Walking on the weekend.
+
+Teaching items have a `classes` array. Each class uses `name`, `startDate`, and `finalExamDate` (`YYYY-MM-DD`), plus optional `days` to narrow the teaching days. Add the next term as another record; the displayed class changes automatically after the final-exam date. Enter the exact final-exam date for each term.
 
 After editing, refresh the embedded copy used by direct-file and restricted previews:
 

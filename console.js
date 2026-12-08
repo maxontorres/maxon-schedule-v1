@@ -111,12 +111,17 @@ const weekdays = ["sunday", "monday", "tuesday", "wednesday", "thursday", "frida
 let scheduleRows = [], schedule = [], links = [], phases = [];
 let scheduleReady = false;
 let loadedRoutine = null;
-let workoutViews = [];
+let workoutViews = [], classViews = [];
 const downloadButton = document.getElementById("download-schedule");
 function parseRoutineTime(value) {
   if (typeof value !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) throw new Error("Use HH:MM times in the routine.");
   const [hour, minute] = value.split(":").map(Number);
   return hour * 60 + minute;
+}
+function validateClassDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error("Class dates must use YYYY-MM-DD.");
+  const date = new Date(`${value}T00:00:00Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) throw new Error("Invalid class date.");
 }
 function normalizeRoutine(routine) {
   if (!routine || !Array.isArray(routine.sections) || !routine.sections.length) throw new Error("The routine needs sections.");
@@ -151,7 +156,20 @@ function normalizeRoutine(routine) {
           workouts[day] = {...workout, muscleGroup};
         }
       }
-      return {...item, workouts, start, end: finish < start ? finish + 1440 : finish, days: days.map(day => weekdays.indexOf(day))};
+      let classes;
+      if (item.classes !== undefined) {
+        if (!Array.isArray(item.classes)) throw new Error("Classes must be a list of dated terms.");
+        classes = item.classes.map(course => {
+          if (!course || typeof course.name !== "string" || !course.name.trim()) throw new Error("Classes need a name.");
+          validateClassDate(course.startDate);
+          validateClassDate(course.finalExamDate);
+          if (course.finalExamDate < course.startDate) throw new Error("The final exam must be on or after the class start date.");
+          const classDays = course.days ?? days;
+          if (!Array.isArray(classDays) || !classDays.length || classDays.some(day => !days.includes(day))) throw new Error("Class days must match the teaching block.");
+          return {...course, days: classDays.map(day => weekdays.indexOf(day))};
+        });
+      }
+      return {...item, workouts, classes, start, end: finish < start ? finish + 1440 : finish, days: days.map(day => weekdays.indexOf(day))};
     })};
   });
   return {...routine, sections};
@@ -183,7 +201,7 @@ function getScheduleState(date, entries = schedule) {
   const current = events.filter(event => event.start <= minute && event.end > minute).pop() || null;
   const next = events.find(event => event.start > minute) || null;
   const until = current ? Math.min(current.end, next ? next.start : Infinity) : next?.start;
-  return {current, next, until};
+  return {current, next, until, minute};
 }
 function formatScheduleTime(minute) {
   const normalized = ((minute % 1440) + 1440) % 1440;
@@ -200,9 +218,10 @@ const nextActivity = document.getElementById("next-activity");
 const nowIcon = document.getElementById("now-icon");
 function updateActivity(date) {
   for (const view of workoutViews) view.update(date);
-  const {current, next, until} = getScheduleState(date);
+  for (const view of classViews) view.update(date);
+  const {current, next, until, minute} = getScheduleState(date);
   document.getElementById("now-time").textContent = nowTimeFormatter.format(date);
-  nowActivity.textContent = current ? current.row.querySelector("b").textContent : "Free time";
+  nowActivity.textContent = current ? activityLabel(current, date) : "Free time";
   nowActivity.href = current ? `#${current.row.id}` : "#now";
   document.getElementById("now-until").textContent = until === undefined ? "No upcoming activities" : `Until ${scheduleDayLabel(until)}${formatScheduleTime(until)}`;
   const icon = current ? current.row.querySelector(".icon").cloneNode(true) : document.createElement("span");
@@ -212,7 +231,7 @@ function updateActivity(date) {
     icon.setAttribute("aria-hidden", "true");
   }
   nowIcon.replaceChildren(icon);
-  nextActivity.textContent = next ? next.row.querySelector("b").textContent : "Nothing scheduled";
+  nextActivity.textContent = next ? activityLabel(next, new Date(date.getTime() + (next.start - minute) * 60000)) : "Nothing scheduled";
   nextActivity.href = next ? `#${next.row.id}` : "#now";
   document.getElementById("next-time").textContent = next ? `${scheduleDayLabel(next.start)}${formatScheduleTime(next.start)}` : "";
   for (const row of scheduleRows) {
@@ -297,6 +316,45 @@ function openWorkout(item, date = new Date()) {
 }
 workoutDay.addEventListener("change", renderWorkoutOverview);
 
+function localCalendarDay(date) {
+  const parts = Object.fromEntries(localDateFormatter.formatToParts(date).map(part => [part.type, part.value]));
+  const iso = `${parts.year}-${parts.month}-${parts.day}`;
+  return {iso, weekday: new Date(`${iso}T00:00:00Z`).getUTCDay()};
+}
+function activeClasses(item, date) {
+  const local = localCalendarDay(date);
+  return (item.classes || []).filter(course => course.startDate <= local.iso && course.finalExamDate >= local.iso && course.days.includes(local.weekday));
+}
+function activityLabel(entry, date) {
+  const base = entry.row.querySelector("b").textContent;
+  if (!entry.classes?.length) return base;
+  const courses = activeClasses(entry, date);
+  return courses.length ? `${base} · ${courses.map(course => course.name).join(", ")}` : base;
+}
+function formatClassDate(value) {
+  return new Intl.DateTimeFormat("en-US", {timeZone: "UTC", month: "short", day: "numeric", year: "numeric"}).format(new Date(`${value}T00:00:00Z`));
+}
+function renderClassDetails(container, item, date) {
+  const {iso} = localCalendarDay(date);
+  const active = item.classes.filter(course => course.startDate <= iso && course.finalExamDate >= iso);
+  const future = item.classes.filter(course => course.startDate > iso).sort((a, b) => a.startDate.localeCompare(b.startDate));
+  const visible = active.length ? active : future.filter(course => course.startDate === future[0].startDate);
+  if (!visible.length) {
+    container.replaceChildren(makeElement("p", "class-empty", item.classes.length ? "No active classes" : "Class details not set"));
+    return;
+  }
+  container.replaceChildren(...visible.map(course => {
+    const card = makeElement("div", "class-card");
+    card.appendChild(makeElement("h4", "", course.name));
+    if (course.startDate > iso) card.appendChild(makeElement("span", "class-upcoming", "Upcoming"));
+    card.appendChild(makeElement("p", "class-days", [1, 2, 3, 4, 5, 6, 0].filter(day => course.days.includes(day)).map(day => dayTitle(weekdays[day])).join(", ")));
+    card.appendChild(makeElement("p", "class-dates", `Starts ${formatClassDate(course.startDate)}`));
+    const final = makeElement("p", course.finalExamDate === iso ? "class-final is-today" : "class-final", `Final exam: ${formatClassDate(course.finalExamDate)}${course.finalExamDate === iso ? " · Today" : ""}`);
+    card.appendChild(final);
+    return card;
+  }));
+}
+
 // Routine rendering
 function makeElement(tag, className, text) {
   const element = document.createElement(tag);
@@ -332,6 +390,7 @@ function renderRoutine(routine) {
   const timeline = document.createDocumentFragment(), index = document.createDocumentFragment();
   const entries = [];
   workoutViews = [];
+  classViews = [];
   routine.sections.forEach((section, position) => {
     const number = String(position + 1).padStart(2, "0");
     const phase = makeElement("section", "phase");
@@ -365,6 +424,11 @@ function renderRoutine(routine) {
           const selected = selectWorkout(item, date);
           summary.textContent = `${selected.today ? "" : "Next: "}${dayTitle(selected.day)} · ${selected.workout.muscleGroup || "Workout not set"}${selected.workout.optional ? " (optional)" : ""}`;
         }});
+      }
+      if (item.classes) {
+        const details = makeElement("div", "class-details");
+        description.appendChild(details);
+        classViews.push({update(date) { renderClassDetails(details, item, date); }});
       }
       row.appendChild(description);
       phase.appendChild(row);
@@ -425,6 +489,10 @@ function buildRoutineText(routine, baseline = []) {
         if (!workout || (!workout.muscleGroup && !workout.exercises.length)) continue;
         lines.push(`  ${dayTitle(day)}: ${workout.muscleGroup}${workout.optional ? " (optional)" : ""}`);
         workout.exercises.forEach((exercise, index) => lines.push(`    ${index + 1}. ${exercise}`));
+      }
+      for (const course of item.classes || []) {
+        const classDays = [1, 2, 3, 4, 5, 6, 0].filter(day => course.days.includes(day)).map(day => dayTitle(weekdays[day])).join(", ");
+        lines.push(`  Class: ${course.name}`, `    Days: ${classDays}`, `    Starts: ${formatClassDate(course.startDate)}`, `    Final exam: ${formatClassDate(course.finalExamDate)}`);
       }
       lines.push("");
     }
