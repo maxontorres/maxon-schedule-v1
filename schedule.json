@@ -1,0 +1,215 @@
+{
+  "timezone": "Asia/Vientiane",
+  "timezoneLabel": "Vientiane · ICT",
+  "sections": [
+    {
+      "id": "phase-0",
+      "title": "Morning",
+      "items": [
+        {
+          "id": "activity-wake",
+          "title": "Wake up",
+          "start": "05:30",
+          "end": "05:40",
+          "icon": "sun",
+          "color": "amber",
+          "note": "Drink water"
+        },
+        {
+          "id": "activity-coffee",
+          "title": "Americano",
+          "start": "05:40",
+          "end": "06:00",
+          "icon": "coffee",
+          "color": "amber",
+          "note": "Optional, no sugar"
+        },
+        {
+          "id": "activity-gym",
+          "title": "Gym",
+          "start": "06:00",
+          "end": "07:00",
+          "days": [
+            "monday",
+            "tuesday",
+            "thursday",
+            "friday"
+          ],
+          "showEnd": true,
+          "icon": "dumbbell",
+          "color": "mint",
+          "note": "Monday, Tuesday, Thursday, Friday"
+        },
+        {
+          "id": "activity-shower",
+          "title": "Shower and change",
+          "start": "07:00",
+          "end": "07:30",
+          "showEnd": true,
+          "icon": "shower",
+          "color": "mint"
+        },
+        {
+          "id": "activity-breakfast",
+          "title": "Breakfast",
+          "start": "07:30",
+          "end": "08:00",
+          "icon": "utensils",
+          "color": "amber",
+          "note": "Eggs, 150 g cooked brown rice, avocado. Protein shake if needed."
+        },
+        {
+          "id": "activity-office",
+          "title": "Office",
+          "start": "08:30",
+          "end": "17:30",
+          "days": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday"
+          ],
+          "icon": "briefcase",
+          "color": "blue",
+          "note": "Monday–Friday"
+        }
+      ]
+    },
+    {
+      "id": "phase-1",
+      "title": "Afternoon",
+      "items": [
+        {
+          "id": "activity-lunch",
+          "title": "Lunch",
+          "start": "12:00",
+          "end": "12:30",
+          "icon": "utensils",
+          "color": "amber",
+          "note": "Protein, 150 g cooked brown rice and vegetables"
+        },
+        {
+          "id": "activity-snack",
+          "title": "Yoghurt with fruit",
+          "start": "15:30",
+          "end": "15:45",
+          "icon": "utensils",
+          "color": "amber",
+          "note": "Optional snack"
+        },
+        {
+          "id": "activity-teaching",
+          "title": "Teaching",
+          "start": "17:30",
+          "end": "19:00",
+          "days": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday"
+          ],
+          "showEnd": true,
+          "icon": "board",
+          "color": "blue",
+          "note": "Monday–Thursday"
+        }
+      ]
+    },
+    {
+      "id": "phase-2",
+      "title": "Evening",
+      "items": [
+        {
+          "id": "activity-dinner",
+          "title": "Dinner",
+          "start": "19:30",
+          "end": "20:00",
+          "icon": "utensils",
+          "color": "amber",
+          "note": "Protein, 150 g cooked brown rice and vegetables"
+        },
+        {
+          "id": "activity-shutdown",
+          "title": "Evening recovery protocol · Digital shutdown",
+          "start": "20:30",
+          "end": "20:40",
+          "icon": "moon",
+          "color": "lavender",
+          "note": "Finish work, coding and gaming. Avoid social media, enable Do Not Disturb and dim the lights."
+        },
+        {
+          "id": "activity-prepare",
+          "title": "Prepare for tomorrow",
+          "start": "20:40",
+          "end": "21:00",
+          "icon": "bag",
+          "color": "blue",
+          "note": "Lay out gym clothes, pack your work bag, prepare meals and review priorities."
+        },
+        {
+          "id": "activity-care",
+          "title": "Personal maintenance",
+          "start": "21:00",
+          "end": "21:15",
+          "icon": "care",
+          "color": "mint",
+          "note": "Warm shower, brush teeth, skincare and five minutes of gentle stretching."
+        },
+        {
+          "id": "activity-reading",
+          "title": "Mental recovery",
+          "start": "21:15",
+          "end": "21:30",
+          "icon": "book",
+          "color": "lavender",
+          "note": "Read a physical book or listen to calm music. Keep the bedroom cool and dark."
+        },
+        {
+          "id": "activity-sleep",
+          "title": "Lights out",
+          "start": "21:30",
+          "end": "05:30",
+          "icon": "moon",
+          "color": "lavender",
+          "note": "No phone in bed. Alarm at 5:30 AM. Eight-hour sleep opportunity."
+        }
+      ]
+    },
+    {
+      "id": "phase-3",
+      "title": "Weekend & recovery",
+      "items": [
+        {
+          "id": "activity-walking",
+          "title": "Walking and recovery",
+          "start": "06:00",
+          "end": "07:00",
+          "days": [
+            "sunday",
+            "wednesday",
+            "saturday"
+          ],
+          "timeLabel": "Rest days",
+          "icon": "walk",
+          "color": "mint",
+          "note": "Suggested window: 6:00–7:00 AM on non-training days. Keep the same sleep schedule where possible."
+        },
+        {
+          "id": "activity-weekend-teaching",
+          "title": "Weekend teaching",
+          "start": "09:00",
+          "end": "12:00",
+          "days": [
+            "sunday",
+            "saturday"
+          ],
+          "showEnd": true,
+          "icon": "board",
+          "color": "blue",
+          "note": "Saturday and Sunday"
+        }
+      ]
+    }
+  ]
+}

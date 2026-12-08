@@ -1,0 +1,17 @@
+# Local environment and credentials
+.agents/
+.aws/
+.codex/
+.env
+.env.*
+!.env.example
+
+# Editor and operating system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local dependencies and logs
+node_modules/
+*.log

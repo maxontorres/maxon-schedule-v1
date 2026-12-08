@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maxon OS | Daily schedule</title>
+<link rel="stylesheet" href="console.css">
+<script defer src="console.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="icon-library" aria-hidden="true" width="0" height="0"><defs>
+<symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></symbol>
+<symbol id="icon-coffee" viewBox="0 0 24 24"><path d="M4 9h12v7a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V9Zm12 1h2a3 3 0 1 1 0 6h-2M7 3v3m4-3v3m4-3v3M3 22h15"/></symbol>
+<symbol id="icon-dumbbell" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11m-13-6-2-2 7-7 2 2m1 15 2 2 7-7-2-2M5 13l8-8m-2 14 8-8"/></symbol>
+<symbol id="icon-shower" viewBox="0 0 24 24"><path d="M4 4a3 3 0 0 1 5-1l2 2m-3 5 7-7 4 4-7 7-4-4Zm-2 5-1 1m5 0-1 1m5 0-1 1m-7 2-1 1m5 0-1 1m8-9-1 1m3 3-1 1"/></symbol>
+<symbol id="icon-utensils" viewBox="0 0 24 24"><path d="M4 3v5a3 3 0 0 0 6 0V3M7 3v18M18 3c-3 2-4 5-4 9h5m0-9v18"/></symbol>
+<symbol id="icon-briefcase" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12a22 22 0 0 0 18 0m-9 0v3"/></symbol>
+<symbol id="icon-board" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="13" rx="2"/><path d="M12 16v5m-4 0h8M7 8h10m-10 4h6"/></symbol>
+<symbol id="icon-moon" viewBox="0 0 24 24"><path d="M20.9 13.1A9 9 0 0 1 10.9 3a9 9 0 1 0 10 10.1Z"/></symbol>
+<symbol id="icon-bag" viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="14" rx="2"/><path d="M9 7V5a3 3 0 0 1 6 0v2M9 12h6m-6 4h6"/></symbol>
+<symbol id="icon-care" viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6V3Z"/></symbol>
+<symbol id="icon-book" viewBox="0 0 24 24"><path d="M12 5C9 3 6 3 3 4v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v15"/></symbol>
+<symbol id="icon-walk" viewBox="0 0 24 24"><circle cx="14" cy="4" r="2"/><path d="m7 21 3-6m6 6-2-6-3-3 1-5m-7 5 4-1 3-4 3 4 4 1"/></symbol>
+</defs></svg>
+<div class="shell">
+<main>
+<div class="hero"><canvas aria-hidden="true"></canvas><div class="intro"><p class="hero-meta">Created <time datetime="2026-12-08">December 8, 2026</time> <span aria-hidden="true">·</span> Version 1</p><h1>Maxon OS</h1><p>Daily schedule</p><button id="download-schedule" class="download-schedule" type="button" disabled>Download .txt <span aria-hidden="true">↓</span></button></div></div>
+<section id="now" class="now-card" aria-labelledby="now-heading" hidden>
+<div class="now-top"><h2 id="now-heading"><span class="status-dot" aria-hidden="true"></span>Now</h2><span id="now-time"></span><span class="now-zone">Vientiane · ICT</span></div>
+<div id="now-content" class="now-content" role="status" aria-live="polite" aria-atomic="true">
+<div class="now-main"><span id="now-icon" aria-hidden="true"></span><div><h3><a id="now-activity" href="#now"></a></h3><p id="now-until"></p></div></div>
+<div class="now-next"><span>Up next</span><a id="next-activity" href="#now"></a><p id="next-time"></p></div>
+</div>
+</section>
+<div class="metrics"><div><label id="clock-label">Vientiane · ICT</label><strong id="clock" role="timer" aria-label="Vientiane time"><span id="clock-main" aria-hidden="true">--:--</span><span id="clock-seconds" aria-hidden="true">:--</span></strong></div><div><label>Gym opens</label><strong>06:00</strong></div><div><label>Sleep target</label><strong>8 <em>hours</em></strong></div><div><label>Training week</label><strong>4 <em>days</em></strong></div></div>
+<div class="layout"><aside><nav aria-label="Schedule sections"><h2>Schedule index</h2>
+<a class="index-now" href="#now" hidden><span class="status-dot" aria-hidden="true"></span> Jump to now <span aria-hidden="true">↑</span></a>
+<div class="index-sections"></div>
+<p class="index-hint">Blue edge marks the section in view.</p>
+</nav><div class="rules"><h2>Daily baseline</h2><p>Water and unsweetened Americano only.</p><p>Zero alcohol.</p><p>Three balanced meals daily.</p></div></aside>
+<div class="timeline" aria-busy="true"><p class="schedule-message" role="status">Loading schedule…</p><noscript>Enable JavaScript to view the schedule.</noscript></div></div></main>
+<footer>Adjust travel and meal times as needed. <a href="#top" onclick="window.scrollTo(0,0);return false">Back to top ↑</a></footer>
+</div><!-- schedule-data:start -->
+<script id="schedule-data" type="application/json">
+{
+  "timezone": "Asia/Vientiane",
+  "timezoneLabel": "Vientiane · ICT",
+  "sections": [
+    {
+      "id": "phase-0",
+      "title": "Morning",
+      "items": [
+        {
+          "id": "activity-wake",
+          "title": "Wake up",
+          "start": "05:30",
+          "end": "05:40",
+          "icon": "sun",
+          "color": "amber",
+          "note": "Drink water"
+        },
+        {
+          "id": "activity-coffee",
+          "title": "Americano",
+          "start": "05:40",
+          "end": "06:00",
+          "icon": "coffee",
+          "color": "amber",
+          "note": "Optional, no sugar"
+        },
+        {
+          "id": "activity-gym",
+          "title": "Gym",
+          "start": "06:00",
+          "end": "07:00",
+          "days": [
+            "monday",
+            "tuesday",
+            "thursday",
+            "friday"
+          ],
+          "showEnd": true,
+          "icon": "dumbbell",
+          "color": "mint",
+          "note": "Monday, Tuesday, Thursday, Friday"
+        },
+        {
+          "id": "activity-shower",
+          "title": "Shower and change",
+          "start": "07:00",
+          "end": "07:30",
+          "showEnd": true,
+          "icon": "shower",
+          "color": "mint"
+        },
+        {
+          "id": "activity-breakfast",
+          "title": "Breakfast",
+          "start": "07:30",
+          "end": "08:00",
+          "icon": "utensils",
+          "color": "amber",
+          "note": "Eggs, 150 g cooked brown rice, avocado. Protein shake if needed."
+        },
+        {
+          "id": "activity-office",
+          "title": "Office",
+          "start": "08:30",
+          "end": "17:30",
+          "days": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday"
+          ],
+          "icon": "briefcase",
+          "color": "blue",
+          "note": "Monday–Friday"
+        }
+      ]
+    },
+    {
+      "id": "phase-1",
+      "title": "Afternoon",
+      "items": [
+        {
+          "id": "activity-lunch",
+          "title": "Lunch",
+          "start": "12:00",
+          "end": "12:30",
+          "icon": "utensils",
+          "color": "amber",
+          "note": "Protein, 150 g cooked brown rice and vegetables"
+        },
+        {
+          "id": "activity-snack",
+          "title": "Yoghurt with fruit",
+          "start": "15:30",
+          "end": "15:45",
+          "icon": "utensils",
+          "color": "amber",
+          "note": "Optional snack"
+        },
+        {
+          "id": "activity-teaching",
+          "title": "Teaching",
+          "start": "17:30",
+          "end": "19:00",
+          "days": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday"
+          ],
+          "showEnd": true,
+          "icon": "board",
+          "color": "blue",
+          "note": "Monday–Thursday"
+        }
+      ]
+    },
+    {
+      "id": "phase-2",
+      "title": "Evening",
+      "items": [
+        {
+          "id": "activity-dinner",
+          "title": "Dinner",
+          "start": "19:30",
+          "end": "20:00",
+          "icon": "utensils",
+          "color": "amber",
+          "note": "Protein, 150 g cooked brown rice and vegetables"
+        },
+        {
+          "id": "activity-shutdown",
+          "title": "Evening recovery protocol · Digital shutdown",
+          "start": "20:30",
+          "end": "20:40",
+          "icon": "moon",
+          "color": "lavender",
+          "note": "Finish work, coding and gaming. Avoid social media, enable Do Not Disturb and dim the lights."
+        },
+        {
+          "id": "activity-prepare",
+          "title": "Prepare for tomorrow",
+          "start": "20:40",
+          "end": "21:00",
+          "icon": "bag",
+          "color": "blue",
+          "note": "Lay out gym clothes, pack your work bag, prepare meals and review priorities."
+        },
+        {
+          "id": "activity-care",
+          "title": "Personal maintenance",
+          "start": "21:00",
+          "end": "21:15",
+          "icon": "care",
+          "color": "mint",
+          "note": "Warm shower, brush teeth, skincare and five minutes of gentle stretching."
+        },
+        {
+          "id": "activity-reading",
+          "title": "Mental recovery",
+          "start": "21:15",
+          "end": "21:30",
+          "icon": "book",
+          "color": "lavender",
+          "note": "Read a physical book or listen to calm music. Keep the bedroom cool and dark."
+        },
+        {
+          "id": "activity-sleep",
+          "title": "Lights out",
+          "start": "21:30",
+          "end": "05:30",
+          "icon": "moon",
+          "color": "lavender",
+          "note": "No phone in bed. Alarm at 5:30 AM. Eight-hour sleep opportunity."
+        }
+      ]
+    },
+    {
+      "id": "phase-3",
+      "title": "Weekend & recovery",
+      "items": [
+        {
+          "id": "activity-walking",
+          "title": "Walking and recovery",
+          "start": "06:00",
+          "end": "07:00",
+          "days": [
+            "sunday",
+            "wednesday",
+            "saturday"
+          ],
+          "timeLabel": "Rest days",
+          "icon": "walk",
+          "color": "mint",
+          "note": "Suggested window: 6:00–7:00 AM on non-training days. Keep the same sleep schedule where possible."
+        },
+        {
+          "id": "activity-weekend-teaching",
+          "title": "Weekend teaching",
+          "start": "09:00",
+          "end": "12:00",
+          "days": [
+            "sunday",
+            "saturday"
+          ],
+          "showEnd": true,
+          "icon": "board",
+          "color": "blue",
+          "note": "Saturday and Sunday"
+        }
+      ]
+    }
+  ]
+}
+</script>
+<!-- schedule-data:end -->
+</body></html>
