@@ -138,15 +138,20 @@ function normalizeRoutine(routine) {
       const days = item.days ?? weekdays;
       if (!Array.isArray(days) || !days.length || days.some(day => !weekdays.includes(day))) throw new Error("Use weekday names for activity days.");
       if (!["amber", "mint", "blue", "lavender"].includes(item.color) || typeof item.icon !== "string" || !/^[a-z-]+$/.test(item.icon)) throw new Error("Invalid activity icon or color.");
+      if (item.optional !== undefined && typeof item.optional !== "boolean") throw new Error("Activity optional flags must be true or false.");
       if (item.note !== undefined && typeof item.note !== "string") throw new Error("Activity notes must be text.");
       if (item.timeLabel !== undefined && typeof item.timeLabel !== "string") throw new Error("Activity time labels must be text.");
+      let workouts;
       if (item.workouts !== undefined) {
         if (!item.workouts || typeof item.workouts !== "object" || Array.isArray(item.workouts)) throw new Error("Workouts must be keyed by weekday.");
+        workouts = {};
         for (const [day, workout] of Object.entries(item.workouts)) {
-          if (!days.includes(day) || !workout || typeof workout.muscleGroup !== "string" || !Array.isArray(workout.exercises) || workout.exercises.some(exercise => typeof exercise !== "string" || !exercise.trim())) throw new Error("Each workout needs a muscle group and an ordered exercise list on a training day.");
+          const muscleGroup = workout?.name ?? workout?.muscleGroup;
+          if (!weekdays.includes(day) || !workout || typeof muscleGroup !== "string" || !Array.isArray(workout.exercises) || workout.exercises.some(exercise => typeof exercise !== "string" || !exercise.trim()) || (workout.optional !== undefined && typeof workout.optional !== "boolean")) throw new Error("Each workout needs a name and an ordered exercise list on a valid weekday.");
+          workouts[day] = {...workout, muscleGroup};
         }
       }
-      return {...item, start, end: finish < start ? finish + 1440 : finish, days: days.map(day => weekdays.indexOf(day))};
+      return {...item, workouts, start, end: finish < start ? finish + 1440 : finish, days: days.map(day => weekdays.indexOf(day))};
     })};
   });
   return {...routine, sections};
@@ -277,7 +282,7 @@ const workoutDay = document.getElementById("workout-day");
 function renderWorkoutOverview() {
   const workout = openWorkoutItem.workouts[workoutDay.value];
   document.getElementById("workout-title").textContent = `${dayTitle(workoutDay.value)} workout`;
-  document.getElementById("workout-muscle").textContent = workout.muscleGroup || "Muscle group not set";
+  document.getElementById("workout-muscle").textContent = `${workout.muscleGroup || "Muscle group not set"}${workout.optional ? " (optional)" : ""}`;
   document.getElementById("workout-exercises").replaceChildren(...workout.exercises.map(exercise => makeElement("li", "", exercise)));
   document.getElementById("workout-empty").hidden = workout.exercises.length > 0;
 }
@@ -285,7 +290,7 @@ function openWorkout(item, date = new Date()) {
   openWorkoutItem = item;
   workoutDay.replaceChildren(...[1, 2, 3, 4, 5, 6, 0].map(index => weekdays[index])
     .filter(day => item.workouts[day])
-    .map(day => { const option = makeElement("option", "", dayTitle(day)); option.value = day; return option; }));
+    .map(day => { const option = makeElement("option", "", `${dayTitle(day)}${item.workouts[day].optional ? " (optional)" : ""}`); option.value = day; return option; }));
   workoutDay.value = selectWorkout(item, date).day;
   renderWorkoutOverview();
   workoutDialog.showModal();
@@ -343,7 +348,9 @@ function renderRoutine(routine) {
       row.appendChild(makeIcon(item));
       row.appendChild(makeRoutineTime(item));
       const description = makeElement("div");
-      description.appendChild(makeElement("b", "", item.title));
+      const title = makeElement("b", "", item.title);
+      if (item.optional) title.appendChild(makeElement("span", "optional-label", " (optional)"));
+      description.appendChild(title);
       if (item.note) description.appendChild(makeElement("span", "note", item.note));
       if (item.workouts && Object.keys(item.workouts).length) {
         const summary = makeElement("span", "workout-summary");
@@ -356,7 +363,7 @@ function renderRoutine(routine) {
         description.appendChild(button);
         workoutViews.push({update(date) {
           const selected = selectWorkout(item, date);
-          summary.textContent = `${selected.today ? "" : "Next: "}${dayTitle(selected.day)} · ${selected.workout.muscleGroup || "Workout not set"}`;
+          summary.textContent = `${selected.today ? "" : "Next: "}${dayTitle(selected.day)} · ${selected.workout.muscleGroup || "Workout not set"}${selected.workout.optional ? " (optional)" : ""}`;
         }});
       }
       row.appendChild(description);
@@ -407,7 +414,7 @@ function buildRoutineText(routine, baseline = []) {
     lines.push(section.title.toUpperCase(), "-".repeat(section.title.length), "");
     for (const item of section.items) {
       const overnight = item.end >= 1440 ? " (next day)" : "";
-      lines.push(`${formatScheduleTime(item.start)} - ${formatScheduleTime(item.end)}${overnight}  ${item.title}`);
+      lines.push(`${formatScheduleTime(item.start)} - ${formatScheduleTime(item.end)}${overnight}  ${item.title}${item.optional ? " (optional)" : ""}`);
       const days = item.days.length === 7 ? "Every day" : [1, 2, 3, 4, 5, 6, 0]
         .filter(day => item.days.includes(day))
         .map(day => weekdays[day][0].toUpperCase() + weekdays[day].slice(1)).join(", ");
@@ -416,7 +423,7 @@ function buildRoutineText(routine, baseline = []) {
       for (const day of ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]) {
         const workout = item.workouts?.[day];
         if (!workout || (!workout.muscleGroup && !workout.exercises.length)) continue;
-        lines.push(`  ${dayTitle(day)}: ${workout.muscleGroup}`);
+        lines.push(`  ${dayTitle(day)}: ${workout.muscleGroup}${workout.optional ? " (optional)" : ""}`);
         workout.exercises.forEach((exercise, index) => lines.push(`    ${index + 1}. ${exercise}`));
       }
       lines.push("");

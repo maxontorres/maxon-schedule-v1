@@ -82,3 +82,5 @@ html{scroll-behavior:smooth;scroll-padding-top:20px}
 .workout-dialog label{display:block;margin-bottom:8px}.workout-dialog select{width:100%;min-height:44px;padding:10px;border:1px solid var(--edge);border-radius:6px;background:#192b3a;color:var(--ink);font:13px Plex,monospace}
 .workout-dialog ol{padding-left:26px;margin:0}.workout-dialog li{padding:10px 0 10px 6px;border-bottom:1px solid var(--edge);line-height:1.6}.workout-dialog li::marker{color:var(--ice);font-family:Plex,monospace}.workout-empty{color:var(--muted);font-size:14px}
 @media print{.workout-overview,.workout-dialog{display:none}}
+
+.optional-label{color:#f3c477;font:12px Plex,monospace;white-space:nowrap}

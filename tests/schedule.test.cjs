@@ -337,6 +337,7 @@ test('Work Time contains office, lunch, and snack and marks lunch as current ins
 function routineWithWorkouts() {
   const data=structuredClone(routine);
   const gym=data.sections.flatMap(section=>section.items).find(item=>item.id==='activity-gym');
+  gym.workouts={};
   for(const day of gym.days) gym.workouts[day]={muscleGroup:`${day} muscle group`,exercises:[`${day} exercise one — 3 x 8`,`${day} exercise two — 3 x 10`]};
   return data;
 }
@@ -366,7 +367,9 @@ test('View workout opens an ordered overview and changing day updates its exerci
   assert.equal(page.document.getElementById('workout-empty').hidden,true);
 });
 test('missing workout details remain empty rather than displaying an invented program',async()=>{
-  const page=createPage();await page.context.loadRoutine();
+  const data=structuredClone(routine);
+  data.sections[0].items[2].workouts={monday:{name:'',exercises:[]}};
+  const page=createPage(data);await page.context.loadRoutine();
   page.document.getElementById('activity-gym').querySelector('.workout-overview').click();
   assert.equal(page.document.getElementById('workout-muscle').textContent,'Muscle group not set');
   assert.equal(page.document.getElementById('workout-exercises').children.length,0);
@@ -378,11 +381,59 @@ test('text export includes muscle groups and exercise numbers in configured orde
   const text=page.context.buildRoutineText(normalized);
   assert(text.includes('  Monday: monday muscle group\r\n    1. monday exercise one — 3 x 8\r\n    2. monday exercise two — 3 x 10'));
 });
-test('workouts reject unsupported training days and invalid exercise lists',()=>{
+test('workouts reject unknown weekdays and invalid exercise lists',()=>{
   const invalidDay=routineWithWorkouts();
-  invalidDay.sections[0].items[2].workouts.sunday={muscleGroup:'Invalid day',exercises:[]};
+  invalidDay.sections[0].items[2].workouts.funday={muscleGroup:'Invalid day',exercises:[]};
   assert.throws(()=>sandbox.normalizeRoutine(invalidDay));
   const invalidExercise=routineWithWorkouts();
   invalidExercise.sections[0].items[2].workouts.monday.exercises=[''];
   assert.throws(()=>sandbox.normalizeRoutine(invalidExercise));
+});
+
+test('the supplied seven-day plan preserves workout names and exercise order',async()=>{
+  const page=createPage();await page.context.loadRoutine();
+  const gym=sandbox.normalizeRoutine(routine).sections[0].items[2];
+  assert.equal(gym.workouts.monday.muscleGroup,'Arms Specialization');
+  assert.equal(gym.workouts.tuesday.muscleGroup,'Legs + Core');
+  assert.equal(gym.workouts.thursday.muscleGroup,'Upper Push');
+  assert.equal(gym.workouts.friday.muscleGroup,'Upper Pull');
+  const expectedCounts={monday:8,tuesday:7,wednesday:2,thursday:7,friday:7,saturday:1,sunday:1};
+  for(const [day,count] of Object.entries(expectedCounts)) assert.equal(gym.workouts[day].exercises.length,count);
+  page.context.openWorkout(gym,new Date('2026-12-07T06:24:00+07:00'));
+  assert.equal(page.document.getElementById('workout-muscle').textContent,'Arms Specialization');
+  const list=page.document.getElementById('workout-exercises').children;
+  assert.equal(list[0].textContent,'EZ-Bar Biceps Curl');
+  assert.equal(list[7].textContent,"Farmer's Carry");
+  assert.equal(page.document.getElementById('workout-day').children.length,7);
+  page.context.updateActivity(new Date('2026-12-08T06:24:00+07:00'));
+  assert.equal(page.document.getElementById('activity-gym').querySelector('.workout-summary').textContent,'Tuesday · Legs + Core');
+});
+test('Wednesday recovery is explicitly optional in the overview, picker, summary, and export',async()=>{
+  const page=createPage();await page.context.loadRoutine();
+  const gym=sandbox.normalizeRoutine(routine).sections[0].items[2];
+  const date=new Date('2026-12-09T06:24:00+07:00');
+  page.context.openWorkout(gym,date);
+  assert.equal(page.document.getElementById('workout-muscle').textContent,'Recovery (optional)');
+  const option=page.document.getElementById('workout-day').children.find(item=>item.value==='wednesday');
+  assert.equal(option.textContent,'Wednesday (optional)');
+  assert.deepEqual(page.document.getElementById('workout-exercises').children.map(item=>item.textContent),['Walking','Neutral-Grip Dead Hang']);
+  page.context.updateActivity(date);
+  assert.equal(page.document.getElementById('activity-gym').querySelector('.workout-summary').textContent,'Wednesday · Recovery (optional)');
+  assert.equal(page.document.getElementById('now-activity').href,'#activity-walking');
+  const text=page.context.buildRoutineText(sandbox.normalizeRoutine(routine));
+  assert(text.includes('Wednesday: Recovery (optional)\r\n    1. Walking\r\n    2. Neutral-Grip Dead Hang'));
+});
+test('optional activities are marked next to their names and in current/next labels and downloads',async()=>{
+  const page=createPage();await page.context.loadRoutine();
+  assert.equal(page.document.getElementById('activity-coffee').querySelector('b').textContent,'Americano (optional)');
+  assert.equal(page.document.getElementById('activity-snack').querySelector('b').textContent,'Yoghurt with fruit (optional)');
+  assert.equal(page.document.getElementById('activity-gym').querySelector('b').textContent,'Gym');
+  page.context.updateActivity(new Date('2026-12-08T05:30:00+07:00'));
+  assert.equal(page.document.getElementById('next-activity').textContent,'Americano (optional)');
+  page.context.updateActivity(new Date('2026-12-08T05:45:00+07:00'));
+  assert.equal(page.document.getElementById('now-activity').textContent,'Americano (optional)');
+  const text=page.context.buildRoutineText(sandbox.normalizeRoutine(routine));
+  assert(text.includes('Americano (optional)'));
+  assert(text.includes('Yoghurt with fruit (optional)'));
+  assert(!text.includes('Gym (optional)'));
 });

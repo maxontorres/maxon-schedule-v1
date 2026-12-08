@@ -27,7 +27,7 @@ Then visit http://localhost:3000. No dependency installation is needed.
 
 Update `schedule.json`. Times use 24-hour `HH:MM` format. An end time earlier than its start continues into the next day. Omit `days` for daily activities, or use weekday names such as `monday` and `saturday`.
 
-Gym workouts are keyed by weekday inside the Gym item’s `workouts` object. Each day has a `muscleGroup` string and an `exercises` array in display order. These fields are initially blank for your own training plan.
+Gym workouts are keyed by weekday inside the Gym item’s `workouts` object. Each day has a `name` and an `exercises` array in display order; `optional: true` marks optional sessions. The overview includes Arms Specialization on Monday, Legs + Core on Tuesday, optional Recovery on Wednesday, Upper Push on Thursday, Upper Pull on Friday, and Walking on the weekend.
 
 After editing, refresh the embedded copy used by direct-file and restricted previews:
 

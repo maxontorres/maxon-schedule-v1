@@ -22,7 +22,8 @@
           "end": "06:00",
           "icon": "coffee",
           "color": "amber",
-          "note": "Optional, no sugar"
+          "note": "No sugar",
+          "optional": true
         },
         {
           "id": "activity-gym",
@@ -41,20 +42,73 @@
           "note": "Monday, Tuesday, Thursday, Friday",
           "workouts": {
             "monday": {
-              "muscleGroup": "",
-              "exercises": []
+              "name": "Arms Specialization",
+              "exercises": [
+                "EZ-Bar Biceps Curl",
+                "Incline Dumbbell Curl",
+                "Hammer Curl",
+                "Wrist Curl",
+                "Reverse Wrist Curl",
+                "Cable Triceps Pushdown",
+                "Overhead Cable Triceps Extension",
+                "Farmer's Carry"
+              ]
             },
             "tuesday": {
-              "muscleGroup": "",
-              "exercises": []
+              "name": "Legs + Core",
+              "exercises": [
+                "Barbell Back Squat",
+                "Romanian Deadlift",
+                "Bulgarian Split Squat",
+                "Standing Calf Raise",
+                "Seated Leg Press",
+                "Hanging Knee Raise",
+                "Plank"
+              ]
+            },
+            "wednesday": {
+              "name": "Recovery",
+              "optional": true,
+              "exercises": [
+                "Walking",
+                "Neutral-Grip Dead Hang"
+              ]
             },
             "thursday": {
-              "muscleGroup": "",
-              "exercises": []
+              "name": "Upper Push",
+              "exercises": [
+                "Incline Dumbbell Press",
+                "Seated Dumbbell Shoulder Press",
+                "Dumbbell Lateral Raise",
+                "Barbell Bench Press",
+                "Hammer Strength Pectoral Fly",
+                "Rope Triceps Pushdown",
+                "Push-ups"
+              ]
             },
             "friday": {
-              "muscleGroup": "",
-              "exercises": []
+              "name": "Upper Pull",
+              "exercises": [
+                "Lat Pulldown",
+                "Seated Cable Row",
+                "Cable Biceps Curl",
+                "Chest-Supported Dumbbell Row",
+                "Rear Delt Fly",
+                "Incline Hammer Curl",
+                "Neutral-Grip Dead Hang"
+              ]
+            },
+            "saturday": {
+              "name": "Walking",
+              "exercises": [
+                "Walking"
+              ]
+            },
+            "sunday": {
+              "name": "Walking",
+              "exercises": [
+                "Walking"
+              ]
             }
           }
         },
@@ -114,7 +168,7 @@
           "end": "15:45",
           "icon": "utensils",
           "color": "amber",
-          "note": "Optional snack"
+          "optional": true
         }
       ]
     },
