@@ -426,7 +426,7 @@ test('Wednesday recovery is explicitly optional in the overview, picker, summary
 test('optional activities are marked next to their names and in current/next labels and downloads',async()=>{
   const page=createPage();await page.context.loadRoutine();
   assert.equal(page.document.getElementById('activity-coffee').querySelector('b').textContent,'Americano (optional)');
-  assert.equal(page.document.getElementById('activity-snack').querySelector('b').textContent,'Yoghurt with fruit (optional)');
+  assert.equal(page.document.getElementById('activity-snack').querySelector('b').textContent,'Snack Time (optional)');
   assert.equal(page.document.getElementById('activity-gym').querySelector('b').textContent,'Gym');
   page.context.updateActivity(new Date('2026-12-08T05:30:00+07:00'));
   assert.equal(page.document.getElementById('next-activity').textContent,'Americano (optional)');
@@ -434,7 +434,7 @@ test('optional activities are marked next to their names and in current/next lab
   assert.equal(page.document.getElementById('now-activity').textContent,'Americano (optional)');
   const text=page.context.buildRoutineText(sandbox.normalizeRoutine(routine));
   assert(text.includes('Americano (optional)'));
-  assert(text.includes('Yoghurt with fruit (optional)'));
+  assert(text.includes('Snack Time (optional)'));
   assert(!text.includes('Gym (optional)'));
 });
 
