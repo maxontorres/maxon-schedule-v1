@@ -111,6 +111,7 @@ const weekdays = ["sunday", "monday", "tuesday", "wednesday", "thursday", "frida
 let scheduleRows = [], schedule = [], links = [], phases = [];
 let scheduleReady = false;
 let loadedRoutine = null;
+let workoutViews = [];
 const downloadButton = document.getElementById("download-schedule");
 function parseRoutineTime(value) {
   if (typeof value !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) throw new Error("Use HH:MM times in the routine.");
@@ -139,6 +140,12 @@ function normalizeRoutine(routine) {
       if (!["amber", "mint", "blue", "lavender"].includes(item.color) || typeof item.icon !== "string" || !/^[a-z-]+$/.test(item.icon)) throw new Error("Invalid activity icon or color.");
       if (item.note !== undefined && typeof item.note !== "string") throw new Error("Activity notes must be text.");
       if (item.timeLabel !== undefined && typeof item.timeLabel !== "string") throw new Error("Activity time labels must be text.");
+      if (item.workouts !== undefined) {
+        if (!item.workouts || typeof item.workouts !== "object" || Array.isArray(item.workouts)) throw new Error("Workouts must be keyed by weekday.");
+        for (const [day, workout] of Object.entries(item.workouts)) {
+          if (!days.includes(day) || !workout || typeof workout.muscleGroup !== "string" || !Array.isArray(workout.exercises) || workout.exercises.some(exercise => typeof exercise !== "string" || !exercise.trim())) throw new Error("Each workout needs a muscle group and an ordered exercise list on a training day.");
+        }
+      }
       return {...item, start, end: finish < start ? finish + 1440 : finish, days: days.map(day => weekdays.indexOf(day))};
     })};
   });
@@ -187,6 +194,7 @@ const nowActivity = document.getElementById("now-activity");
 const nextActivity = document.getElementById("next-activity");
 const nowIcon = document.getElementById("now-icon");
 function updateActivity(date) {
+  for (const view of workoutViews) view.update(date);
   const {current, next, until} = getScheduleState(date);
   document.getElementById("now-time").textContent = nowTimeFormatter.format(date);
   nowActivity.textContent = current ? current.row.querySelector("b").textContent : "Free time";
@@ -254,6 +262,36 @@ window.addEventListener("scroll", () => {
 window.addEventListener("resize", syncIndex);
 syncIndex();
 
+function dayTitle(day) { return day[0].toUpperCase() + day.slice(1); }
+function selectWorkout(item, date) {
+  const parts = Object.fromEntries(localDateFormatter.formatToParts(date).map(part => [part.type, part.value]));
+  const weekday = new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day))).getUTCDay();
+  for (let offset = 0; offset < 7; offset++) {
+    const day = weekdays[(weekday + offset) % 7];
+    if (item.workouts[day]) return {day, workout: item.workouts[day], today: offset === 0};
+  }
+}
+let openWorkoutItem = null;
+const workoutDialog = document.getElementById("workout-dialog");
+const workoutDay = document.getElementById("workout-day");
+function renderWorkoutOverview() {
+  const workout = openWorkoutItem.workouts[workoutDay.value];
+  document.getElementById("workout-title").textContent = `${dayTitle(workoutDay.value)} workout`;
+  document.getElementById("workout-muscle").textContent = workout.muscleGroup || "Muscle group not set";
+  document.getElementById("workout-exercises").replaceChildren(...workout.exercises.map(exercise => makeElement("li", "", exercise)));
+  document.getElementById("workout-empty").hidden = workout.exercises.length > 0;
+}
+function openWorkout(item, date = new Date()) {
+  openWorkoutItem = item;
+  workoutDay.replaceChildren(...[1, 2, 3, 4, 5, 6, 0].map(index => weekdays[index])
+    .filter(day => item.workouts[day])
+    .map(day => { const option = makeElement("option", "", dayTitle(day)); option.value = day; return option; }));
+  workoutDay.value = selectWorkout(item, date).day;
+  renderWorkoutOverview();
+  workoutDialog.showModal();
+}
+workoutDay.addEventListener("change", renderWorkoutOverview);
+
 // Routine rendering
 function makeElement(tag, className, text) {
   const element = document.createElement(tag);
@@ -288,6 +326,7 @@ function makeRoutineTime(item) {
 function renderRoutine(routine) {
   const timeline = document.createDocumentFragment(), index = document.createDocumentFragment();
   const entries = [];
+  workoutViews = [];
   routine.sections.forEach((section, position) => {
     const number = String(position + 1).padStart(2, "0");
     const phase = makeElement("section", "phase");
@@ -306,6 +345,20 @@ function renderRoutine(routine) {
       const description = makeElement("div");
       description.appendChild(makeElement("b", "", item.title));
       if (item.note) description.appendChild(makeElement("span", "note", item.note));
+      if (item.workouts && Object.keys(item.workouts).length) {
+        const summary = makeElement("span", "workout-summary");
+        const button = makeElement("button", "workout-overview", "View workout");
+        button.type = "button";
+        button.setAttribute("aria-haspopup", "dialog");
+        button.setAttribute("aria-controls", "workout-dialog");
+        button.addEventListener("click", () => openWorkout(item));
+        description.appendChild(summary);
+        description.appendChild(button);
+        workoutViews.push({update(date) {
+          const selected = selectWorkout(item, date);
+          summary.textContent = `${selected.today ? "" : "Next: "}${dayTitle(selected.day)} · ${selected.workout.muscleGroup || "Workout not set"}`;
+        }});
+      }
       row.appendChild(description);
       phase.appendChild(row);
       entries.push({...item, row});
@@ -360,6 +413,12 @@ function buildRoutineText(routine, baseline = []) {
         .map(day => weekdays[day][0].toUpperCase() + weekdays[day].slice(1)).join(", ");
       lines.push(`  Days: ${days}`);
       if (item.note) lines.push(`  ${item.note}`);
+      for (const day of ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]) {
+        const workout = item.workouts?.[day];
+        if (!workout || (!workout.muscleGroup && !workout.exercises.length)) continue;
+        lines.push(`  ${dayTitle(day)}: ${workout.muscleGroup}`);
+        workout.exercises.forEach((exercise, index) => lines.push(`    ${index + 1}. ${exercise}`));
+      }
       lines.push("");
     }
   }

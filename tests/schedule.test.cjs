@@ -122,10 +122,11 @@ class Element {
   addEventListener(name, listener) { (this.listeners ??= {})[name] = listener; }
   click() { if (!this.disabled) this.listeners?.click?.(); }
   remove() { this.parent.children=this.parent.children.filter(child=>child!==this); }
+  showModal() { this.open=true; }
 }
 function createPage(data=routine, status=200) {
   const root=new Element(), errors=[];
-  for (const id of ['now','now-activity','next-activity','now-icon','now-time','now-until','next-time','clock','clock-main','clock-seconds','clock-label','download-schedule',...html.matchAll(/<symbol id="([^"]+)"/g)].map(value=>typeof value==='string'?value:value[1])) {
+  for (const id of ['now','now-activity','next-activity','now-icon','now-time','now-until','next-time','clock','clock-main','clock-seconds','clock-label','download-schedule','workout-dialog','workout-day','workout-title','workout-muscle','workout-exercises','workout-empty',...html.matchAll(/<symbol id="([^"]+)"/g)].map(value=>typeof value==='string'?value:value[1])) {
     const element=new Element();element.id=id;root.appendChild(element);
   }
   for(const name of ['now-zone','timeline','index-sections','index-now']) {const element=new Element();element.className=name;root.appendChild(element);}
@@ -142,8 +143,8 @@ test('JSON loader renders all rows, colored icons, time periods, and index count
   await context.loadRoutine();
   assert.equal(errors.length,0);
   assert.equal(document.querySelectorAll('.timeline .item').length,17);
-  assert.equal(document.querySelectorAll('.index-sections a').length,4);
-  assert.equal(document.querySelector('.index-copy').textContent,'Morning6 activities');
+  assert.equal(document.querySelectorAll('.index-sections a').length,5);
+  assert.equal(document.querySelector('.index-copy').textContent,'Morning routine5 activities');
   assert.equal(document.getElementById('activity-gym').querySelector('time').textContent,'6:00–7:00 AM');
   assert.equal(document.getElementById('activity-gym').querySelector('.time-period').textContent,'AM');
   assert.equal(document.getElementById('activity-gym').querySelector('use').attributes.href,'#icon-dumbbell');
@@ -163,7 +164,7 @@ test('card, activity links, and current markers stay in sync', async () => {
   update('2026-12-08','17:45');
   assert.equal(document.getElementById('now-activity').href,'#activity-teaching');
   assert.equal(document.querySelectorAll('.index-current')[0].hidden,true);
-  assert.equal(document.querySelectorAll('.index-current')[1].hidden,false);
+  assert.equal(document.querySelectorAll('.index-current')[2].hidden,false);
   update('2026-12-11','17:45');
   assert.equal(document.getElementById('now-activity').textContent,'Free time');
   assert.equal(document.getElementById('next-activity').href,'#activity-dinner');
@@ -194,7 +195,7 @@ test('editing JSON updates timeline, Now card, and index counts together',async(
   context.updateActivity(new Date('2026-12-08T06:24:00+07:00'));
   assert.equal(document.getElementById('activity-gym').querySelector('b').textContent,'Strength training');
   assert.equal(document.getElementById('now-activity').textContent,'Strength training');
-  assert.equal(document.querySelector('.index-copy').textContent,'Morning7 activities');
+  assert.equal(document.querySelector('.index-copy').textContent,'Morning routine6 activities');
   assert.equal(document.querySelectorAll('.item').length,18);
 });
 test('JSON timezone controls the clock and activity selection',async()=>{
@@ -256,7 +257,7 @@ test('blocked JSON requests, missing files, and HTML preview responses use the e
     assert.equal(page.document.querySelectorAll('.timeline .item').length,17);
     assert.equal(page.document.getElementById('now').hidden,false);
     assert.match(page.document.getElementById('clock-main').textContent,/^\d{2}:\d{2}$/);
-    assert.equal(page.document.querySelectorAll('.index-sections a').length,4);
+    assert.equal(page.document.querySelectorAll('.index-sections a').length,5);
   }
 });
 test('opening index.html directly works without making a JSON request',async()=>{
@@ -321,4 +322,67 @@ test('download remains unavailable when no routine can load',async()=>{
   await page.context.loadRoutine();
   assert.equal(page.document.getElementById('download-schedule').disabled,true);
   assert.doesNotThrow(()=>page.context.downloadRoutine());
+});
+
+test('Work Time contains office, lunch, and snack and marks lunch as current inside it',async()=>{
+  const work=routine.sections.find(section=>section.title==='Work Time');
+  assert.deepEqual(work.items.map(item=>item.id),['activity-office','activity-lunch','activity-snack']);
+  const page=createPage();await page.context.loadRoutine();
+  const section=page.document.getElementById(work.id);
+  for(const id of ['activity-office','activity-lunch','activity-snack']) assert(section.contains(page.document.getElementById(id)));
+  page.context.updateActivity(new Date('2026-12-08T12:15:00+07:00'));
+  assert.equal(page.document.getElementById('now-activity').href,'#activity-lunch');
+  assert.equal(page.document.querySelectorAll('.index-current')[1].hidden,false);
+});
+function routineWithWorkouts() {
+  const data=structuredClone(routine);
+  const gym=data.sections.flatMap(section=>section.items).find(item=>item.id==='activity-gym');
+  for(const day of gym.days) gym.workouts[day]={muscleGroup:`${day} muscle group`,exercises:[`${day} exercise one — 3 x 8`,`${day} exercise two — 3 x 10`]};
+  return data;
+}
+test('Gym displays today’s muscle group and the next training day on rest days',async()=>{
+  const page=createPage(routineWithWorkouts());await page.context.loadRoutine();
+  const summary=page.document.getElementById('activity-gym').querySelector('.workout-summary');
+  page.context.updateActivity(new Date('2026-12-08T06:24:00+07:00'));
+  assert.equal(summary.textContent,'Tuesday · tuesday muscle group');
+  page.context.updateActivity(new Date('2026-12-09T06:24:00+07:00'));
+  assert.equal(summary.textContent,'Next: Thursday · thursday muscle group');
+  page.context.updateActivity(new Date('2026-12-13T06:24:00+07:00'));
+  assert.equal(summary.textContent,'Next: Monday · monday muscle group');
+});
+test('View workout opens an ordered overview and changing day updates its exercises',async()=>{
+  const page=createPage(routineWithWorkouts());await page.context.loadRoutine();
+  const row=page.document.getElementById('activity-gym');
+  row.querySelector('.workout-overview').click();
+  assert.equal(page.document.getElementById('workout-dialog').open,true);
+  const day=page.document.getElementById('workout-day');
+  assert.deepEqual(day.children.map(option=>option.value),['monday','tuesday','thursday','friday']);
+  day.value='thursday';day.listeners.change();
+  assert.equal(page.document.getElementById('workout-title').textContent,'Thursday workout');
+  assert.equal(page.document.getElementById('workout-muscle').textContent,'thursday muscle group');
+  assert.deepEqual(page.document.getElementById('workout-exercises').children.map(item=>[item.tagName,item.textContent]),[
+    ['li','thursday exercise one — 3 x 8'],['li','thursday exercise two — 3 x 10']
+  ]);
+  assert.equal(page.document.getElementById('workout-empty').hidden,true);
+});
+test('missing workout details remain empty rather than displaying an invented program',async()=>{
+  const page=createPage();await page.context.loadRoutine();
+  page.document.getElementById('activity-gym').querySelector('.workout-overview').click();
+  assert.equal(page.document.getElementById('workout-muscle').textContent,'Muscle group not set');
+  assert.equal(page.document.getElementById('workout-exercises').children.length,0);
+  assert.equal(page.document.getElementById('workout-empty').hidden,false);
+});
+test('text export includes muscle groups and exercise numbers in configured order',()=>{
+  const page=createPage();
+  const normalized=sandbox.normalizeRoutine(routineWithWorkouts());
+  const text=page.context.buildRoutineText(normalized);
+  assert(text.includes('  Monday: monday muscle group\r\n    1. monday exercise one — 3 x 8\r\n    2. monday exercise two — 3 x 10'));
+});
+test('workouts reject unsupported training days and invalid exercise lists',()=>{
+  const invalidDay=routineWithWorkouts();
+  invalidDay.sections[0].items[2].workouts.sunday={muscleGroup:'Invalid day',exercises:[]};
+  assert.throws(()=>sandbox.normalizeRoutine(invalidDay));
+  const invalidExercise=routineWithWorkouts();
+  invalidExercise.sections[0].items[2].workouts.monday.exercises=[''];
+  assert.throws(()=>sandbox.normalizeRoutine(invalidExercise));
 });

@@ -7,7 +7,9 @@ A personal daily schedule built with HTML, CSS, and JavaScript. The app is brand
 - Spinning blue digital globe with reduced-motion support.
 - Live clock, current activity, and upcoming activity.
 - Weekday and weekend routines, with overnight sleep tracking.
+- Routine blocks, with lunch and snacks grouped inside Work Time.
 - Interactive schedule index and colored activity icons.
+- Gym muscle-day summaries and a workout overview with numbered exercises.
 - Human-readable `.txt` download from the hero.
 - Responsive layout and locally bundled fonts.
 
@@ -24,6 +26,8 @@ Then visit http://localhost:3000. No dependency installation is needed.
 ## Edit the routine
 
 Update `schedule.json`. Times use 24-hour `HH:MM` format. An end time earlier than its start continues into the next day. Omit `days` for daily activities, or use weekday names such as `monday` and `saturday`.
+
+Gym workouts are keyed by weekday inside the Gym item’s `workouts` object. Each day has a `muscleGroup` string and an `exercises` array in display order. These fields are initially blank for your own training plan.
 
 After editing, refresh the embedded copy used by direct-file and restricted previews:
 

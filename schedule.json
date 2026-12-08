@@ -4,7 +4,7 @@
   "sections": [
     {
       "id": "phase-0",
-      "title": "Morning",
+      "title": "Morning routine",
       "items": [
         {
           "id": "activity-wake",
@@ -38,7 +38,25 @@
           "showEnd": true,
           "icon": "dumbbell",
           "color": "mint",
-          "note": "Monday, Tuesday, Thursday, Friday"
+          "note": "Monday, Tuesday, Thursday, Friday",
+          "workouts": {
+            "monday": {
+              "muscleGroup": "",
+              "exercises": []
+            },
+            "tuesday": {
+              "muscleGroup": "",
+              "exercises": []
+            },
+            "thursday": {
+              "muscleGroup": "",
+              "exercises": []
+            },
+            "friday": {
+              "muscleGroup": "",
+              "exercises": []
+            }
+          }
         },
         {
           "id": "activity-shower",
@@ -57,7 +75,13 @@
           "icon": "utensils",
           "color": "amber",
           "note": "Eggs, 150 g cooked brown rice, avocado. Protein shake if needed."
-        },
+        }
+      ]
+    },
+    {
+      "id": "phase-1",
+      "title": "Work Time",
+      "items": [
         {
           "id": "activity-office",
           "title": "Office",
@@ -73,13 +97,7 @@
           "icon": "briefcase",
           "color": "blue",
           "note": "Monday–Friday"
-        }
-      ]
-    },
-    {
-      "id": "phase-1",
-      "title": "Afternoon",
-      "items": [
+        },
         {
           "id": "activity-lunch",
           "title": "Lunch",
@@ -97,7 +115,13 @@
           "icon": "utensils",
           "color": "amber",
           "note": "Optional snack"
-        },
+        }
+      ]
+    },
+    {
+      "id": "phase-teaching",
+      "title": "Teaching",
+      "items": [
         {
           "id": "activity-teaching",
           "title": "Teaching",
