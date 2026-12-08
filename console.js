@@ -1,111 +1,3 @@
-// A local canvas globe: no images, network requests, or animation libraries.
-const canvas = document.querySelector(".hero canvas");
-const ctx = canvas.getContext("2d");
-const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-const radians = Math.PI / 180;
-// Simplified continental silhouettes, sampled into a digital dot surface.
-const continents = [
-  [[-168,70],[-140,72],[-125,60],[-108,72],[-80,60],[-55,52],[-65,45],[-82,25],[-97,16],[-105,23],[-120,33],[-130,52],[-168,60]],
-  [[-81,12],[-64,10],[-48,-2],[-35,-8],[-45,-25],[-55,-36],[-68,-56],[-75,-42],[-81,-5]],
-  [[-53,60],[-43,60],[-20,76],[-38,83],[-60,77]],
-  [[-17,36],[10,37],[34,30],[43,12],[51,11],[40,-12],[31,-31],[18,-35],[10,-17],[-3,4],[-17,15]],
-  [[-10,36],[-10,58],[8,71],[30,70],[48,55],[60,70],[100,77],[145,70],[178,65],[160,50],[140,40],[126,35],[120,20],[106,3],[98,8],[80,8],[68,24],[50,30],[36,42],[28,36],[16,40]],
-  [[112,-11],[135,-12],[153,-25],[146,-39],[128,-35],[114,-24]],
-  [[47,-13],[50,-16],[47,-26],[44,-24]],
-  [[129,31],[141,45],[145,43],[137,33]],
-  [[96,5],[107,-5],[119,-8],[129,-4],[140,-8],[151,-7],[141,-11],[120,-11],[103,-7]],
-  [[173,-34],[179,-39],[169,-47],[166,-45]]
-];
-function insidePolygon(lon, lat, polygon) {
-  let inside = false;
-  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-    const [x, y] = polygon[i], [previousX, previousY] = polygon[j];
-    if ((y > lat) !== (previousY > lat) && lon < (previousX - x) * (lat - y) / (previousY - y) + x) inside = !inside;
-  }
-  return inside;
-}
-const land = [];
-for (let lat = -56; lat < 82; lat += 2.8) {
-  for (let lon = -180; lon < 180; lon += 2.8 / Math.cos(lat * radians)) {
-    if (continents.some(polygon => insidePolygon(lon, lat, polygon))) land.push([lon, lat]);
-  }
-}
-let width = 0, height = 0, rotation = -0.5, frame = null, lastTime = null;
-function project(lon, lat) {
-  const longitude = lon * radians + rotation, latitude = lat * radians;
-  const x = Math.cos(latitude) * Math.sin(longitude);
-  const y = Math.sin(latitude), z = Math.cos(latitude) * Math.cos(longitude);
-  const tilt = 0.18, radius = Math.min(width, height) * 0.39;
-  return [width / 2 + (x * Math.cos(tilt) + y * Math.sin(tilt)) * radius,
-    height / 2 + (x * Math.sin(tilt) - y * Math.cos(tilt)) * radius, z];
-}
-function drawGlobe() {
-  if (!ctx || !width || !height) return;
-  ctx.clearRect(0, 0, width, height);
-  const radius = Math.min(width, height) * 0.39;
-  const glow = ctx.createRadialGradient(width / 2, height / 2, radius * 0.65, width / 2, height / 2, radius * 1.3);
-  glow.addColorStop(0, "rgba(36,132,255,0.06)");
-  glow.addColorStop(0.65, "rgba(36,132,255,0.10)");
-  glow.addColorStop(1, "rgba(36,132,255,0)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, width, height);
-  ctx.lineWidth = 0.65;
-  ctx.strokeStyle = "rgba(65,157,255,0.24)";
-  function gridLine(points) {
-    ctx.beginPath();
-    let connected = false;
-    for (const [lon, lat] of points) {
-      const [x, y, z] = project(lon, lat);
-      if (z < 0) { connected = false; continue; }
-      if (connected) ctx.lineTo(x, y); else ctx.moveTo(x, y);
-      connected = true;
-    }
-    ctx.stroke();
-  }
-  for (let lat = -75; lat <= 75; lat += 15) {
-    gridLine(Array.from({length: 181}, (_, i) => [i * 2 - 180, lat]));
-  }
-  for (let lon = -180; lon < 180; lon += 20) {
-    gridLine(Array.from({length: 91}, (_, i) => [lon, i * 2 - 90]));
-  }
-  for (const [lon, lat] of land) {
-    const [x, y, z] = project(lon, lat);
-    if (z <= 0) continue;
-    ctx.fillStyle = `rgba(104,190,255,${0.35 + z * 0.65})`;
-    ctx.beginPath();
-    ctx.arc(x, y, Math.max(0.65, radius * 0.009) * (0.65 + z * 0.35), 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.beginPath();
-  ctx.arc(width / 2, height / 2, radius, 0, Math.PI * 2);
-  ctx.strokeStyle = "rgba(87,173,255,0.5)";
-  ctx.lineWidth = 1;
-  ctx.stroke();
-}
-function resizeGlobe() {
-  width = canvas.clientWidth; height = canvas.clientHeight;
-  const scale = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = Math.round(width * scale); canvas.height = Math.round(height * scale);
-  if (ctx) ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  drawGlobe();
-}
-function animateGlobe(time) {
-  if (lastTime !== null) rotation += Math.min(time - lastTime, 64) * 0.00012;
-  lastTime = time;
-  drawGlobe();
-  frame = window.requestAnimationFrame(animateGlobe);
-}
-function syncAnimation() {
-  if (frame !== null) window.cancelAnimationFrame(frame);
-  frame = null; lastTime = null;
-  if (ctx && !reducedMotion.matches && !document.hidden) frame = window.requestAnimationFrame(animateGlobe);
-  else drawGlobe();
-}
-resizeGlobe();
-syncAnimation();
-window.addEventListener("resize", resizeGlobe);
-reducedMotion.addEventListener("change", syncAnimation);
-document.addEventListener("visibilitychange", syncAnimation);
 // Routine data comes from schedule.json. Times use 24-hour HH:MM strings.
 const weekdays = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 let scheduleRows = [], schedule = [], links = [], phases = [];
@@ -127,6 +19,9 @@ function normalizeRoutine(routine) {
   if (!routine || !Array.isArray(routine.sections) || !routine.sections.length) throw new Error("The routine needs sections.");
   if (typeof routine.timezone !== "string" || typeof routine.timezoneLabel !== "string") throw new Error("The routine needs a timezone and label.");
   new Intl.DateTimeFormat("en", {timeZone: routine.timezone});
+  if (routine.nutrition !== undefined && (!Array.isArray(routine.nutrition) || routine.nutrition.some(group =>
+    !group || typeof group.title !== "string" || !Array.isArray(group.items) || group.items.some(line => typeof line !== "string")
+  ))) throw new Error("Nutrition groups need a title and a list of text entries.");
   const ids = new Set();
   function uniqueId(id) {
     if (typeof id !== "string" || !/^(phase|activity)-[a-z0-9-]+$/.test(id) || ids.has(id)) throw new Error("Routine IDs must be unique phase- or activity- IDs.");
@@ -161,6 +56,7 @@ function normalizeRoutine(routine) {
         if (!Array.isArray(item.classes)) throw new Error("Classes must be a list of dated terms.");
         classes = item.classes.map(course => {
           if (!course || typeof course.name !== "string" || !course.name.trim()) throw new Error("Classes need a name.");
+          if (course.room !== undefined && (typeof course.room !== "string" || !course.room.trim())) throw new Error("Class rooms must be nonempty text.");
           validateClassDate(course.startDate);
           validateClassDate(course.finalExamDate);
           if (course.finalExamDate < course.startDate) throw new Error("The final exam must be on or after the class start date.");
@@ -174,13 +70,11 @@ function normalizeRoutine(routine) {
   });
   return {...routine, sections};
 }
-let localDateFormatter, nowTimeFormatter, formatter;
+let localDateFormatter, nowTimeFormatter;
 function configureTimeZone(routine) {
   const timeZone = routine.timezone;
   localDateFormatter = new Intl.DateTimeFormat("en-CA", {timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"});
   nowTimeFormatter = new Intl.DateTimeFormat("en-US", {timeZone, hour: "numeric", minute: "2-digit"});
-  formatter = new Intl.DateTimeFormat("en-GB", {timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"});
-  document.getElementById("clock-label").textContent = routine.timezoneLabel;
   document.querySelector(".now-zone").textContent = routine.timezoneLabel;
 }
 function getScheduleState(date, entries = schedule) {
@@ -190,17 +84,20 @@ function getScheduleState(date, entries = schedule) {
   const events = [];
   // Include yesterday for sleep across midnight, and a week ahead for the next activity.
   for (let offset = -1; offset <= 7; offset++) {
+    const eventDay = (weekday + offset + 7) % 7;
     for (const entry of entries) {
-      if (entry.days.includes((weekday + offset + 7) % 7)) {
-        events.push({...entry, start: entry.start + offset * 1440, end: entry.end + offset * 1440});
+      if (entry.days.includes(eventDay)) {
+        events.push({...entry, optional: entry.optional || entry.workouts?.[weekdays[eventDay]]?.optional, start: entry.start + offset * 1440, end: entry.end + offset * 1440});
       }
     }
   }
   events.sort((a, b) => a.start - b.start);
   // Later starts take priority, allowing lunch and snacks to interrupt office time.
   const current = events.filter(event => event.start <= minute && event.end > minute).pop() || null;
-  const next = events.find(event => event.start > minute) || null;
-  const until = current ? Math.min(current.end, next ? next.start : Infinity) : next?.start;
+  const upcoming = events.filter(event => event.start > minute);
+  const next = upcoming.find(event => !event.optional) || null;
+  const nextStart = upcoming[0]?.start;
+  const until = current ? Math.min(current.end, nextStart ?? Infinity) : nextStart;
   return {current, next, until, minute};
 }
 function formatScheduleTime(minute) {
@@ -213,18 +110,107 @@ function scheduleDayLabel(minute) {
   return days > 1 ? `In ${days} days · ` : days === 1 ? "Tomorrow · " : "";
 }
 const nowCard = document.getElementById("now");
+const nowSection = document.getElementById("now-section");
 const nowActivity = document.getElementById("now-activity");
 const nextActivity = document.getElementById("next-activity");
 const nowIcon = document.getElementById("now-icon");
+const fullDate = new Intl.DateTimeFormat("en-US", {dateStyle: "full", timeZone: "UTC"});
+const weekDays = document.getElementById("week-days");
+let chosenDay = null, displayedDay = null, liveDay = null;
+
+function shiftDay(iso, offset) {
+  const date = new Date(iso + "T00:00:00Z");
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+}
+function chooseDay(iso) {
+  const now = new Date();
+  chosenDay = iso === localCalendarDay(now).iso ? null : iso;
+  updateActivity(now);
+}
+document.getElementById("previous-day").addEventListener("click", () => chooseDay(shiftDay(displayedDay, -1)));
+document.getElementById("next-day").addEventListener("click", () => chooseDay(shiftDay(displayedDay, 1)));
+document.getElementById("back-today").addEventListener("click", () => {
+  chooseDay(null);
+  weekDays.children[(new Date(displayedDay).getUTCDay() + 6) % 7].focus();
+});
+
+// Move the existing controls so keyboard order follows the visible layout.
+if (window.matchMedia) {
+  const compact = window.matchMedia("(max-width: 760px)");
+  const sidebar = document.getElementById("sidebar");
+  const jump = document.getElementById("jump-sections");
+  const index = document.getElementById("section-index");
+  const nutrition = document.getElementById("nutrition");
+  function positionNavigation() {
+    jump.open = false;
+    if (compact.matches) {
+      jump.append(index);
+      document.querySelector(".timeline").after(nutrition);
+    } else {
+      sidebar.append(index, nutrition);
+    }
+  }
+  index.addEventListener("click", event => {
+    const link = event.target.closest("a");
+    if (link && jump.open) {
+      jump.open = false;
+      document.getElementById(link.hash.slice(1)).focus({preventScroll: true});
+    }
+  });
+  positionNavigation();
+  compact.addEventListener("change", positionNavigation);
+}
+
+function showDay(iso, today) {
+  if (displayedDay === iso && liveDay === today) return;
+  document.getElementById("now-label").textContent = iso === today ? "Now" : "Now · Today";
+  displayedDay = iso;
+  liveDay = today;
+  const weekday = new Date(iso).getUTCDay();
+  const monday = shiftDay(iso, -((weekday + 6) % 7));
+  document.getElementById("schedule-date").textContent = fullDate.format(new Date(iso));
+  for (let i = 0; i < 7; i++) {
+    const day = shiftDay(monday, i);
+    let button = weekDays.children[i];
+    if (!button) {
+      button = makeElement("button");
+      button.type = "button";
+      button.addEventListener("click", () => chooseDay(button.value));
+      weekDays.appendChild(button);
+    }
+    button.value = day;
+    button.replaceChildren(makeElement("span", "", dayTitle(weekdays[(i + 1) % 7]).slice(0, 3)), makeElement("strong", "", Number(day.slice(-2))));
+    if (day === today) button.appendChild(makeElement("small", "", "Today"));
+    button.setAttribute("aria-label", fullDate.format(new Date(day)) + (day === today ? ", today" : ""));
+    button.setAttribute("aria-pressed", String(day === iso));
+  }
+  document.getElementById("back-today").hidden = iso === today;
+  document.getElementById("day-picker").hidden = false;
+  for (const entry of schedule) entry.row.hidden = !entry.days.includes(weekday);
+  for (const link of links) {
+    const section = document.querySelector(link.hash);
+    const count = [...section.querySelectorAll(".item")].filter(row => !row.hidden).length;
+    section.hidden = link.hidden = count === 0;
+    link.querySelector(".index-copy small").textContent = count + (count === 1 ? " activity" : " activities");
+  }
+  phases = [...document.querySelectorAll(".phase")].filter(section => !section.hidden);
+  for (const view of workoutViews) view.update(weekday);
+  for (const view of classViews) view.update(iso);
+  syncIndex();
+}
 function updateActivity(date) {
-  for (const view of workoutViews) view.update(date);
-  for (const view of classViews) view.update(date);
+  const today = localCalendarDay(date).iso;
+  showDay(chosenDay || today, today);
   const {current, next, until, minute} = getScheduleState(date);
   document.getElementById("now-time").textContent = nowTimeFormatter.format(date);
+  nowSection.textContent = current?.sectionTitle ?? "";
+  nowSection.hidden = !current;
   nowActivity.textContent = current ? activityLabel(current, date) : "Free time";
   nowActivity.href = current ? `#${current.row.id}` : "#now";
   document.getElementById("now-until").textContent = until === undefined ? "No upcoming activities" : `Until ${scheduleDayLabel(until)}${formatScheduleTime(until)}`;
-  const icon = current ? current.row.querySelector(".icon").cloneNode(true) : document.createElement("span");
+  const liveWorkout = current?.workouts?.[weekdays[localCalendarDay(date).weekday]];
+  const icon = current ? makeIcon(current, liveWorkout?.icon) : document.createElement("span");
   if (!current) {
     icon.className = "icon icon--blue";
     icon.textContent = "—";
@@ -234,32 +220,24 @@ function updateActivity(date) {
   nextActivity.textContent = next ? activityLabel(next, new Date(date.getTime() + (next.start - minute) * 60000)) : "Nothing scheduled";
   nextActivity.href = next ? `#${next.row.id}` : "#now";
   document.getElementById("next-time").textContent = next ? `${scheduleDayLabel(next.start)}${formatScheduleTime(next.start)}` : "";
+  nowActivity.onclick = () => chooseDay(today);
+  nextActivity.onclick = () => chooseDay(next ? shiftDay(today, Math.floor(next.start / 1440)) : today);
   for (const row of scheduleRows) {
-    const selected = row === current?.row;
+    const selected = displayedDay === today && row === current?.row;
     row.classList.toggle("is-current", selected);
     if (selected) row.setAttribute("aria-current", "true"); else row.removeAttribute("aria-current");
   }
   for (const link of document.querySelectorAll(".index-sections a")) {
     const section = document.querySelector(link.hash);
-    const selected = !!current && section.contains(current.row);
+    const selected = displayedDay === today && !!current && section.contains(current.row);
     link.classList.toggle("is-current", selected);
     link.querySelector(".index-current").hidden = !selected;
   }
   nowCard.hidden = false;
 }
-const clock = document.getElementById("clock");
-const clockMain = document.getElementById("clock-main");
-const clockSeconds = document.getElementById("clock-seconds");
-function updateClock(date) {
-  const parts = Object.fromEntries(formatter.formatToParts(date).map(part => [part.type, part.value]));
-  clockMain.textContent = `${parts.hour}:${parts.minute}`;
-  clockSeconds.textContent = `:${parts.second}`;
-  clock.setAttribute("aria-label", `${formatter.format(date)} ${document.getElementById("clock-label").textContent}`);
-}
 let activityMinute = null;
 function tick() {
   const date = new Date();
-  updateClock(date);
   const minute = Math.floor(date.getTime() / 60000);
   if (minute !== activityMinute) {
     updateActivity(date);
@@ -287,9 +265,7 @@ window.addEventListener("resize", syncIndex);
 syncIndex();
 
 function dayTitle(day) { return day[0].toUpperCase() + day.slice(1); }
-function selectWorkout(item, date) {
-  const parts = Object.fromEntries(localDateFormatter.formatToParts(date).map(part => [part.type, part.value]));
-  const weekday = new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day))).getUTCDay();
+function selectWorkout(item, weekday) {
   for (let offset = 0; offset < 7; offset++) {
     const day = weekdays[(weekday + offset) % 7];
     if (item.workouts[day]) return {day, workout: item.workouts[day], today: offset === 0};
@@ -301,16 +277,16 @@ const workoutDay = document.getElementById("workout-day");
 function renderWorkoutOverview() {
   const workout = openWorkoutItem.workouts[workoutDay.value];
   document.getElementById("workout-title").textContent = `${dayTitle(workoutDay.value)} workout`;
-  document.getElementById("workout-muscle").textContent = `${workout.muscleGroup || "Muscle group not set"}${workout.optional ? " (optional)" : ""}`;
+  document.getElementById("workout-muscle").replaceChildren(makeIcon(openWorkoutItem, workout.icon), document.createTextNode(`${workout.muscleGroup || "Muscle group not set"}${workout.optional ? " (optional)" : ""}`));
   document.getElementById("workout-exercises").replaceChildren(...workout.exercises.map(exercise => makeElement("li", "", exercise)));
   document.getElementById("workout-empty").hidden = workout.exercises.length > 0;
 }
-function openWorkout(item, date = new Date()) {
+function openWorkout(item, date) {
   openWorkoutItem = item;
   workoutDay.replaceChildren(...[1, 2, 3, 4, 5, 6, 0].map(index => weekdays[index])
     .filter(day => item.workouts[day])
     .map(day => { const option = makeElement("option", "", `${dayTitle(day)}${item.workouts[day].optional ? " (optional)" : ""}`); option.value = day; return option; }));
-  workoutDay.value = selectWorkout(item, date).day;
+  workoutDay.value = selectWorkout(item, date ? localCalendarDay(date).weekday : new Date(displayedDay).getUTCDay()).day;
   renderWorkoutOverview();
   workoutDialog.showModal();
 }
@@ -327,6 +303,8 @@ function activeClasses(item, date) {
 }
 function activityLabel(entry, date) {
   const base = entry.row.querySelector("b").textContent;
+  const workout = entry.workouts?.[weekdays[localCalendarDay(date).weekday]];
+  if (workout?.optional) return `${base} · ${workout.muscleGroup || "Workout"} (optional)`;
   if (!entry.classes?.length) return base;
   const courses = activeClasses(entry, date);
   return courses.length ? `${base} · ${courses.map(course => course.name).join(", ")}` : base;
@@ -334,10 +312,10 @@ function activityLabel(entry, date) {
 function formatClassDate(value) {
   return new Intl.DateTimeFormat("en-US", {timeZone: "UTC", month: "short", day: "numeric", year: "numeric"}).format(new Date(`${value}T00:00:00Z`));
 }
-function renderClassDetails(container, item, date) {
-  const {iso} = localCalendarDay(date);
-  const active = item.classes.filter(course => course.startDate <= iso && course.finalExamDate >= iso);
-  const future = item.classes.filter(course => course.startDate > iso).sort((a, b) => a.startDate.localeCompare(b.startDate));
+function renderClassDetails(container, item, iso) {
+  const weekday = new Date(iso).getUTCDay();
+  const active = item.classes.filter(course => course.startDate <= iso && course.finalExamDate >= iso && (course.days.includes(weekday) || course.finalExamDate === iso));
+  const future = item.classes.filter(course => course.startDate > iso && course.days.includes(weekday)).sort((a, b) => a.startDate.localeCompare(b.startDate));
   const visible = active.length ? active : future.filter(course => course.startDate === future[0].startDate);
   if (!visible.length) {
     container.replaceChildren(makeElement("p", "class-empty", item.classes.length ? "No active classes" : "Class details not set"));
@@ -347,9 +325,8 @@ function renderClassDetails(container, item, date) {
     const card = makeElement("div", "class-card");
     card.appendChild(makeElement("h4", "", course.name));
     if (course.startDate > iso) card.appendChild(makeElement("span", "class-upcoming", "Upcoming"));
-    card.appendChild(makeElement("p", "class-days", [1, 2, 3, 4, 5, 6, 0].filter(day => course.days.includes(day)).map(day => dayTitle(weekdays[day])).join(", ")));
-    card.appendChild(makeElement("p", "class-dates", `Starts ${formatClassDate(course.startDate)}`));
-    const final = makeElement("p", course.finalExamDate === iso ? "class-final is-today" : "class-final", `Final exam: ${formatClassDate(course.finalExamDate)}${course.finalExamDate === iso ? " · Today" : ""}`);
+    if (course.room) card.appendChild(makeElement("p", "class-room", `Room ${course.room}`));
+    const final = makeElement("p", course.finalExamDate === iso ? "class-final is-today" : "class-final", `Final exam: ${formatClassDate(course.finalExamDate)}${course.finalExamDate === iso ? (iso === liveDay ? " · Today" : " · Exam day") : ""}`);
     card.appendChild(final);
     return card;
   }));
@@ -362,13 +339,13 @@ function makeElement(tag, className, text) {
   if (text !== undefined) element.textContent = text;
   return element;
 }
-function makeIcon(item) {
+function makeIcon(item, icon = item.icon) {
   const badge = makeElement("span", `icon icon--${item.color}`);
   badge.setAttribute("aria-hidden", "true");
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   for (const [key, value] of Object.entries({viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.75", "stroke-linecap": "round", "stroke-linejoin": "round", focusable: "false"})) svg.setAttribute(key, value);
   const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-  use.setAttribute("href", `#icon-${item.icon}`);
+  use.setAttribute("href", `#icon-${icon}`);
   svg.appendChild(use);
   badge.appendChild(svg);
   return badge;
@@ -387,6 +364,16 @@ function makeRoutineTime(item) {
   return time;
 }
 function renderRoutine(routine) {
+  const nutrition = routine.nutrition || [];
+  document.getElementById("nutrition").hidden = !nutrition.length;
+  document.getElementById("nutrition-details").replaceChildren(...nutrition.map(group => {
+    const section = makeElement("section");
+    section.appendChild(makeElement("h3", "", group.title));
+    const list = makeElement("ul");
+    for (const line of group.items) list.appendChild(makeElement("li", "", line));
+    section.appendChild(list);
+    return section;
+  }));
   const timeline = document.createDocumentFragment(), index = document.createDocumentFragment();
   const entries = [];
   workoutViews = [];
@@ -395,21 +382,22 @@ function renderRoutine(routine) {
     const number = String(position + 1).padStart(2, "0");
     const phase = makeElement("section", "phase");
     phase.id = section.id;
+    phase.tabIndex = -1;
     const heading = makeElement("h2");
     heading.appendChild(makeElement("small", "", number));
     heading.appendChild(document.createTextNode(section.title));
     phase.appendChild(heading);
     for (const item of section.items) {
       if (!document.getElementById(`icon-${item.icon}`)) throw new Error(`Unknown icon: ${item.icon}`);
-      const row = makeElement("div", item.end > 1440 ? "item sleep" : "item");
+      const row = makeElement("div", "item");
       row.id = item.id;
       row.tabIndex = -1;
-      row.appendChild(makeIcon(item));
       row.appendChild(makeRoutineTime(item));
-      const description = makeElement("div");
+      row.appendChild(makeIcon(item));
+      const description = makeElement("div", "item-details");
       const title = makeElement("b", "", item.title);
       if (item.optional) title.appendChild(makeElement("span", "optional-label", " (optional)"));
-      description.appendChild(title);
+      row.appendChild(title);
       if (item.note) description.appendChild(makeElement("span", "note", item.note));
       if (item.workouts && Object.keys(item.workouts).length) {
         const summary = makeElement("span", "workout-summary");
@@ -420,8 +408,10 @@ function renderRoutine(routine) {
         button.addEventListener("click", () => openWorkout(item));
         description.appendChild(summary);
         description.appendChild(button);
-        workoutViews.push({update(date) {
-          const selected = selectWorkout(item, date);
+        workoutViews.push({update(weekday) {
+          const selected = selectWorkout(item, weekday);
+          row.querySelector("use").setAttribute("href", `#icon-${selected.workout.icon || item.icon}`);
+          summary.classList.toggle("optional-label", !!selected.workout.optional);
           summary.textContent = `${selected.today ? "" : "Next: "}${dayTitle(selected.day)} · ${selected.workout.muscleGroup || "Workout not set"}${selected.workout.optional ? " (optional)" : ""}`;
         }});
       }
@@ -430,9 +420,9 @@ function renderRoutine(routine) {
         description.appendChild(details);
         classViews.push({update(date) { renderClassDetails(details, item, date); }});
       }
-      row.appendChild(description);
+      if (description.children.length) row.appendChild(description);
       phase.appendChild(row);
-      entries.push({...item, row});
+      entries.push({...item, sectionTitle: section.title, row});
     }
     timeline.appendChild(phase);
     const link = makeElement("a");
@@ -492,18 +482,22 @@ function buildRoutineText(routine, baseline = []) {
       }
       for (const course of item.classes || []) {
         const classDays = [1, 2, 3, 4, 5, 6, 0].filter(day => course.days.includes(day)).map(day => dayTitle(weekdays[day])).join(", ");
-        lines.push(`  Class: ${course.name}`, `    Days: ${classDays}`, `    Starts: ${formatClassDate(course.startDate)}`, `    Final exam: ${formatClassDate(course.finalExamDate)}`);
+        lines.push(`  Class: ${course.name}`);
+        if (course.room) lines.push(`    Room: ${course.room}`);
+        lines.push(`    Days: ${classDays}`, `    Starts: ${formatClassDate(course.startDate)}`, `    Final exam: ${formatClassDate(course.finalExamDate)}`);
       }
       lines.push("");
     }
+  }
+  for (const group of routine.nutrition || []) {
+    lines.push(group.title.toUpperCase(), ...group.items.map(line => `- ${line}`), "");
   }
   if (baseline.length) lines.push("DAILY BASELINE", "--------------", ...baseline.map(rule => `- ${rule}`), "");
   return lines.join("\r\n");
 }
 function downloadRoutine() {
   if (!scheduleReady || !loadedRoutine) return;
-  const baseline = [...document.querySelectorAll(".rules p")].map(rule => rule.textContent.trim());
-  const blob = new Blob([buildRoutineText(loadedRoutine, baseline)], {type: "text/plain;charset=utf-8"});
+  const blob = new Blob([buildRoutineText(loadedRoutine)], {type: "text/plain;charset=utf-8"});
   const url = URL.createObjectURL(blob);
   const link = makeElement("a");
   link.href = url;
@@ -523,6 +517,7 @@ async function loadRoutine() {
     configureTimeZone(routine);
     loadedRoutine = routine;
     scheduleReady = true;
+    displayedDay = null;
     activityMinute = null;
     tick();
     syncIndex();
@@ -530,11 +525,25 @@ async function loadRoutine() {
     downloadButton.disabled = false;
     // Honor direct activity and section links after asynchronous rendering.
     const target = document.getElementById(window.location.hash.slice(1));
-    if (target) { target.scrollIntoView(); syncIndex(); }
+    if (target) {
+      if (target.hidden) {
+        const entries = schedule.filter(entry => entry.row === target || target.contains(entry.row));
+        const weekday = new Date(displayedDay).getUTCDay();
+        for (let offset = 1; offset < 7; offset++) {
+          if (entries.some(entry => entry.days.includes((weekday + offset) % 7))) {
+            chooseDay(shiftDay(displayedDay, offset));
+            break;
+          }
+        }
+      }
+      target.scrollIntoView();
+      syncIndex();
+    }
   } catch (error) {
     scheduleReady = false;
     loadedRoutine = null;
     downloadButton.disabled = true;
+    document.getElementById("day-picker").hidden = true;
     nowCard.hidden = true;
     document.querySelector(".index-now").hidden = true;
     document.querySelector(".index-sections").replaceChildren();

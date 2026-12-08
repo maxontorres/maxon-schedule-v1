@@ -4,7 +4,7 @@ A personal daily schedule built with HTML, CSS, and JavaScript. The app is brand
 
 ## Features
 
-- Spinning blue digital globe with reduced-motion support.
+- Nighttime office and skyline photograph in the hero.
 - Live clock, current activity, and upcoming activity.
 - Weekday and weekend routines, with overnight sleep tracking.
 - Routine blocks, with lunch and snacks grouped inside Work Time.
@@ -55,3 +55,5 @@ node scripts/sync-schedule.cjs --check
 **Version 1**, created December 8, 2026. Git tag: `v1.0.0`.
 
 Font licenses are included in `fonts/`.
+
+Workout silhouettes from [Game-icons.net](https://game-icons.net/) are used under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Delapouite created Biceps, Weight Lifting Down, Weight Lifting Up, Pull, and Walk. Lorc created Meditation. The schedule displays them in mint.
