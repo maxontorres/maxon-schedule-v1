@@ -113,9 +113,23 @@
           }
         },
         {
+          "id": "activity-protein-shake",
+          "title": "Protein Isolate + Creatine Shake",
+          "start": "07:00",
+          "end": "07:05",
+          "days": [
+            "monday",
+            "tuesday",
+            "thursday",
+            "friday"
+          ],
+          "icon": "shaker",
+          "color": "amber"
+        },
+        {
           "id": "activity-shower",
           "title": "Shower and change",
-          "start": "07:00",
+          "start": "07:05",
           "end": "07:30",
           "showEnd": true,
           "icon": "shower",
@@ -128,7 +142,7 @@
           "end": "08:00",
           "icon": "utensils",
           "color": "amber",
-          "note": "Eggs, 150 g cooked brown rice, avocado. Protein shake if needed."
+          "note": "Eggs, 150 g cooked brown rice, avocado."
         }
       ]
     },

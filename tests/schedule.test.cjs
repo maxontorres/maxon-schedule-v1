@@ -15,19 +15,20 @@ const state = (day, time) => sandbox.getScheduleState(new Date(`${day}T${time}:0
 const id = event => event?.id;
 
 test('every schedule row has a unique ID and valid explicit timing', () => {
-  assert.equal(entries.length,17);
-  assert.equal(new Set(entries.map(entry=>entry.id)).size,17);
+  assert.equal(entries.length,18);
+  assert.equal(new Set(entries.map(entry=>entry.id)).size,18);
   for (const entry of entries) {
     assert(entry.start >= 0 && entry.start < 1440 && entry.end > entry.start && entry.end <= 2880);
     assert(entry.days.every(day=>day>=0 && day<=6));
   }
 });
-test('training changes to shower exactly at 7 AM', () => {
+test('training changes to the shake at 7 AM and shower at 7:05', () => {
   let current = state('2026-12-08','06:24');
   assert.equal(id(current.current),'activity-gym');
-  assert.equal(id(current.next),'activity-shower');
+  assert.equal(id(current.next),'activity-protein-shake');
   assert.equal(current.until,420);
-  assert.equal(id(state('2026-12-08','07:00').current),'activity-shower');
+  assert.equal(id(state('2026-12-08','07:00').current),'activity-protein-shake');
+  assert.equal(id(state('2026-12-08','07:05').current),'activity-shower');
 });
 test('recovery replaces gym on Wednesday and weekends', () => {
   for (const day of ['2026-12-09','2026-12-12','2026-12-13']) {
@@ -142,9 +143,9 @@ test('JSON loader renders all rows, colored icons, time periods, and index count
   const {context,document,errors}=createPage();
   await context.loadRoutine();
   assert.equal(errors.length,0);
-  assert.equal(document.querySelectorAll('.timeline .item').length,17);
+  assert.equal(document.querySelectorAll('.timeline .item').length,18);
   assert.equal(document.querySelectorAll('.index-sections a').length,5);
-  assert.equal(document.querySelector('.index-copy').textContent,'Morning routine5 activities');
+  assert.equal(document.querySelector('.index-copy').textContent,'Morning routine6 activities');
   assert.equal(document.getElementById('activity-gym').querySelector('time').textContent,'6:00–7:00 AM');
   assert.equal(document.getElementById('activity-gym').querySelector('.time-period').textContent,'AM');
   assert.equal(document.getElementById('activity-gym').querySelector('use').attributes.href,'#icon-dumbbell');
@@ -158,7 +159,7 @@ test('card, activity links, and current markers stay in sync', async () => {
   assert.equal(document.getElementById('now').hidden,false);
   assert.equal(document.getElementById('now-activity').href,'#activity-gym');
   assert.equal(document.getElementById('now-until').textContent,'Until 7:00 AM');
-  assert.equal(document.getElementById('next-activity').href,'#activity-shower');
+  assert.equal(document.getElementById('next-activity').href,'#activity-protein-shake');
   assert(document.getElementById('activity-gym').classList.contains('is-current'));
   assert.equal(document.querySelectorAll('.index-current')[0].hidden,false);
   update('2026-12-08','17:45');
@@ -195,8 +196,8 @@ test('editing JSON updates timeline, Now card, and index counts together',async(
   context.updateActivity(new Date('2026-12-08T06:24:00+07:00'));
   assert.equal(document.getElementById('activity-gym').querySelector('b').textContent,'Strength training');
   assert.equal(document.getElementById('now-activity').textContent,'Strength training');
-  assert.equal(document.querySelector('.index-copy').textContent,'Morning routine6 activities');
-  assert.equal(document.querySelectorAll('.item').length,18);
+  assert.equal(document.querySelector('.index-copy').textContent,'Morning routine7 activities');
+  assert.equal(document.querySelectorAll('.item').length,19);
 });
 test('JSON timezone controls the clock and activity selection',async()=>{
   const changed=structuredClone(routine); changed.timezone='UTC';changed.timezoneLabel='UTC';
@@ -254,7 +255,7 @@ test('blocked JSON requests, missing files, and HTML preview responses use the e
     const page=createPage();addEmbeddedRoutine(page);page.context.fetch=fail;
     await page.context.loadRoutine();
     assert.equal(page.errors.length,0);
-    assert.equal(page.document.querySelectorAll('.timeline .item').length,17);
+    assert.equal(page.document.querySelectorAll('.timeline .item').length,18);
     assert.equal(page.document.getElementById('now').hidden,false);
     assert.match(page.document.getElementById('clock-main').textContent,/^\d{2}:\d{2}$/);
     assert.equal(page.document.querySelectorAll('.index-sections a').length,5);
@@ -267,7 +268,7 @@ test('opening index.html directly works without making a JSON request',async()=>
   await page.context.loadRoutine();
   assert.equal(fetched,false);
   assert.equal(page.errors.length,0);
-  assert.equal(page.document.querySelectorAll('.timeline .item').length,17);
+  assert.equal(page.document.querySelectorAll('.timeline .item').length,18);
 });
 test('a served schedule.json takes precedence over the generated fallback',async()=>{
   const changed=structuredClone(routine);changed.sections[0].items[0].title='Updated wake routine';
@@ -508,4 +509,20 @@ test('text downloads include class names, teaching days, term dates, and final e
   const text=page.context.buildRoutineText(sandbox.normalizeRoutine(routineWithClasses()));
   assert(text.includes('  Class: Term A class\r\n    Days: Monday, Tuesday, Wednesday, Thursday\r\n    Starts: Oct 1, 2026\r\n    Final exam: Dec 8, 2026'));
   assert(text.includes('Class: Weekend class'));
+});
+
+test('post-gym shake is required on gym days and breakfast follows without a duplicate shake note',async()=>{
+  const shake=entries.find(item=>item.id==='activity-protein-shake');
+  assert.equal(shake.title,'Protein Isolate + Creatine Shake');
+  assert(!shake.optional);
+  assert.equal(id(state('2026-12-08','07:02').current),'activity-protein-shake');
+  assert.equal(id(state('2026-12-08','07:30').current),'activity-breakfast');
+  assert.notEqual(id(state('2026-12-09','07:02').current),'activity-protein-shake');
+  const page=createPage();await page.context.loadRoutine();
+  page.context.updateActivity(new Date('2026-12-08T07:02:00+07:00'));
+  assert.equal(page.document.getElementById('now-activity').textContent,'Protein Isolate + Creatine Shake');
+  assert(!page.document.getElementById('activity-breakfast').textContent.includes('shake'));
+  const text=page.context.buildRoutineText(sandbox.normalizeRoutine(routine));
+  assert(text.includes('7:00 AM - 7:05 AM  Protein Isolate + Creatine Shake'));
+  assert(!text.includes('Protein shake if needed'));
 });
