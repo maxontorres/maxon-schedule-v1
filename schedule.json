@@ -1,6 +1,6 @@
 {
   "timezone": "Asia/Vientiane",
-  "timezoneLabel": "Vientiane · ICT",
+  "timezoneLabel": "Vientiane",
   "nutrition": [
     {
       "title": "Daily targets",
@@ -69,7 +69,6 @@
           "showEnd": true,
           "icon": "dumbbell",
           "color": "mint",
-          "note": "Monday–Friday, with optional recovery on Wednesday",
           "workouts": {
             "monday": {
               "name": "Arms Specialization",
@@ -200,8 +199,7 @@
             "friday"
           ],
           "icon": "briefcase",
-          "color": "blue",
-          "note": "Monday–Friday"
+          "color": "blue"
         },
         {
           "id": "activity-lunch",
@@ -242,12 +240,13 @@
           "showEnd": true,
           "icon": "board",
           "color": "blue",
-          "note": "Monday–Thursday",
           "classes": [
             {
               "name": "Conversation AI Slop Book",
               "room": "304",
-              "days": ["tuesday"],
+              "days": [
+                "tuesday"
+              ],
               "startDate": "2026-12-08",
               "finalExamDate": "2027-01-19"
             }
@@ -270,12 +269,12 @@
         },
         {
           "id": "activity-shutdown",
-          "title": "Evening recovery protocol · Digital shutdown",
+          "title": "Screens off",
           "start": "20:30",
           "end": "20:40",
           "icon": "moon",
           "color": "lavender",
-          "note": "Finish work, coding and gaming. Avoid social media, enable Do Not Disturb and dim the lights."
+          "note": "Stop work, coding and games. Do Not Disturb on, lights down."
         },
         {
           "id": "activity-prepare",
@@ -284,25 +283,25 @@
           "end": "21:00",
           "icon": "bag",
           "color": "blue",
-          "note": "Lay out gym clothes, pack your work bag, prepare meals and review priorities."
+          "note": "Gym clothes out, work bag packed, meals ready, check tomorrow."
         },
         {
           "id": "activity-care",
-          "title": "Personal maintenance",
+          "title": "Shower, teeth & stretch",
           "start": "21:00",
           "end": "21:15",
           "icon": "care",
           "color": "mint",
-          "note": "Warm shower, brush teeth, skincare and five minutes of gentle stretching."
+          "note": "Warm shower, brush teeth, skincare, 5 minutes of stretching."
         },
         {
           "id": "activity-reading",
-          "title": "Mental recovery",
+          "title": "Read & wind down",
           "start": "21:15",
           "end": "21:30",
           "icon": "book",
           "color": "lavender",
-          "note": "Read a physical book or listen to calm music. Keep the bedroom cool and dark."
+          "note": "Paper book or calm music. Cool, dark room."
         },
         {
           "id": "activity-sleep",
@@ -311,27 +310,27 @@
           "end": "05:30",
           "icon": "moon",
           "color": "lavender",
-          "note": "No phone in bed. Alarm at 5:30 AM. Eight-hour sleep opportunity."
+          "note": "No phone in bed. Alarm 5:30 AM."
         }
       ]
     },
     {
       "id": "phase-3",
-      "title": "Weekend & recovery",
+      "title": "Weekend",
       "items": [
         {
           "id": "activity-walking",
-          "title": "Walking and recovery",
+          "title": "Walk",
           "start": "06:00",
           "end": "07:00",
           "days": [
             "sunday",
             "saturday"
           ],
-          "timeLabel": "Rest days",
           "icon": "walk",
           "color": "mint",
-          "note": "Suggested window: 6:00–7:00 AM on non-training days. Keep the same sleep schedule where possible."
+          "note": "Keep the same sleep times as weekdays.",
+          "showEnd": true
         },
         {
           "id": "activity-weekend-teaching",
@@ -345,7 +344,6 @@
           "showEnd": true,
           "icon": "board",
           "color": "blue",
-          "note": "Saturday and Sunday",
           "classes": []
         }
       ]

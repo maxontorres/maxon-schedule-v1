@@ -1,6 +1,6 @@
 // Routine data comes from schedule.json. Times use 24-hour HH:MM strings.
 const weekdays = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
-let scheduleRows = [], schedule = [], links = [], phases = [];
+let scheduleRows = [], schedule = [];
 let scheduleReady = false;
 let loadedRoutine = null;
 let workoutViews = [], classViews = [];
@@ -75,7 +75,8 @@ function configureTimeZone(routine) {
   const timeZone = routine.timezone;
   localDateFormatter = new Intl.DateTimeFormat("en-CA", {timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"});
   nowTimeFormatter = new Intl.DateTimeFormat("en-US", {timeZone, hour: "numeric", minute: "2-digit"});
-  document.querySelector(".now-zone").textContent = routine.timezoneLabel;
+  const zone = document.querySelector(".now-zone");
+  if (zone) zone.textContent = routine.timezoneLabel;
 }
 function getScheduleState(date, entries = schedule) {
   const parts = Object.fromEntries(localDateFormatter.formatToParts(date).map(part => [part.type, part.value]));
@@ -92,13 +93,15 @@ function getScheduleState(date, entries = schedule) {
     }
   }
   events.sort((a, b) => a.start - b.start);
-  // Later starts take priority, allowing lunch and snacks to interrupt office time.
-  const current = events.filter(event => event.start <= minute && event.end > minute).pop() || null;
-  const upcoming = events.filter(event => event.start > minute);
-  const next = upcoming.find(event => !event.optional) || null;
-  const nextStart = upcoming[0]?.start;
-  const until = current ? Math.min(current.end, nextStart ?? Infinity) : nextStart;
-  return {current, next, until, minute};
+  // Later starts take priority, so lunch interrupts office time. Optional
+  // activities never interrupt a required one: they are shown as "also".
+  const happening = events.filter(event => event.start <= minute && event.end > minute);
+  const required = happening.filter(event => !event.optional);
+  const current = (required.length ? required : happening).pop() || null;
+  const also = happening.filter(event => event.optional && event !== current).pop() || null;
+  const next = events.find(event => event.start > minute && !event.optional) || null;
+  const until = current ? Math.min(current.end, next?.start ?? Infinity) : next?.start;
+  return {current, also, next, until, minute};
 }
 function formatScheduleTime(minute) {
   const normalized = ((minute % 1440) + 1440) % 1440;
@@ -110,11 +113,11 @@ function scheduleDayLabel(minute) {
   return days > 1 ? `In ${days} days · ` : days === 1 ? "Tomorrow · " : "";
 }
 const nowCard = document.getElementById("now");
-const nowSection = document.getElementById("now-section");
 const nowActivity = document.getElementById("now-activity");
 const nextActivity = document.getElementById("next-activity");
 const nowIcon = document.getElementById("now-icon");
 const fullDate = new Intl.DateTimeFormat("en-US", {dateStyle: "full", timeZone: "UTC"});
+const shortDate = new Intl.DateTimeFormat("en-US", {weekday: "long", month: "long", day: "numeric", timeZone: "UTC"});
 const weekDays = document.getElementById("week-days");
 let chosenDay = null, displayedDay = null, liveDay = null;
 
@@ -130,37 +133,24 @@ function chooseDay(iso) {
 }
 document.getElementById("previous-day").addEventListener("click", () => chooseDay(shiftDay(displayedDay, -1)));
 document.getElementById("next-day").addEventListener("click", () => chooseDay(shiftDay(displayedDay, 1)));
+// Swipe left or right on the schedule to change day.
+const swipeArea = document.querySelector(".timeline");
+let swipeStart = null;
+swipeArea.addEventListener("touchstart", event => {
+  const touch = event.touches[0];
+  swipeStart = event.touches.length === 1 ? {x: touch.clientX, y: touch.clientY} : null;
+}, {passive: true});
+swipeArea.addEventListener("touchend", event => {
+  if (!swipeStart || !displayedDay) return;
+  const touch = event.changedTouches[0];
+  const dx = touch.clientX - swipeStart.x, dy = touch.clientY - swipeStart.y;
+  swipeStart = null;
+  if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 2) chooseDay(shiftDay(displayedDay, dx < 0 ? 1 : -1));
+}, {passive: true});
 document.getElementById("back-today").addEventListener("click", () => {
   chooseDay(null);
   weekDays.children[(new Date(displayedDay).getUTCDay() + 6) % 7].focus();
 });
-
-// Move the existing controls so keyboard order follows the visible layout.
-if (window.matchMedia) {
-  const compact = window.matchMedia("(max-width: 760px)");
-  const sidebar = document.getElementById("sidebar");
-  const jump = document.getElementById("jump-sections");
-  const index = document.getElementById("section-index");
-  const nutrition = document.getElementById("nutrition");
-  function positionNavigation() {
-    jump.open = false;
-    if (compact.matches) {
-      jump.append(index);
-      document.querySelector(".timeline").after(nutrition);
-    } else {
-      sidebar.append(index, nutrition);
-    }
-  }
-  index.addEventListener("click", event => {
-    const link = event.target.closest("a");
-    if (link && jump.open) {
-      jump.open = false;
-      document.getElementById(link.hash.slice(1)).focus({preventScroll: true});
-    }
-  });
-  positionNavigation();
-  compact.addEventListener("change", positionNavigation);
-}
 
 function showDay(iso, today) {
   if (displayedDay === iso && liveDay === today) return;
@@ -169,7 +159,9 @@ function showDay(iso, today) {
   liveDay = today;
   const weekday = new Date(iso).getUTCDay();
   const monday = shiftDay(iso, -((weekday + 6) % 7));
-  document.getElementById("schedule-date").textContent = fullDate.format(new Date(iso));
+  // Show the year only when browsing outside the current year.
+  const dateStyle = iso.slice(0, 4) === today.slice(0, 4) ? shortDate : fullDate;
+  document.getElementById("schedule-date").textContent = dateStyle.format(new Date(iso));
   for (let i = 0; i < 7; i++) {
     const day = shiftDay(monday, i);
     let button = weekDays.children[i];
@@ -181,34 +173,37 @@ function showDay(iso, today) {
     }
     button.value = day;
     button.replaceChildren(makeElement("span", "", dayTitle(weekdays[(i + 1) % 7]).slice(0, 3)), makeElement("strong", "", Number(day.slice(-2))));
-    if (day === today) button.appendChild(makeElement("small", "", "Today"));
+    button.classList.toggle("is-today", day === today);
     button.setAttribute("aria-label", fullDate.format(new Date(day)) + (day === today ? ", today" : ""));
     button.setAttribute("aria-pressed", String(day === iso));
   }
   document.getElementById("back-today").hidden = iso === today;
   document.getElementById("day-picker").hidden = false;
   for (const entry of schedule) entry.row.hidden = !entry.days.includes(weekday);
-  for (const link of links) {
-    const section = document.querySelector(link.hash);
-    const count = [...section.querySelectorAll(".item")].filter(row => !row.hidden).length;
-    section.hidden = link.hidden = count === 0;
-    link.querySelector(".index-copy small").textContent = count + (count === 1 ? " activity" : " activities");
+  for (const section of document.querySelectorAll(".phase")) {
+    section.hidden = ![...section.querySelectorAll(".item")].some(row => !row.hidden);
   }
-  phases = [...document.querySelectorAll(".phase")].filter(section => !section.hidden);
   for (const view of workoutViews) view.update(weekday);
   for (const view of classViews) view.update(iso);
-  syncIndex();
 }
 function updateActivity(date) {
   const today = localCalendarDay(date).iso;
   showDay(chosenDay || today, today);
-  const {current, next, until, minute} = getScheduleState(date);
+  const {current, also, next, until, minute} = getScheduleState(date);
   document.getElementById("now-time").textContent = nowTimeFormatter.format(date);
-  nowSection.textContent = current?.sectionTitle ?? "";
-  nowSection.hidden = !current;
   nowActivity.textContent = current ? activityLabel(current, date) : "Free time";
   nowActivity.href = current ? `#${current.row.id}` : "#now";
-  document.getElementById("now-until").textContent = until === undefined ? "No upcoming activities" : `Until ${scheduleDayLabel(until)}${formatScheduleTime(until)}`;
+  document.getElementById("now-until").textContent = until === undefined ? "Nothing else scheduled" : `Until ${scheduleDayLabel(until)}${formatScheduleTime(until)} · ${durationLabel(until - minute)} left`;
+  const alsoLine = document.getElementById("now-also");
+  if (alsoLine) {
+    alsoLine.textContent = also ? `Also now: ${activityLabel(also, date)} · until ${formatScheduleTime(also.end)}` : "";
+    alsoLine.hidden = !also;
+  }
+  const bar = document.getElementById("now-bar");
+  if (bar?.style) {
+    const from = current ? current.start : minute;
+    bar.style.width = current && until > from ? `${Math.min(100, Math.max(0, (minute - from) / (until - from) * 100))}%` : "0%";
+  }
   const liveWorkout = current?.workouts?.[weekdays[localCalendarDay(date).weekday]];
   const icon = current ? makeIcon(current, liveWorkout?.icon) : document.createElement("span");
   if (!current) {
@@ -222,17 +217,13 @@ function updateActivity(date) {
   document.getElementById("next-time").textContent = next ? `${scheduleDayLabel(next.start)}${formatScheduleTime(next.start)}` : "";
   nowActivity.onclick = () => chooseDay(today);
   nextActivity.onclick = () => chooseDay(next ? shiftDay(today, Math.floor(next.start / 1440)) : today);
-  for (const row of scheduleRows) {
-    const selected = displayedDay === today && row === current?.row;
-    row.classList.toggle("is-current", selected);
-    if (selected) row.setAttribute("aria-current", "true"); else row.removeAttribute("aria-current");
+  for (const entry of schedule) {
+    const selected = displayedDay === today && entry.row === current?.row;
+    entry.row.classList.toggle("is-current", selected);
+    entry.row.classList.toggle("is-past", displayedDay === today && !selected && entry.end <= minute && entry.end < 1440);
+    if (selected) entry.row.setAttribute("aria-current", "true"); else entry.row.removeAttribute("aria-current");
   }
-  for (const link of document.querySelectorAll(".index-sections a")) {
-    const section = document.querySelector(link.hash);
-    const selected = displayedDay === today && !!current && section.contains(current.row);
-    link.classList.toggle("is-current", selected);
-    link.querySelector(".index-current").hidden = !selected;
-  }
+  updateDoneToggle();
   nowCard.hidden = false;
 }
 let activityMinute = null;
@@ -246,23 +237,72 @@ function tick() {
 }
 setInterval(() => { if (scheduleReady) tick(); }, 1000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && scheduleReady) tick(); });
-function syncIndex(){
-  if (!phases.length) return;
-  const atBottom = window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
-  const active = atBottom ? phases[phases.length - 1] : phases.filter(section => section.getBoundingClientRect().top <= window.innerHeight * .35).pop() || phases[0];
-  for(const link of links){
-    const selected = link.hash === "#"+active.id;
-    link.classList.toggle("active",selected);
-    if(selected) link.setAttribute("aria-current","location"); else link.removeAttribute("aria-current");
+// On today's view, finished activities are hidden behind a "Show done" button.
+let showDone = false;
+const doneToggle = document.getElementById("toggle-done");
+function updateDoneToggle() {
+  const timeline = document.querySelector(".timeline");
+  const done = schedule.filter(entry => !entry.row.hidden && entry.row.classList.contains("is-past")).length;
+  if (!done) showDone = false;
+  timeline.classList.toggle("show-done", showDone);
+  for (const section of document.querySelectorAll(".phase")) {
+    const remaining = [...section.querySelectorAll(".item")].some(row => !row.hidden && !row.classList.contains("is-past"));
+    section.classList.toggle("all-done", !showDone && !remaining);
   }
+  if (!doneToggle) return;
+  doneToggle.hidden = !done;
+  doneToggle.textContent = showDone ? "Hide done" : `Show ${done} done`;
+  doneToggle.setAttribute("aria-expanded", String(showDone));
 }
-let indexFrame = null;
-window.addEventListener("scroll", () => {
-  if (indexFrame !== null) return;
-  indexFrame = window.requestAnimationFrame(() => { syncIndex(); indexFrame = null; });
-}, {passive:true});
-window.addEventListener("resize", syncIndex);
-syncIndex();
+// Finished rows (and fully finished sections) slide open or closed.
+function doneTargets() {
+  const targets = [];
+  for (const section of document.querySelectorAll(".phase")) {
+    if (section.hidden) continue;
+    const rows = [...section.querySelectorAll(".item")].filter(row => !row.hidden);
+    if (rows.length && rows.every(row => row.classList.contains("is-past"))) targets.push(section);
+    else targets.push(...rows.filter(row => row.classList.contains("is-past")));
+  }
+  return targets;
+}
+function slide(elements, opening) {
+  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  if (reduce || !elements.length || !elements[0].animate) return null;
+  return Promise.all(elements.map(element => {
+    const style = getComputedStyle(element);
+    const open = {height: `${element.offsetHeight}px`, paddingTop: style.paddingTop, paddingBottom: style.paddingBottom, marginTop: style.marginTop, opacity: 1};
+    const closed = {height: "0px", paddingTop: "0px", paddingBottom: "0px", marginTop: "0px", opacity: 0};
+    element.style.overflow = "hidden";
+    const animation = element.animate(opening ? [closed, open] : [open, closed], {duration: 280, easing: "cubic-bezier(.2,.7,.2,1)"});
+    return animation.finished.catch(() => {}).finally(() => { element.style.overflow = ""; });
+  }));
+}
+let doneAnimating = false;
+doneToggle?.addEventListener("click", async () => {
+  if (doneAnimating) return;
+  if (!showDone) {
+    showDone = true;
+    updateDoneToggle();
+    const running = slide(doneTargets(), true);
+    if (running) { doneAnimating = true; await running; doneAnimating = false; }
+    return;
+  }
+  const running = slide(doneTargets(), false);
+  if (running) {
+    doneAnimating = true;
+    doneToggle.setAttribute("aria-expanded", "false");
+    await running;
+    doneAnimating = false;
+  }
+  showDone = false;
+  updateDoneToggle();
+});
+
+function durationLabel(minutes) {
+  const hours = Math.floor(minutes / 60), rest = minutes % 60;
+  if (!hours) return `${rest} min`;
+  return rest ? `${hours} h ${rest} min` : `${hours} h`;
+}
 
 function dayTitle(day) { return day[0].toUpperCase() + day.slice(1); }
 function selectWorkout(item, weekday) {
@@ -374,19 +414,15 @@ function renderRoutine(routine) {
     section.appendChild(list);
     return section;
   }));
-  const timeline = document.createDocumentFragment(), index = document.createDocumentFragment();
+  const timeline = document.createDocumentFragment();
   const entries = [];
   workoutViews = [];
   classViews = [];
-  routine.sections.forEach((section, position) => {
-    const number = String(position + 1).padStart(2, "0");
+  routine.sections.forEach(section => {
     const phase = makeElement("section", "phase");
     phase.id = section.id;
     phase.tabIndex = -1;
-    const heading = makeElement("h2");
-    heading.appendChild(makeElement("small", "", number));
-    heading.appendChild(document.createTextNode(section.title));
-    phase.appendChild(heading);
+    phase.appendChild(makeElement("h2", "", section.title));
     for (const item of section.items) {
       if (!document.getElementById(`icon-${item.icon}`)) throw new Error(`Unknown icon: ${item.icon}`);
       const row = makeElement("div", "item");
@@ -425,26 +461,10 @@ function renderRoutine(routine) {
       entries.push({...item, sectionTitle: section.title, row});
     }
     timeline.appendChild(phase);
-    const link = makeElement("a");
-    link.href = `#${section.id}`;
-    link.appendChild(makeElement("small", "", number));
-    const copy = makeElement("span", "index-copy", section.title);
-    copy.appendChild(makeElement("small", "", `${section.items.length} ${section.items.length === 1 ? "activity" : "activities"}`));
-    link.appendChild(copy);
-    const marker = makeElement("span", "index-current", "Now");
-    marker.hidden = true;
-    link.appendChild(marker);
-    const arrow = makeElement("span", "index-arrow", "↗");
-    arrow.setAttribute("aria-hidden", "true");
-    link.appendChild(arrow);
-    index.appendChild(link);
   });
   document.querySelector(".timeline").replaceChildren(timeline);
-  document.querySelector(".index-sections").replaceChildren(index);
   schedule = entries;
   scheduleRows = entries.map(entry => entry.row);
-  links = [...document.querySelectorAll(".index-sections a")];
-  phases = [...document.querySelectorAll(".phase")];
 }
 // Resolve data next to the script, even when the preview document has another base URL.
 const scriptSource = document.currentScript?.src;
@@ -520,8 +540,6 @@ async function loadRoutine() {
     displayedDay = null;
     activityMinute = null;
     tick();
-    syncIndex();
-    document.querySelector(".index-now").hidden = false;
     downloadButton.disabled = false;
     // Honor direct activity and section links after asynchronous rendering.
     const target = document.getElementById(window.location.hash.slice(1));
@@ -537,7 +555,6 @@ async function loadRoutine() {
         }
       }
       target.scrollIntoView();
-      syncIndex();
     }
   } catch (error) {
     scheduleReady = false;
@@ -545,8 +562,6 @@ async function loadRoutine() {
     downloadButton.disabled = true;
     document.getElementById("day-picker").hidden = true;
     nowCard.hidden = true;
-    document.querySelector(".index-now").hidden = true;
-    document.querySelector(".index-sections").replaceChildren();
     document.querySelector(".timeline").replaceChildren(makeElement("p", "schedule-message", "Schedule unavailable. Please reload."));
     console.error("Unable to load schedule.json", error);
   } finally {

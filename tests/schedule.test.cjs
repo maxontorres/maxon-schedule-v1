@@ -36,13 +36,15 @@ test('Wednesday includes gym recovery and weekends keep their walking slot', () 
     assert.equal(id(state(day,'06:24').current),'activity-walking');
   }
 });
-test('lunch and snack interrupt office time, which resumes afterwards', () => {
+test('lunch interrupts office time; the optional snack runs alongside it', () => {
   assert.equal(id(state('2026-12-08','11:59').current),'activity-office');
   assert.equal(state('2026-12-08','11:59').until,720);
   assert.equal(id(state('2026-12-08','12:00').current),'activity-lunch');
   assert.equal(id(state('2026-12-08','12:30').current),'activity-office');
-  assert.equal(state('2026-12-08','12:30').until,930);
-  assert.equal(id(state('2026-12-08','15:30').current),'activity-snack');
+  assert.equal(state('2026-12-08','12:30').until,1050);
+  assert.equal(state('2026-12-08','15:13').until,1050);
+  assert.equal(id(state('2026-12-08','15:30').current),'activity-office');
+  assert.equal(id(state('2026-12-08','15:30').also),'activity-snack');
   assert.equal(id(state('2026-12-08','15:45').current),'activity-office');
 });
 test('weekend teaching is active only on Saturday and Sunday', () => {
@@ -129,10 +131,10 @@ class Element {
 }
 function createPage(data=routine, status=200) {
   const root=new Element(), errors=[];
-  for (const id of ['nutrition','nutrition-details','previous-day','next-day','back-today','day-picker','schedule-date','week-days','now','now-label','now-section','now-activity','next-activity','now-icon','now-time','now-until','next-time','download-schedule','workout-dialog','workout-day','workout-title','workout-muscle','workout-exercises','workout-empty',...html.matchAll(/<symbol id="([^"]+)"/g)].map(value=>typeof value==='string'?value:value[1])) {
+  for (const id of ['toggle-done','nutrition','nutrition-details','previous-day','next-day','back-today','day-picker','schedule-date','week-days','now','now-label','now-also','now-activity','next-activity','now-icon','now-time','now-until','next-time','download-schedule','workout-dialog','workout-day','workout-title','workout-muscle','workout-exercises','workout-empty',...html.matchAll(/<symbol id="([^"]+)"/g)].map(value=>typeof value==='string'?value:value[1])) {
     const element=new Element();element.id=id;root.appendChild(element);
   }
-  for(const name of ['now-zone','timeline','index-sections','index-now']) {const element=new Element();element.className=name;root.appendChild(element);}
+  for(const name of ['now-zone','timeline',]) {const element=new Element();element.className=name;root.appendChild(element);}
   const document={body:root,hidden:false,documentElement:{scrollHeight:3000},querySelector:s=>root.querySelector(s),querySelectorAll:s=>root.querySelectorAll(s),getElementById:id=>root.querySelector(`#${id}`),createElement:tag=>new Element(tag),createElementNS:(_,tag)=>new Element(tag),createTextNode:text=>Object.assign(new Element('#text'),{textContent:text}),createDocumentFragment:()=>new Element('#fragment'),addEventListener(){}};
   const window={scrollY:0,innerHeight:800,location:{hash:''},addEventListener(){},requestAnimationFrame(){}};
   const context={document,window,Intl,Date,setInterval(){},fetch:async()=>({ok:status===200,status,json:async()=>data}),console:{error:(...args)=>errors.push(args)}};
@@ -141,48 +143,40 @@ function createPage(data=routine, status=200) {
   return {context,document,window,errors};
 }
 
-test('JSON loader renders all rows, colored icons, time periods, and index counts', async () => {
+test('JSON loader renders all rows, sections, colored icons, and time periods', async () => {
   const {context,document,errors}=createPage();
   await context.loadRoutine();
   assert.equal(errors.length,0);
   assert.equal(document.querySelectorAll('.timeline .item').length,18);
-  assert.equal(document.querySelectorAll('.index-sections a').length,5);
+  assert.equal(document.querySelectorAll('.timeline .phase').length,5);
   context.updateActivity(new Date('2026-12-08T06:24:00+07:00'));
-  assert.equal(document.querySelector('.index-copy').textContent,'Morning routine6 activities');
   assert.equal(document.getElementById('activity-gym').querySelector('time').textContent,'6:00–7:00 AM');
   assert.equal(document.getElementById('activity-gym').querySelector('.time-period').textContent,'AM');
   assert.equal(document.getElementById('activity-gym').querySelector('use').attributes.href,'#icon-squat');
   assert.equal(document.querySelector('.timeline').attributes['aria-busy'],'false');
-  assert.equal(document.querySelector('.index-now').hidden,false);
 });
 test('card, activity links, and current markers stay in sync', async () => {
   const {context,document}=createPage(); await context.loadRoutine();
   const update=(day,time)=>context.updateActivity(new Date(`${day}T${time}:00+07:00`));
   update('2026-12-08','06:24');
   assert.equal(document.getElementById('now').hidden,false);
-  assert.equal(document.getElementById('now-section').textContent,'Morning routine');
-  assert.equal(document.getElementById('now-section').hidden,false);
   assert.equal(document.getElementById('now-activity').href,'#activity-gym');
-  assert.equal(document.getElementById('now-until').textContent,'Until 7:00 AM');
+  assert.equal(document.getElementById('now-until').textContent,'Until 7:00 AM · 36 min left');
+  assert(document.getElementById('activity-wake').classList.contains('is-past'));
+  assert(!document.getElementById('activity-shower').classList.contains('is-past'));
   assert.equal(document.getElementById('next-activity').href,'#activity-protein-shake');
   assert(document.getElementById('activity-gym').classList.contains('is-current'));
-  assert.equal(document.querySelectorAll('.index-current')[0].hidden,false);
   update('2026-12-08','17:45');
   assert.equal(document.getElementById('now-activity').href,'#activity-teaching');
-  assert.equal(document.querySelectorAll('.index-current')[0].hidden,true);
-  assert.equal(document.querySelectorAll('.index-current')[2].hidden,false);
   update('2026-12-11','17:45');
-  assert.equal(document.getElementById('now-section').hidden,true);
   assert.equal(document.getElementById('now-activity').textContent,'Free time');
   assert.equal(document.getElementById('next-activity').href,'#activity-dinner');
   assert(document.querySelectorAll('.item').every(row=>!row.classList.contains('is-current')));
-  assert(document.querySelectorAll('.index-current').every(marker=>marker.hidden));
   update('2026-12-13','23:59');
-  assert.equal(document.getElementById('now-section').textContent,'Evening');
   assert.equal(document.getElementById('now-activity').textContent,'Sleep');
   assert.equal(document.getElementById('next-time').textContent,'Tomorrow · 5:30 AM');
 });
-test('editing JSON updates timeline, Now card, and index counts together',async()=>{
+test('editing JSON updates the timeline and Now card together',async()=>{
   const changed=structuredClone(routine);
   changed.sections[0].items[2].title='Strength training';
   changed.sections[0].items.push({id:'activity-extra',title:'Morning walk',start:'08:00',end:'08:15',icon:'walk',color:'mint'});
@@ -190,7 +184,6 @@ test('editing JSON updates timeline, Now card, and index counts together',async(
   context.updateActivity(new Date('2026-12-08T06:24:00+07:00'));
   assert.equal(document.getElementById('activity-gym').querySelector('b').textContent,'Strength training');
   assert.equal(document.getElementById('now-activity').textContent,'Strength training');
-  assert.equal(document.querySelector('.index-copy').textContent,'Morning routine7 activities');
   assert.equal(document.querySelectorAll('.item').length,19);
 });
 test('JSON timezone controls the clock and activity selection',async()=>{
@@ -216,7 +209,6 @@ test('load and validation failures show a concise error with no stale Now card',
     const {context,document,errors}=createPage(data,status);await context.loadRoutine();
     assert.equal(document.querySelector('.timeline').textContent,'Schedule unavailable. Please reload.');
     assert.equal(document.getElementById('now').hidden,true);
-    assert.equal(document.querySelector('.index-now').hidden,true);
     assert.equal(document.querySelector('.timeline').attributes['aria-busy'],'false');
     assert.equal(errors.length,1);
   }
@@ -252,7 +244,7 @@ test('blocked JSON requests, missing files, and HTML preview responses use the e
     assert.equal(page.document.querySelectorAll('.timeline .item').length,18);
     assert.equal(page.document.getElementById('now').hidden,false);
     assert.match(page.document.getElementById('now-time').textContent,/^\d{1,2}:\d{2} [AP]M$/);
-    assert.equal(page.document.querySelectorAll('.index-sections a').length,5);
+    assert.equal(page.document.querySelectorAll('.timeline .phase').length,5);
   }
 });
 test('opening index.html directly works without making a JSON request',async()=>{
@@ -274,7 +266,7 @@ test('plain text export includes every section, time, weekday, note, and baselin
   const {context}=createPage();
   const normalized=sandbox.normalizeRoutine(routine);
   const text=context.buildRoutineText(normalized,['Zero alcohol.']);
-  assert(text.startsWith('MAXON OS\r\nDaily schedule\r\nTimezone: Vientiane · ICT (Asia/Vientiane)'));
+  assert(text.startsWith('MAXON OS\r\nDaily schedule\r\nTimezone: Vientiane (Asia/Vientiane)'));
   for(const section of normalized.sections) {
     assert(text.includes(section.title.toUpperCase()));
     for(const item of section.items) {
@@ -327,7 +319,7 @@ test('Work Time contains office, lunch, and snack and marks lunch as current ins
   for(const id of ['activity-office','activity-lunch','activity-snack']) assert(section.contains(page.document.getElementById(id)));
   page.context.updateActivity(new Date('2026-12-08T12:15:00+07:00'));
   assert.equal(page.document.getElementById('now-activity').href,'#activity-lunch');
-  assert.equal(page.document.querySelectorAll('.index-current')[1].hidden,false);
+  assert(page.document.getElementById('activity-lunch').classList.contains('is-current'));
 });
 function routineWithWorkouts() {
   const data=structuredClone(routine);
@@ -591,7 +583,8 @@ test('day controls browse across weeks and years while live activity follows tod
   const byId=id=>page.document.getElementById(id);
   const days=byId('week-days').children;
   assert.equal(days[0].value,'2026-12-07');
-  assert.equal(days[1].textContent,'Tue8Today');
+  assert.equal(days[1].textContent,'Tue8');
+  assert(days[1].classList.contains('is-today'));
   days[6].click();
   assert.equal(byId('now-label').textContent,'Now · Today');
   assert(byId('activity-gym').hidden);
@@ -605,7 +598,7 @@ test('day controls browse across weeks and years while live activity follows tod
   page.context.updateActivity(new Date('2026-12-08T07:02:00+07:00'));
   assert.equal(byId('now-activity').href,'#activity-protein-shake');
   assert(!byId('activity-protein-shake').classList.contains('is-current'));
-  assert.equal(byId('schedule-date').textContent,'Monday, December 14, 2026');
+  assert.equal(byId('schedule-date').textContent,'Monday, December 14');
   page.context.chooseDay('2026-12-31');
   byId('next-day').click();
   assert.equal(byId('schedule-date').textContent,'Friday, January 1, 2027');
@@ -613,6 +606,37 @@ test('day controls browse across weeks and years while live activity follows tod
   assert.equal(days[3].value,'2026-12-31');
   byId('back-today').click();
   assert.equal(byId('now-label').textContent,'Now');
-  assert.equal(byId('schedule-date').textContent,'Tuesday, December 8, 2026');
+  assert.equal(byId('schedule-date').textContent,'Tuesday, December 8');
   assert.match(byId('activity-teaching').querySelector('.class-final').textContent,/Today/);
+});
+test('today hides finished activities behind a Show done toggle; other days show everything',async()=>{
+  const {context,document}=createPage(); await context.loadRoutine();
+  const byId=id=>document.getElementById(id);
+  context.updateActivity(new Date('2026-12-08T15:00:00+07:00'));
+  const toggle=byId('toggle-done');
+  assert.equal(toggle.hidden,false);
+  assert.equal(toggle.textContent,'Show 7 done');
+  assert(byId('phase-0').classList.contains('all-done'));
+  assert(!byId('phase-1').classList.contains('all-done'));
+  assert(!document.querySelector('.timeline').classList.contains('show-done'));
+  toggle.click();
+  assert.equal(toggle.textContent,'Hide done');
+  assert(document.querySelector('.timeline').classList.contains('show-done'));
+  assert(!byId('phase-0').classList.contains('all-done'));
+  toggle.click();
+  byId('next-day').click();
+  assert.equal(toggle.hidden,true);
+  assert(document.querySelectorAll('.item').every(row=>!row.classList.contains('is-past')));
+});
+test('the Now card shows an optional snack alongside office without shortening it',async()=>{
+  const {context,document}=createPage(); await context.loadRoutine();
+  const byId=id=>document.getElementById(id);
+  context.updateActivity(new Date('2026-12-08T15:13:00+07:00'));
+  assert.equal(byId('now-activity').textContent,'Office');
+  assert.equal(byId('now-until').textContent,'Until 5:30 PM · 2 h 17 min left');
+  assert.equal(byId('now-also').hidden,true);
+  context.updateActivity(new Date('2026-12-08T15:35:00+07:00'));
+  assert.equal(byId('now-activity').textContent,'Office');
+  assert.equal(byId('now-also').hidden,false);
+  assert.equal(byId('now-also').textContent,'Also now: Snack Time (optional) · until 3:45 PM');
 });

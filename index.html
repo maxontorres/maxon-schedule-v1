@@ -2,8 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Maxon OS | Daily schedule</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Maxon OS">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Maxon OS</title>
+<meta name="theme-color" content="#0e1116">
 <link rel="stylesheet" href="console.css">
 <script defer src="console.js"></script>
 </head>
@@ -30,36 +39,32 @@
 <symbol id="icon-walk" viewBox="0 0 512 512" stroke="none"><path fill="currentColor" d="M271.9 25.85c-18.4 0-36 16.73-39.2 40.97c-3.4 25.83 11.3 47.48 30.9 49.88c19.7 2.4 39.5-14.9 43-40.77c3.5-25.86-11.5-47.43-31-49.85c-1.2-.15-2.5-.23-3.7-.23m-38.2 95.75c-38 6.3-75.2 41.9-94 66c-11.5 33.4-14.5 66.7-20.7 100l28.2-.8c6.6-25.2 8.2-51.9 21-75.4c14.8-8.2 26.9-20.6 38.4-33.8c-6.4 32.9-14 72.3-13.2 101.8c29.8 70.9 95.7 140.4 133 206.4l29.9-24.3c-28.8-55.7-57.5-106.4-94.3-160.2c2.1-7.1 43.3-163.5 28-171.9c-20.2 9-40.9 6-56.3-7.8m71.9 58.6c-3.1 17.8-5.3 35.1-10 52.8c4.5 5.4 7.5 10.5 14.3 15.3c26 15.3 52 26.3 78 36.7l9.2-29.9l-77.5-37.6c-4.3-12.5-7.9-25.2-14-37.3M187.1 310.1c-5.1 25-9.8 50.2-11.6 76.5c-15.9 31.7-35.7 51.6-60.5 76.4l30 23.2c23.1-25 49.9-47 66.7-73.8l14-42.6c-15.7-19-28.4-38.8-38.6-59.7"/></symbol>
 </defs></svg>
 <div class="shell">
+<header class="top"><h1>Maxon OS</h1><button id="download-schedule" class="text-button" type="button" disabled>Download as text</button></header>
 <main>
-<div class="hero"><img class="hero-photo" src="night-office-skyline.png" alt="" width="1672" height="941" fetchpriority="high"><div class="intro"><p>Daily schedule</p><h1>Maxon OS</h1><button id="download-schedule" class="download-schedule" type="button" disabled>Download .txt <span aria-hidden="true">↓</span></button></div></div>
 <section tabindex="-1" id="now" class="now-card" aria-labelledby="now-heading" hidden>
-<div class="now-top"><h2 id="now-heading"><span class="status-dot" aria-hidden="true"></span><span id="now-label">Now</span></h2><span id="now-time"></span><span class="now-zone">Vientiane · ICT</span></div>
+<div class="now-top"><h2 id="now-heading"><span class="status-dot" aria-hidden="true"></span><span id="now-label">Now</span></h2><span class="now-clock"><span id="now-time"></span> <span class="now-zone">Vientiane</span></span></div>
 <div id="now-content" class="now-content" role="status" aria-live="polite" aria-atomic="true">
-<div class="now-main"><span id="now-icon" aria-hidden="true"></span><div><span id="now-section" hidden></span><h3><a id="now-activity" href="#now"></a></h3><p id="now-until"></p></div></div>
-<div class="now-next"><span>Up next</span><a id="next-activity" href="#now"></a><p id="next-time"></p></div>
+<div class="now-main"><span id="now-icon" aria-hidden="true"></span><div><h3><a id="now-activity" href="#now"></a></h3><p id="now-until"></p><p id="now-also" hidden></p></div></div>
+<div class="now-progress" aria-hidden="true"><span id="now-bar"></span></div>
+<div class="now-next"><span>Next</span><a id="next-activity" href="#now"></a><p id="next-time"></p></div>
 </div>
 </section>
-<div class="layout"><aside id="sidebar"><nav id="section-index" aria-label="Schedule sections"><h2>Schedule index</h2>
-<a class="index-now" href="#now" hidden><span class="status-dot" aria-hidden="true"></span> Jump to now <span aria-hidden="true">↑</span></a>
-<div class="index-sections"></div>
-</nav><details class="rules" id="nutrition" hidden><summary>Daily nutrition</summary><div id="nutrition-details"></div></details></aside>
-<div class="schedule-column">
 <section id="day-picker" aria-labelledby="schedule-date" hidden>
 <div class="date-header">
-<button type="button" id="previous-day" aria-label="Previous day">←</button>
 <h2 id="schedule-date" aria-live="polite"></h2>
-<button type="button" id="next-day" aria-label="Next day">→</button>
+<button id="back-today" type="button" hidden>Back to today</button>
+<span class="week-arrows"><button type="button" id="previous-day" aria-label="Previous day">‹</button><button type="button" id="next-day" aria-label="Next day">›</button></span>
 </div>
 <div id="week-days" role="group" aria-label="Select schedule day"></div>
-<button id="back-today" type="button" hidden>Back to today</button>
-<details id="jump-sections"><summary>Jump to section</summary></details>
 </section>
-<div class="timeline" aria-busy="true"><p class="schedule-message" role="status">Loading schedule…</p><noscript>Enable JavaScript to view the schedule.</noscript></div></div></div></main>
-<footer><span>Adjust travel and meal times as needed.</span><p class="footer-meta">Created <time datetime="2026-12-08">December 8, 2026</time> <span aria-hidden="true">·</span> Version 1</p><a href="#top" onclick="window.scrollTo(0,0);return false">Back to top ↑</a></footer>
+<button id="toggle-done" class="done-toggle" type="button" aria-expanded="false" hidden></button>
+<div class="timeline" aria-busy="true"><p class="schedule-message" role="status">Loading schedule…</p><noscript>Enable JavaScript to view the schedule.</noscript></div>
+<details class="rules" id="nutrition" hidden><summary>Food rules</summary><div id="nutrition-details"></div></details>
+</main>
 </div>
 <dialog id="workout-dialog" class="workout-dialog" aria-labelledby="workout-title">
-<div class="workout-dialog-header"><div><p class="workout-kicker">Gym</p><h2 id="workout-title">Workout overview</h2></div><form method="dialog"><button class="workout-close" type="submit">Close</button></form></div>
-<label for="workout-day">Training day</label>
+<div class="workout-dialog-header"><h2 id="workout-title">Workout</h2><form method="dialog"><button class="workout-close" type="submit">Close</button></form></div>
+<label for="workout-day">Day</label>
 <select id="workout-day"></select>
 <h3 id="workout-muscle"></h3>
 <ol id="workout-exercises"></ol>
@@ -69,7 +74,7 @@
 <script id="schedule-data" type="application/json">
 {
   "timezone": "Asia/Vientiane",
-  "timezoneLabel": "Vientiane · ICT",
+  "timezoneLabel": "Vientiane",
   "nutrition": [
     {
       "title": "Daily targets",
@@ -138,7 +143,6 @@
           "showEnd": true,
           "icon": "dumbbell",
           "color": "mint",
-          "note": "Monday–Friday, with optional recovery on Wednesday",
           "workouts": {
             "monday": {
               "name": "Arms Specialization",
@@ -269,8 +273,7 @@
             "friday"
           ],
           "icon": "briefcase",
-          "color": "blue",
-          "note": "Monday–Friday"
+          "color": "blue"
         },
         {
           "id": "activity-lunch",
@@ -311,7 +314,6 @@
           "showEnd": true,
           "icon": "board",
           "color": "blue",
-          "note": "Monday–Thursday",
           "classes": [
             {
               "name": "Conversation AI Slop Book",
@@ -341,12 +343,12 @@
         },
         {
           "id": "activity-shutdown",
-          "title": "Evening recovery protocol · Digital shutdown",
+          "title": "Screens off",
           "start": "20:30",
           "end": "20:40",
           "icon": "moon",
           "color": "lavender",
-          "note": "Finish work, coding and gaming. Avoid social media, enable Do Not Disturb and dim the lights."
+          "note": "Stop work, coding and games. Do Not Disturb on, lights down."
         },
         {
           "id": "activity-prepare",
@@ -355,25 +357,25 @@
           "end": "21:00",
           "icon": "bag",
           "color": "blue",
-          "note": "Lay out gym clothes, pack your work bag, prepare meals and review priorities."
+          "note": "Gym clothes out, work bag packed, meals ready, check tomorrow."
         },
         {
           "id": "activity-care",
-          "title": "Personal maintenance",
+          "title": "Shower, teeth & stretch",
           "start": "21:00",
           "end": "21:15",
           "icon": "care",
           "color": "mint",
-          "note": "Warm shower, brush teeth, skincare and five minutes of gentle stretching."
+          "note": "Warm shower, brush teeth, skincare, 5 minutes of stretching."
         },
         {
           "id": "activity-reading",
-          "title": "Mental recovery",
+          "title": "Read & wind down",
           "start": "21:15",
           "end": "21:30",
           "icon": "book",
           "color": "lavender",
-          "note": "Read a physical book or listen to calm music. Keep the bedroom cool and dark."
+          "note": "Paper book or calm music. Cool, dark room."
         },
         {
           "id": "activity-sleep",
@@ -382,27 +384,27 @@
           "end": "05:30",
           "icon": "moon",
           "color": "lavender",
-          "note": "No phone in bed. Alarm at 5:30 AM. Eight-hour sleep opportunity."
+          "note": "No phone in bed. Alarm 5:30 AM."
         }
       ]
     },
     {
       "id": "phase-3",
-      "title": "Weekend & recovery",
+      "title": "Weekend",
       "items": [
         {
           "id": "activity-walking",
-          "title": "Walking and recovery",
+          "title": "Walk",
           "start": "06:00",
           "end": "07:00",
           "days": [
             "sunday",
             "saturday"
           ],
-          "timeLabel": "Rest days",
           "icon": "walk",
           "color": "mint",
-          "note": "Suggested window: 6:00–7:00 AM on non-training days. Keep the same sleep schedule where possible."
+          "note": "Keep the same sleep times as weekdays.",
+          "showEnd": true
         },
         {
           "id": "activity-weekend-teaching",
@@ -416,7 +418,6 @@
           "showEnd": true,
           "icon": "board",
           "color": "blue",
-          "note": "Saturday and Sunday",
           "classes": []
         }
       ]

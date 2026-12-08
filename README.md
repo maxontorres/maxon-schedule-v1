@@ -4,15 +4,13 @@ A personal daily schedule built with HTML, CSS, and JavaScript. The app is brand
 
 ## Features
 
-- Nighttime office and skyline photograph in the hero.
-- Live clock, current activity, and upcoming activity.
-- Weekday and weekend routines, with overnight sleep tracking.
-- Routine blocks, with lunch and snacks grouped inside Work Time.
-- Interactive schedule index and colored activity icons.
-- Gym muscle-day summaries and a workout overview with numbered exercises.
-- Teaching class names, term dates, and final-exam dates.
-- Human-readable `.txt` download from the hero.
-- Responsive layout and locally bundled fonts.
+- "Now" card: current activity, time left, progress bar, and what's next.
+- One-column day list: today shows only what is left (tap "Show done" to see finished items); the current one is highlighted.
+- Day bar stays at the top while scrolling; swipe left/right on the list to change day.
+- Built for phones: large tap targets, workout details open as a bottom sheet, works with notches.
+- Add to your home screen to open it like an app (needs the folder served over http/https).
+- Gym workouts, teaching classes with final-exam dates, and food rules.
+- Plain-text download of the whole routine.
 
 ## Open the app
 
