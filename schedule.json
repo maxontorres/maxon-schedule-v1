@@ -238,7 +238,7 @@
             "thursday"
           ],
           "showEnd": true,
-          "icon": "board",
+          "icon": "book",
           "color": "blue",
           "classes": [
             {
@@ -287,12 +287,12 @@
         },
         {
           "id": "activity-care",
-          "title": "Shower, teeth & stretch",
+          "title": "Shower",
           "start": "21:00",
           "end": "21:15",
           "icon": "care",
           "color": "mint",
-          "note": "Warm shower, brush teeth, skincare, 5 minutes of stretching."
+          "note": "Warm shower, brush teeth."
         },
         {
           "id": "activity-reading",
@@ -342,7 +342,7 @@
             "saturday"
           ],
           "showEnd": true,
-          "icon": "board",
+          "icon": "book",
           "color": "blue",
           "classes": []
         }

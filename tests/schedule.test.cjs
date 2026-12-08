@@ -131,7 +131,7 @@ class Element {
 }
 function createPage(data=routine, status=200) {
   const root=new Element(), errors=[];
-  for (const id of ['toggle-done','nutrition','nutrition-details','previous-day','next-day','back-today','day-picker','schedule-date','week-days','now','now-label','now-also','now-activity','next-activity','now-icon','now-time','now-until','next-time','download-schedule','workout-dialog','workout-day','workout-title','workout-muscle','workout-exercises','workout-empty',...html.matchAll(/<symbol id="([^"]+)"/g)].map(value=>typeof value==='string'?value:value[1])) {
+  for (const id of ['toggle-done','nutrition','nutrition-details','previous-day','next-day','back-today','day-picker','schedule-date','week-days','now','now-label','now-also','now-activity','next-activity','now-icon','now-time','now-until','now-track','now-from','now-to','next-icon','next-time','download-schedule','workout-dialog','workout-day','workout-title','workout-muscle','workout-exercises','workout-empty',...html.matchAll(/<symbol id="([^"]+)"/g)].map(value=>typeof value==='string'?value:value[1])) {
     const element=new Element();element.id=id;root.appendChild(element);
   }
   for(const name of ['now-zone','timeline',]) {const element=new Element();element.className=name;root.appendChild(element);}
@@ -161,7 +161,9 @@ test('card, activity links, and current markers stay in sync', async () => {
   update('2026-12-08','06:24');
   assert.equal(document.getElementById('now').hidden,false);
   assert.equal(document.getElementById('now-activity').href,'#activity-gym');
-  assert.equal(document.getElementById('now-until').textContent,'Until 7:00 AM · 36 min left');
+  assert.equal(document.getElementById('now-until').textContent,'36 min left');
+  assert.equal(document.getElementById('now-from').textContent,'6:00 AM');
+  assert.equal(document.getElementById('now-to').textContent,'7:00 AM');
   assert(document.getElementById('activity-wake').classList.contains('is-past'));
   assert(!document.getElementById('activity-shower').classList.contains('is-past'));
   assert.equal(document.getElementById('next-activity').href,'#activity-protein-shake');
@@ -174,7 +176,7 @@ test('card, activity links, and current markers stay in sync', async () => {
   assert(document.querySelectorAll('.item').every(row=>!row.classList.contains('is-current')));
   update('2026-12-13','23:59');
   assert.equal(document.getElementById('now-activity').textContent,'Sleep');
-  assert.equal(document.getElementById('next-time').textContent,'Tomorrow · 5:30 AM');
+  assert.equal(document.getElementById('next-time').textContent,'Tomorrow\n5:30 AM');
 });
 test('editing JSON updates the timeline and Now card together',async()=>{
   const changed=structuredClone(routine);
@@ -633,7 +635,8 @@ test('the Now card shows an optional snack alongside office without shortening i
   const byId=id=>document.getElementById(id);
   context.updateActivity(new Date('2026-12-08T15:13:00+07:00'));
   assert.equal(byId('now-activity').textContent,'Office');
-  assert.equal(byId('now-until').textContent,'Until 5:30 PM · 2 h 17 min left');
+  assert.equal(byId('now-until').textContent,'2 h 17 min left');
+  assert.equal(byId('now-to').textContent,'5:30 PM');
   assert.equal(byId('now-also').hidden,true);
   context.updateActivity(new Date('2026-12-08T15:35:00+07:00'));
   assert.equal(byId('now-activity').textContent,'Office');

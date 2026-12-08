@@ -12,7 +12,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Maxon OS</title>
-<meta name="theme-color" content="#0e1116">
+<meta name="theme-color" content="#008080">
 <link rel="stylesheet" href="console.css">
 <script defer src="console.js"></script>
 </head>
@@ -45,8 +45,8 @@
 <div class="now-top"><h2 id="now-heading"><span class="status-dot" aria-hidden="true"></span><span id="now-label">Now</span></h2><span class="now-clock"><span id="now-time"></span> <span class="now-zone">Vientiane</span></span></div>
 <div id="now-content" class="now-content" role="status" aria-live="polite" aria-atomic="true">
 <div class="now-main"><span id="now-icon" aria-hidden="true"></span><div><h3><a id="now-activity" href="#now"></a></h3><p id="now-until"></p><p id="now-also" hidden></p></div></div>
-<div class="now-progress" aria-hidden="true"><span id="now-bar"></span></div>
-<div class="now-next"><span>Next</span><a id="next-activity" href="#now"></a><p id="next-time"></p></div>
+<div id="now-track" class="now-track" aria-hidden="true"><div class="now-progress"><span id="now-bar"></span></div><div class="now-range"><span id="now-from"></span><span id="now-to"></span></div></div>
+<div class="now-next"><span id="next-icon" aria-hidden="true"></span><span class="next-text"><span class="next-label">Next</span><a id="next-activity" href="#now"></a></span><p id="next-time"></p></div>
 </div>
 </section>
 <section id="day-picker" aria-labelledby="schedule-date" hidden>
@@ -312,7 +312,7 @@
             "thursday"
           ],
           "showEnd": true,
-          "icon": "board",
+          "icon": "book",
           "color": "blue",
           "classes": [
             {
@@ -361,12 +361,12 @@
         },
         {
           "id": "activity-care",
-          "title": "Shower, teeth & stretch",
+          "title": "Shower",
           "start": "21:00",
           "end": "21:15",
           "icon": "care",
           "color": "mint",
-          "note": "Warm shower, brush teeth, skincare, 5 minutes of stretching."
+          "note": "Warm shower, brush teeth."
         },
         {
           "id": "activity-reading",
@@ -416,7 +416,7 @@
             "saturday"
           ],
           "showEnd": true,
-          "icon": "board",
+          "icon": "book",
           "color": "blue",
           "classes": []
         }

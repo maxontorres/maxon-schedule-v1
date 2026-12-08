@@ -193,7 +193,15 @@ function updateActivity(date) {
   document.getElementById("now-time").textContent = nowTimeFormatter.format(date);
   nowActivity.textContent = current ? activityLabel(current, date) : "Free time";
   nowActivity.href = current ? `#${current.row.id}` : "#now";
-  document.getElementById("now-until").textContent = until === undefined ? "Nothing else scheduled" : `Until ${scheduleDayLabel(until)}${formatScheduleTime(until)} · ${durationLabel(until - minute)} left`;
+  // The end time is on the bar (or on the Next row), so the main line is just the time left.
+  const tracked = current && until !== undefined && until > current.start;
+  document.getElementById("now-until").textContent = until === undefined ? "Nothing else scheduled" : `${durationLabel(until - minute)} left`;
+  const track = document.getElementById("now-track");
+  if (track) track.hidden = !tracked;
+  if (tracked) {
+    document.getElementById("now-from").textContent = formatScheduleTime(current.start);
+    document.getElementById("now-to").textContent = `${scheduleDayLabel(until)}${formatScheduleTime(until)}`;
+  }
   const alsoLine = document.getElementById("now-also");
   if (alsoLine) {
     alsoLine.textContent = also ? `Also now: ${activityLabel(also, date)} · until ${formatScheduleTime(also.end)}` : "";
@@ -207,14 +215,20 @@ function updateActivity(date) {
   const liveWorkout = current?.workouts?.[weekdays[localCalendarDay(date).weekday]];
   const icon = current ? makeIcon(current, liveWorkout?.icon) : document.createElement("span");
   if (!current) {
-    icon.className = "icon icon--blue";
+    icon.className = "icon icon--free";
     icon.textContent = "—";
     icon.setAttribute("aria-hidden", "true");
   }
   nowIcon.replaceChildren(icon);
+  const nextIcon = document.getElementById("next-icon");
+  if (nextIcon) {
+    const nextWeekday = next ? localCalendarDay(new Date(date.getTime() + (next.start - minute) * 60000)).weekday : 0;
+    if (next) nextIcon.replaceChildren(makeIcon(next, next.workouts?.[weekdays[nextWeekday]]?.icon)); else nextIcon.replaceChildren();
+  }
   nextActivity.textContent = next ? activityLabel(next, new Date(date.getTime() + (next.start - minute) * 60000)) : "Nothing scheduled";
   nextActivity.href = next ? `#${next.row.id}` : "#now";
-  document.getElementById("next-time").textContent = next ? `${scheduleDayLabel(next.start)}${formatScheduleTime(next.start)}` : "";
+  // The day goes on its own line so the time never breaks in two.
+  document.getElementById("next-time").textContent = next ? `${scheduleDayLabel(next.start).replace(" · ", "\n")}${formatScheduleTime(next.start)}` : "";
   nowActivity.onclick = () => chooseDay(today);
   nextActivity.onclick = () => chooseDay(next ? shiftDay(today, Math.floor(next.start / 1440)) : today);
   for (const entry of schedule) {
