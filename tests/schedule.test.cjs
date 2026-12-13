@@ -15,8 +15,8 @@ const state = (day, time) => sandbox.getScheduleState(new Date(`${day}T${time}:0
 const id = event => event?.id;
 
 test('every schedule row has a unique ID and valid explicit timing', () => {
-  assert.equal(entries.length,26);
-  assert.equal(new Set(entries.map(entry=>entry.id)).size,26);
+  assert.equal(entries.length,33);
+  assert.equal(new Set(entries.map(entry=>entry.id)).size,33);
   for (const entry of entries) {
     assert(entry.start >= 0 && entry.start < 1440 && entry.end > entry.start && entry.end <= 2880);
     assert(entry.days.every(day=>day>=0 && day<=6));
@@ -30,8 +30,10 @@ test('training changes to the shake at 7 AM and shower at 7:05', () => {
   assert.equal(id(state('2026-12-08','07:00').current),'activity-protein-shake');
   assert.equal(id(state('2026-12-08','07:05').current),'activity-shower');
 });
-test('Wednesday includes gym recovery and weekends follow their own morning', () => {
-  assert.equal(id(state('2026-12-09','06:24').current),'activity-gym');
+test('Wednesday swaps the gym for Muay Lao and weekends follow their own morning', () => {
+  assert.equal(state('2026-12-09','06:24').current,null);
+  assert.equal(id(state('2026-12-09','06:24').next),'activity-wednesday-snack');
+  assert.equal(id(state('2026-12-09','06:30').current),'activity-wednesday-snack');
   for (const day of ['2026-12-12','2026-12-13']) {
     assert.equal(id(state(day,'06:00').current),'activity-weekend-sleep');
     assert.equal(state(day,'06:00').until,390);
@@ -44,7 +46,13 @@ test('Wednesday includes gym recovery and weekends follow their own morning', ()
   assert.equal(id(state('2026-12-13','08:10').current),'activity-walking');
   assert.equal(id(state('2026-12-13','08:30').current),'activity-sunday-ready');
   assert.equal(id(state('2026-12-13','16:10').current),'activity-monday-prep');
-  assert.equal(state('2026-12-12','16:10').current,null);
+  assert.equal(id(state('2026-12-12','15:00').current),'activity-muay-lao-saturday');
+  assert.equal(id(state('2026-12-12','16:10').current),'activity-saturday-snack');
+  assert.equal(state('2026-12-12','16:20').current,null);
+  assert.equal(id(state('2026-12-09','07:00').current),'activity-muay-lao-wednesday');
+  assert.equal(id(state('2026-12-09','08:00').current),'activity-wednesday-shake');
+  assert.equal(id(state('2026-12-09','08:05').current),'activity-wednesday-shower');
+  assert.equal(id(state('2026-12-09','08:15').current),'activity-wednesday-breakfast');
 });
 test('lunch interrupts office time; the optional snack runs alongside it', () => {
   assert.equal(id(state('2026-12-08','11:59').current),'activity-office');
@@ -157,7 +165,7 @@ test('JSON loader renders all rows, sections, colored icons, and time periods', 
   const {context,document,errors}=createPage();
   await context.loadRoutine();
   assert.equal(errors.length,0);
-  assert.equal(document.querySelectorAll('.timeline .item').length,26);
+  assert.equal(document.querySelectorAll('.timeline .item').length,33);
   assert.equal(document.querySelectorAll('.timeline .phase').length,4);
   context.updateActivity(new Date('2026-12-08T06:24:00+07:00'));
   assert.equal(document.getElementById('activity-gym').querySelector('time').textContent,'6:00–7:00 AM');
@@ -196,7 +204,7 @@ test('editing JSON updates the timeline and Now card together',async()=>{
   context.updateActivity(new Date('2026-12-08T06:24:00+07:00'));
   assert.equal(document.getElementById('activity-gym').querySelector('b').textContent,'Strength training');
   assert.equal(document.getElementById('now-activity').textContent,'Strength training');
-  assert.equal(document.querySelectorAll('.item').length,27);
+  assert.equal(document.querySelectorAll('.item').length,34);
 });
 test('JSON timezone controls the clock and activity selection',async()=>{
   const changed=structuredClone(routine); changed.timezone='UTC';changed.timezoneLabel='UTC';
@@ -253,7 +261,7 @@ test('blocked JSON requests, missing files, and HTML preview responses use the e
     const page=createPage();addEmbeddedRoutine(page);page.context.fetch=fail;
     await page.context.loadRoutine();
     assert.equal(page.errors.length,0);
-    assert.equal(page.document.querySelectorAll('.timeline .item').length,26);
+    assert.equal(page.document.querySelectorAll('.timeline .item').length,33);
     assert.equal(page.document.getElementById('now').hidden,false);
     assert.match(page.document.getElementById('now-time').textContent,/^\d{1,2}:\d{2} [AP]M$/);
     assert.equal(page.document.querySelectorAll('.timeline .phase').length,4);
@@ -266,7 +274,7 @@ test('opening index.html directly works without making a JSON request',async()=>
   await page.context.loadRoutine();
   assert.equal(fetched,false);
   assert.equal(page.errors.length,0);
-  assert.equal(page.document.querySelectorAll('.timeline .item').length,26);
+  assert.equal(page.document.querySelectorAll('.timeline .item').length,33);
 });
 test('a served schedule.json takes precedence over the generated fallback',async()=>{
   const changed=structuredClone(routine);changed.sections[0].items[0].title='Updated wake routine';
@@ -286,7 +294,7 @@ test('plain text export includes every section, time, weekday, note, and baselin
       if(item.note) assert(text.includes(item.note));
     }
   }
-  assert(text.includes('6:00 AM - 7:00 AM  Gym\r\n  Days: Monday, Tuesday, Wednesday, Thursday, Friday'));
+  assert(text.includes('6:00 AM - 7:00 AM  Gym\r\n  Days: Monday, Tuesday, Thursday, Friday'));
   assert(text.includes('9:30 PM - 5:30 AM (next day)  Sleep'));
   assert(text.includes('Days: Every day'));
   assert(text.includes('DAILY BASELINE\r\n--------------\r\n- Zero alcohol.'));
@@ -325,7 +333,7 @@ test('download remains unavailable when no routine can load',async()=>{
 
 test('Daytime contains office, lunch, snack, and Sunday prep and marks lunch as current inside it',async()=>{
   const work=routine.sections.find(section=>section.title==='Daytime');
-  assert.deepEqual(work.items.map(item=>item.id),['activity-office','activity-lunch','activity-snack','activity-monday-prep']);
+  assert.deepEqual(work.items.map(item=>item.id),['activity-office','activity-lunch','activity-muay-lao-saturday','activity-snack','activity-saturday-snack','activity-monday-prep']);
   const page=createPage();await page.context.loadRoutine();
   const section=page.document.getElementById(work.id);
   for(const id of ['activity-office','activity-lunch','activity-snack']) assert(section.contains(page.document.getElementById(id)));
@@ -390,21 +398,21 @@ test('workouts reject unknown weekdays and invalid exercise lists',()=>{
   assert.throws(()=>sandbox.normalizeRoutine(invalidExercise));
 });
 
-test('the supplied seven-day plan preserves workout names and exercise order',async()=>{
+test('the supplied weekly plan preserves workout names and exercise order',async()=>{
   const page=createPage();await page.context.loadRoutine();
   const gym=sandbox.normalizeRoutine(routine).sections[0].items[2];
   assert.equal(gym.workouts.monday.muscleGroup,'Arms Specialization');
   assert.equal(gym.workouts.tuesday.muscleGroup,'Legs + Core');
   assert.equal(gym.workouts.thursday.muscleGroup,'Upper Push');
   assert.equal(gym.workouts.friday.muscleGroup,'Upper Pull');
-  const expectedCounts={monday:8,tuesday:7,wednesday:2,thursday:7,friday:7,saturday:1,sunday:1};
+  const expectedCounts={monday:8,tuesday:7,thursday:7,friday:7,saturday:1,sunday:1};
   for(const [day,count] of Object.entries(expectedCounts)) assert.equal(gym.workouts[day].exercises.length,count);
   page.context.openWorkout(gym,new Date('2026-12-07T06:24:00+07:00'));
   assert.equal(page.document.getElementById('workout-muscle').textContent,'Arms Specialization');
   const list=page.document.getElementById('workout-exercises').children;
   assert.equal(list[0].textContent,'EZ-Bar Biceps Curl');
   assert.equal(list[7].textContent,"Farmer's Carry");
-  assert.equal(page.document.getElementById('workout-day').children.length,7);
+  assert.equal(page.document.getElementById('workout-day').children.length,6);
   page.context.updateActivity(new Date('2026-12-08T06:24:00+07:00'));
   assert.equal(page.document.getElementById('activity-gym').querySelector('.workout-summary').textContent,'Tuesday · Legs + Core');
 });
@@ -427,31 +435,26 @@ test('browsing workouts changes the preview badge independently of the live work
     assert(page.document.getElementById('icon-'+session.icon));
   }
 });
-test('Wednesday recovery is explicitly optional in the overview, picker, summary, and export',async()=>{
+test('Wednesday has no gym session and the overview skips it',async()=>{
   const page=createPage();await page.context.loadRoutine();
   const gym=sandbox.normalizeRoutine(routine).sections[0].items[2];
-  const date=new Date('2026-12-09T06:24:00+07:00');
+  assert.equal(gym.workouts.wednesday,undefined);
+  const date=new Date('2026-12-09T07:15:00+07:00');
   page.context.openWorkout(gym,date);
-  assert.equal(page.document.getElementById('workout-muscle').textContent,'Recovery (optional)');
-  const option=page.document.getElementById('workout-day').children.find(item=>item.value==='wednesday');
-  assert.equal(option.textContent,'Wednesday (optional)');
-  assert.deepEqual(page.document.getElementById('workout-exercises').children.map(item=>item.textContent),['Walking','Neutral-Grip Dead Hang']);
+  assert(!page.document.getElementById('workout-day').children.some(item=>item.value==='wednesday'));
   page.context.updateActivity(date);
-  assert.equal(page.document.getElementById('activity-gym').querySelector('.workout-summary').textContent,'Wednesday · Recovery (optional)');
-  assert.equal(page.document.getElementById('activity-gym').hidden,false);
-  assert.equal(page.document.getElementById('activity-walking').hidden,true);
-  assert.equal(page.document.getElementById('now-activity').href,'#activity-gym');
-  assert.equal(page.document.getElementById('now-activity').textContent,'Gym · Recovery (optional)');
+  assert.equal(page.document.getElementById('activity-gym').querySelector('.workout-summary').textContent,'Next: Thursday · Upper Push');
+  assert.equal(page.document.getElementById('now-activity').href,'#activity-muay-lao-wednesday');
   const text=page.context.buildRoutineText(sandbox.normalizeRoutine(routine));
-  assert(text.includes('Wednesday: Recovery (optional)\r\n    1. Walking\r\n    2. Neutral-Grip Dead Hang'));
+  assert(!text.includes('Wednesday: Recovery'));
 });
 test('Up next skips optional activities and optional weekday workouts', async () => {
   const {context,document}=createPage();
   await context.loadRoutine();
   const next=document.getElementById('next-activity');
   for(const [time,label,target,start] of [
-    ['05:35','Shower and change','activity-shower','7:05 AM'],
-    ['05:55','Shower and change','activity-shower','7:05 AM'],
+    ['05:35','Pre-class snack','activity-wednesday-snack','6:30 AM'],
+    ['05:55','Pre-class snack','activity-wednesday-snack','6:30 AM'],
     ['15:25','Teaching','activity-teaching','5:30 PM']
   ]) {
     context.updateActivity(new Date(`2026-12-09T${time}:00+07:00`));
@@ -569,13 +572,18 @@ test('daily nutrition groups appear on the schedule and in the download',async()
     }
   }
 });
-test('post-gym shake is required on gym days and breakfast follows without a duplicate shake note',async()=>{
+test('the morning shake runs every day and breakfast follows without a duplicate shake note',async()=>{
   const shake=entries.find(item=>item.id==='activity-protein-shake');
   assert.equal(shake.title,'Protein Isolate + Creatine Shake');
   assert(!shake.optional);
   assert.equal(id(state('2026-12-08','07:02').current),'activity-protein-shake');
   assert.equal(id(state('2026-12-08','07:30').current),'activity-breakfast');
   assert.notEqual(id(state('2026-12-09','07:02').current),'activity-protein-shake');
+  assert.equal(id(state('2026-12-09','08:02').current),'activity-wednesday-shake');
+  assert.equal(id(state('2026-12-12','07:02').current),'activity-protein-shake');
+  assert.equal(id(state('2026-12-12','07:05').current),'activity-saturday-breakfast');
+  assert.equal(id(state('2026-12-13','07:02').current),'activity-protein-shake');
+  assert.equal(id(state('2026-12-13','07:05').current),'activity-sunday-breakfast');
   const page=createPage();await page.context.loadRoutine();
   page.context.updateActivity(new Date('2026-12-08T07:02:00+07:00'));
   assert.equal(page.document.getElementById('now-activity').textContent,'Protein Isolate + Creatine Shake');
@@ -583,6 +591,9 @@ test('post-gym shake is required on gym days and breakfast follows without a dup
   const text=page.context.buildRoutineText(sandbox.normalizeRoutine(routine));
   assert(text.includes('7:00 AM - 7:05 AM  Protein Isolate + Creatine Shake'));
   assert(!text.includes('Protein shake if needed'));
+  assert(text.includes('Every morning · 1 scoop Rule 1 whey protein isolate + 3–5 g Optimum Nutrition creatine monohydrate, in one shake.'));
+  assert(text.includes("Extra scoop of whey isolate only on days you didn't eat well"));
+  assert(!text.includes('1–2 scoops daily'));
 });
 
 test('day controls browse across weeks and years while live activity follows today',async()=>{
