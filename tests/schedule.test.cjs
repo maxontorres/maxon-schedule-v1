@@ -16,8 +16,8 @@ const state = (day, time) => sandbox.getScheduleState(new Date(`${day}T${time}:0
 const id = event => event?.id;
 
 test('every schedule row has a unique ID and valid explicit timing', () => {
-  assert.equal(entries.length,34);
-  assert.equal(new Set(entries.map(entry=>entry.id)).size,34);
+  assert.equal(entries.length,33);
+  assert.equal(new Set(entries.map(entry=>entry.id)).size,33);
   for (const entry of entries) {
     assert(entry.start >= 0 && entry.start < 1440 && entry.end > entry.start && entry.end <= 2880);
     assert(entry.days.every(day=>day>=0 && day<=6));
@@ -177,7 +177,7 @@ test('JSON loader renders all rows, sections, colored icons, and time periods', 
   const {context,document,errors}=createPage();
   await context.loadRoutine();
   assert.equal(errors.length,0);
-  assert.equal(document.querySelectorAll('.timeline .item').length,34);
+  assert.equal(document.querySelectorAll('.timeline .item').length,33);
   assert.equal(document.querySelectorAll('.timeline .phase').length,5);
   context.updateActivity(new Date('2026-12-08T06:54:00+07:00'));
   assert.equal(document.getElementById('activity-gym').querySelector('time').textContent,'6:30–7:30 AM');
@@ -216,7 +216,7 @@ test('editing JSON updates the timeline and Now card together',async()=>{
   context.updateActivity(new Date('2026-12-08T06:54:00+07:00'));
   assert.equal(document.getElementById('activity-gym').querySelector('b').textContent,'Strength training');
   assert.equal(document.getElementById('now-activity').textContent,'Strength training');
-  assert.equal(document.querySelectorAll('.item').length,35);
+  assert.equal(document.querySelectorAll('.item').length,34);
 });
 test('JSON timezone controls the clock and activity selection',async()=>{
   const changed=structuredClone(routine); changed.timezone='UTC';changed.timezoneLabel='UTC';
@@ -273,7 +273,7 @@ test('blocked JSON requests, missing files, and HTML preview responses use the e
     const page=createPage();addEmbeddedRoutine(page);page.context.fetch=fail;
     await page.context.loadRoutine();
     assert.equal(page.errors.length,0);
-    assert.equal(page.document.querySelectorAll('.timeline .item').length,34);
+    assert.equal(page.document.querySelectorAll('.timeline .item').length,33);
     assert.equal(page.document.getElementById('now').hidden,false);
     assert.match(page.document.getElementById('now-time').textContent,/^\d{1,2}:\d{2} [AP]M$/);
     assert.equal(page.document.querySelectorAll('.timeline .phase').length,5);
@@ -286,7 +286,7 @@ test('opening index.html directly works without making a JSON request',async()=>
   await page.context.loadRoutine();
   assert.equal(fetched,false);
   assert.equal(page.errors.length,0);
-  assert.equal(page.document.querySelectorAll('.timeline .item').length,34);
+  assert.equal(page.document.querySelectorAll('.timeline .item').length,33);
 });
 test('a served schedule.json takes precedence over the generated fallback',async()=>{
   const changed=structuredClone(routine);changed.sections[0].items[0].title='Updated wake routine';
@@ -737,7 +737,7 @@ test('locations stay out of tracked files: places.js is git-ignored and the rout
   assert.equal(routine.places,undefined);
   for(const file of ['schedule.json','index.html','places.example.js']) assert.doesNotMatch(fs.readFileSync(path.join(root,file),'utf8'),/destination=-?\d/);
 });
-test('the evening runs screens off, packing, and shower straight into sleep, with batch cooking on Sunday and Wednesday',()=>{
+test('the evening runs screens off, packing, and shower straight into sleep',()=>{
   for(const day of ['2026-12-08','2026-12-09']){
     assert.equal(id(state(day,'20:45').current),'activity-shutdown');
     assert.equal(id(state(day,'20:55').current),'activity-prepare');
@@ -745,9 +745,11 @@ test('the evening runs screens off, packing, and shower straight into sleep, wit
     assert.equal(id(state(day,'21:30').current),'activity-sleep');
   }
   assert.equal(state('2026-12-08','20:15').current,null);
-  assert.equal(id(state('2026-12-09','20:15').current),'activity-wednesday-batch');
+  assert.equal(state('2026-12-09','20:15').current,null);
   assert.equal(id(state('2026-12-12','16:45').current),'activity-monday-prep');
-  assert.equal(id(state('2026-12-12','17:30').next),'activity-dinner');
+  assert.equal(state('2026-12-12','17:00').current,null);
+  assert.equal(id(state('2026-12-12','17:00').next),'activity-dinner');
+  assert(!entries.some(entry=>/cook|batch/i.test(entry.title)||/cook rice|boil eggs|prep chicken/i.test(entry.note||'')));
 });
 test('the weekend teaching row hides on Sundays before IELTS starts and shows once it runs',async()=>{
   const page=createPage();await page.context.loadRoutine();

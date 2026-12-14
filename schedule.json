@@ -448,14 +448,14 @@
           "id": "activity-monday-prep",
           "title": "Get ready for Monday",
           "start": "16:30",
-          "end": "17:30",
+          "end": "17:00",
           "days": [
             "saturday"
           ],
           "showEnd": true,
           "icon": "bag",
           "color": "blue",
-          "note": "Review Sunday's lesson. Cook rice and boil eggs for Mon–Wed; prep chicken or fish for lunches."
+          "note": "Review Sunday's lesson."
         }
       ]
     },
@@ -537,19 +537,6 @@
           "icon": "utensils",
           "color": "amber",
           "note": "180–200 g grilled chicken or fish, 150 g cooked brown rice, and 200 g vegetables. Water."
-        },
-        {
-          "id": "activity-wednesday-batch",
-          "title": "Batch cook for Thu–Fri",
-          "start": "20:00",
-          "end": "20:30",
-          "days": [
-            "wednesday"
-          ],
-          "showEnd": true,
-          "icon": "utensils",
-          "color": "amber",
-          "note": "Cook rice and boil eggs for Thursday and Friday; prep chicken or fish for lunches."
         },
         {
           "id": "activity-shutdown",
