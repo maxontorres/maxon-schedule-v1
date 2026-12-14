@@ -16,8 +16,8 @@ const state = (day, time) => sandbox.getScheduleState(new Date(`${day}T${time}:0
 const id = event => event?.id;
 
 test('every schedule row has a unique ID and valid explicit timing', () => {
-  assert.equal(entries.length,33);
-  assert.equal(new Set(entries.map(entry=>entry.id)).size,33);
+  assert.equal(entries.length,36);
+  assert.equal(new Set(entries.map(entry=>entry.id)).size,36);
   for (const entry of entries) {
     assert(entry.start >= 0 && entry.start < 1440 && entry.end > entry.start && entry.end <= 2880);
     assert(entry.days.every(day=>day>=0 && day<=6));
@@ -35,10 +35,10 @@ test('Wednesday swaps the gym for Muay Lao and weekends follow their own morning
   assert.equal(id(state('2026-12-09','06:24').current),'activity-coffee');
   assert.equal(id(state('2026-12-09','06:24').next),'activity-wednesday-snack');
   assert.equal(id(state('2026-12-09','06:30').current),'activity-wednesday-snack');
-  // Saturday keeps a 6:30 alarm; Sunday is a rest day with no alarm and a slow morning.
+  // Saturday has a 7:00 alarm after a 10 PM Friday bedtime; Sunday is a rest day with no alarm and a slow morning.
   assert.equal(id(state('2026-12-12','06:00').current),'activity-weekend-sleep');
-  assert.equal(state('2026-12-12','06:00').until,390);
-  assert.equal(id(state('2026-12-12','06:30').current),'activity-weekend-wake');
+  assert.equal(state('2026-12-12','06:00').until,420);
+  assert.equal(id(state('2026-12-12','07:00').current),'activity-weekend-wake');
   assert.equal(id(state('2026-12-13','06:30').current),'activity-saturday-sleep');
   assert.equal(state('2026-12-13','06:30').until,450);
   assert.equal(id(state('2026-12-13','07:30').current),'activity-sunday-breakfast');
@@ -177,7 +177,7 @@ test('JSON loader renders all rows, sections, colored icons, and time periods', 
   const {context,document,errors}=createPage();
   await context.loadRoutine();
   assert.equal(errors.length,0);
-  assert.equal(document.querySelectorAll('.timeline .item').length,33);
+  assert.equal(document.querySelectorAll('.timeline .item').length,36);
   assert.equal(document.querySelectorAll('.timeline .phase').length,5);
   context.updateActivity(new Date('2026-12-08T06:54:00+07:00'));
   assert.equal(document.getElementById('activity-gym').querySelector('time').textContent,'6:30–7:30 AM');
@@ -216,7 +216,7 @@ test('editing JSON updates the timeline and Now card together',async()=>{
   context.updateActivity(new Date('2026-12-08T06:54:00+07:00'));
   assert.equal(document.getElementById('activity-gym').querySelector('b').textContent,'Strength training');
   assert.equal(document.getElementById('now-activity').textContent,'Strength training');
-  assert.equal(document.querySelectorAll('.item').length,34);
+  assert.equal(document.querySelectorAll('.item').length,37);
 });
 test('JSON timezone controls the clock and activity selection',async()=>{
   const changed=structuredClone(routine); changed.timezone='UTC';changed.timezoneLabel='UTC';
@@ -273,7 +273,7 @@ test('blocked JSON requests, missing files, and HTML preview responses use the e
     const page=createPage();addEmbeddedRoutine(page);page.context.fetch=fail;
     await page.context.loadRoutine();
     assert.equal(page.errors.length,0);
-    assert.equal(page.document.querySelectorAll('.timeline .item').length,33);
+    assert.equal(page.document.querySelectorAll('.timeline .item').length,36);
     assert.equal(page.document.getElementById('now').hidden,false);
     assert.match(page.document.getElementById('now-time').textContent,/^\d{1,2}:\d{2} [AP]M$/);
     assert.equal(page.document.querySelectorAll('.timeline .phase').length,5);
@@ -286,7 +286,7 @@ test('opening index.html directly works without making a JSON request',async()=>
   await page.context.loadRoutine();
   assert.equal(fetched,false);
   assert.equal(page.errors.length,0);
-  assert.equal(page.document.querySelectorAll('.timeline .item').length,33);
+  assert.equal(page.document.querySelectorAll('.timeline .item').length,36);
 });
 test('a served schedule.json takes precedence over the generated fallback',async()=>{
   const changed=structuredClone(routine);changed.sections[0].items[0].title='Updated wake routine';
@@ -603,8 +603,8 @@ test('the morning shake runs every day and breakfast follows without a duplicate
   assert.equal(id(state('2026-12-08','08:30').current),'activity-breakfast');
   assert.notEqual(id(state('2026-12-09','07:02').current),'activity-protein-shake');
   assert.equal(id(state('2026-12-09','08:02').current),'activity-wednesday-shake');
-  assert.equal(id(state('2026-12-12','07:02').current),'activity-weekend-shake');
-  assert.equal(id(state('2026-12-12','07:05').current),'activity-saturday-breakfast');
+  assert.equal(id(state('2026-12-12','07:12').current),'activity-weekend-shake');
+  assert.equal(id(state('2026-12-12','07:15').current),'activity-saturday-breakfast');
   assert.equal(id(state('2026-12-13','07:02').current),'activity-saturday-sleep');
   assert.equal(id(state('2026-12-13','07:35').current),'activity-sunday-breakfast');
   assert.match(entries.find(entry=>entry.id==='activity-sunday-breakfast').note,/shake/);
@@ -762,4 +762,15 @@ test('the weekend teaching row hides on Sundays before IELTS starts and shows on
   assert.equal(row.hidden,false);
   page.context.chooseDay('2027-01-10');
   assert.equal(row.hidden,true);
+});
+test('Friday evening runs 30 minutes later into a 10 PM bedtime and a 7:00 Saturday alarm',()=>{
+  assert.equal(id(state('2026-12-11','21:15').current),'activity-friday-shutdown');
+  assert.equal(id(state('2026-12-11','21:25').current),'activity-friday-prepare');
+  assert.equal(id(state('2026-12-11','21:45').current),'activity-friday-care');
+  assert.equal(id(state('2026-12-11','22:00').current),'activity-weekend-sleep');
+  assert.equal(state('2026-12-11','20:50').current,null);
+  assert.equal(id(state('2026-12-12','20:50').current),'activity-shutdown');
+  assert.equal(id(state('2026-12-12','07:30').current),'activity-saturday-breakfast');
+  assert.equal(state('2026-12-12','08:10').current,null);
+  assert.equal(id(state('2026-12-12','08:20').current),'activity-saturday-shower');
 });
