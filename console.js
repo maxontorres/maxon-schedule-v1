@@ -337,7 +337,7 @@ doneToggle?.addEventListener("click", async () => {
   updateDoneToggle();
 });
 
-// Food rules slide open and closed instead of jumping.
+// Nutrition slide open and closed instead of jumping.
 const rules = document.getElementById("nutrition");
 let rulesAnimating = false;
 document.getElementById("nutrition-toggle").addEventListener("click", async event => {

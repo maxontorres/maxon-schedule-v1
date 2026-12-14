@@ -9,7 +9,7 @@ A personal daily schedule built with HTML, CSS, and JavaScript. The app is brand
 - Day bar stays at the top while scrolling; swipe left/right on the list to change day.
 - Built for phones: large tap targets, workout details open as a bottom sheet, works with notches.
 - Add to your home screen to open it like an app (needs the folder served over http/https).
-- Gym workouts, teaching classes with final-exam dates, and food rules.
+- Gym workouts, teaching classes with final-exam dates, and nutrition rules.
 - Plain-text download of the whole routine.
 
 ## Open the app

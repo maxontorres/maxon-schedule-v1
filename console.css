@@ -121,7 +121,7 @@ time,#now-time,#week-days strong{font-variant-numeric:tabular-nums}
 /* Big icons are colored tiles with a white symbol, like old desktop app icons; list icons stay plain. */
 .now-main .icon,#next-icon .icon,#workout-muscle .icon{background:var(--icon-color);color:#fff;box-shadow:var(--tile)}
 
-/* Food rules */
+/* Nutrition */
 .rules{margin-top:16px;background:var(--face);box-shadow:var(--raised);padding:3px}
 .rules summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 6px 0 10px;list-style:none;background:var(--title);color:#fff;font-weight:700;cursor:pointer}
 .rules summary::-webkit-details-marker{display:none}
@@ -173,12 +173,12 @@ time,#now-time,#week-days strong{font-variant-numeric:tabular-nums}
   .week-arrows button{width:40px}
   #now-until{font-size:16px}
 }
-/* Phones and narrow windows: one column, Food rules last. The two wrappers only matter on wide screens. */
+/* Phones and narrow windows: one column, Nutrition last. The two wrappers only matter on wide screens. */
 main{display:flex;flex-direction:column}
 .side,.day{display:contents}
 #nutrition{order:1}
 
-/* Wide screens: Now (and Food rules) stay pinned on the left, the day's schedule scrolls on the right. */
+/* Wide screens: Now (and Nutrition) stay pinned on the left, the day's schedule scrolls on the right. */
 @media (min-width:1000px){
   .shell{max-width:1240px;padding-left:24px;padding-right:24px}
   main{display:grid;grid-template-columns:minmax(380px,5fr) minmax(0,7fr);gap:20px;align-items:start}
