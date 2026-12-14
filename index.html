@@ -14,6 +14,7 @@
 <title>Maxon Agenda</title>
 <meta name="theme-color" content="#008080">
 <link rel="stylesheet" href="console.css">
+<script defer src="places.js"></script>
 <script defer src="console.js"></script>
 </head>
 <body>
@@ -46,7 +47,7 @@
 <section tabindex="-1" id="now" class="now-card" aria-labelledby="now-heading" hidden>
 <div class="now-top"><h2 id="now-heading"><span class="status-dot" aria-hidden="true"></span><span id="now-label">Now</span></h2><span class="now-clock"><span id="now-time"></span> <span class="now-zone">Vientiane</span></span></div>
 <div id="now-content" class="now-content" role="status" aria-live="polite" aria-atomic="true">
-<div class="now-main"><span id="now-icon" aria-hidden="true"></span><div><h3><a id="now-activity" href="#now"></a></h3><p id="now-until"></p><p id="now-also" hidden></p></div></div>
+<div class="now-main"><span id="now-icon" aria-hidden="true"></span><div><h3><a id="now-activity" href="#now"></a></h3><p id="now-until"></p><p id="now-place" hidden></p><p id="now-also" hidden></p></div></div>
 <div id="now-track" class="now-track" aria-hidden="true"><div class="now-progress"><span id="now-bar"></span></div><div class="now-range"><span id="now-from"></span><span id="now-to"></span></div></div>
 <div class="now-next"><span id="next-icon" aria-hidden="true"></span><span class="next-text"><span class="next-label">Next</span><a id="next-activity" href="#now"></a></span><p id="next-time"></p></div>
 </div>
@@ -229,7 +230,8 @@
                 "Walking"
               ]
             }
-          }
+          },
+          "place": "gym"
         },
         {
           "id": "activity-protein-shake",
@@ -442,7 +444,8 @@
               "startDate": "2027-01-16",
               "finalExamDate": "2027-04-03"
             }
-          ]
+          ],
+          "place": "college"
         }
       ]
     },
@@ -463,7 +466,8 @@
             "friday"
           ],
           "icon": "briefcase",
-          "color": "blue"
+          "color": "blue",
+          "place": "office"
         },
         {
           "id": "activity-breakfast",
@@ -479,7 +483,8 @@
           ],
           "icon": "utensils",
           "color": "amber",
-          "note": "At the office, brought from home. 3 hard-boiled eggs, 150 g cooked brown rice, and half an avocado (cut it at your desk). Water and unsweetened Americano."
+          "note": "At the office, brought from home. 3 hard-boiled eggs, 150 g cooked brown rice, and half an avocado (cut it at your desk). Water and unsweetened Americano.",
+          "place": "office"
         },
         {
           "id": "activity-lunch",
@@ -495,7 +500,8 @@
             "wednesday",
             "thursday",
             "friday"
-          ]
+          ],
+          "place": "office"
         },
         {
           "id": "activity-snack",
@@ -512,7 +518,8 @@
             "wednesday",
             "thursday",
             "friday"
-          ]
+          ],
+          "place": "office"
         }
       ]
     },
@@ -631,7 +638,8 @@
               "startDate": "2026-12-08",
               "finalExamDate": "2027-01-19"
             }
-          ]
+          ],
+          "place": "college"
         },
         {
           "id": "activity-finish-class",

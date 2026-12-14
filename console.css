@@ -41,6 +41,10 @@ time,#now-time,#week-days strong{font-variant-numeric:tabular-nums}
 .now-main{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0;text-align:center;padding-top:4px}
 .now-main .icon{flex:none;width:52px;height:52px}
 .now-main .icon svg{width:28px;height:28px}
+#now-place{margin-top:4px;font-size:15px}
+/* Place tags: blue like a link, and white on the selected row. */
+.place{color:var(--blue)}
+.item.is-current .place{color:var(--select-ink)}
 #now-also{margin-top:4px;text-wrap:balance;font-size:14px;color:var(--optional)}
 .now-main h3{font-size:clamp(28px,9vw,36px);font-weight:700;line-height:1.15;overflow-wrap:anywhere}
 #now-until{font-size:18px;font-weight:700;margin-top:4px}

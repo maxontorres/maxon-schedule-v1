@@ -15,3 +15,6 @@ Thumbs.db
 # Local dependencies and logs
 node_modules/
 *.log
+
+# Private locations (see places.example.js)
+places.js

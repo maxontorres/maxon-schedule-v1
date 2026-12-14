@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
+const path = require('node:path');
 const html = fs.readFileSync('index.html', 'utf8');
 const script = fs.readFileSync('console.js', 'utf8');
 const routine = JSON.parse(fs.readFileSync('schedule.json', 'utf8'));
@@ -151,7 +152,7 @@ class Element {
 }
 function createPage(data=routine, status=200) {
   const root=new Element(), errors=[];
-  for (const id of ['toggle-done','nutrition','nutrition-toggle','nutrition-details','previous-day','next-day','back-today','day-picker','schedule-date','week-days','now','now-label','now-also','now-activity','next-activity','now-icon','now-time','now-until','now-track','now-from','now-to','next-icon','next-time','download-schedule','workout-dialog','workout-day','workout-title','workout-muscle','workout-exercises','workout-empty',...html.matchAll(/<symbol id="([^"]+)"/g)].map(value=>typeof value==='string'?value:value[1])) {
+  for (const id of ['toggle-done','nutrition','nutrition-toggle','nutrition-details','previous-day','next-day','back-today','day-picker','schedule-date','week-days','now','now-label','now-also','now-place','now-activity','next-activity','now-icon','now-time','now-until','now-track','now-from','now-to','next-icon','next-time','download-schedule','workout-dialog','workout-day','workout-title','workout-muscle','workout-exercises','workout-empty',...html.matchAll(/<symbol id="([^"]+)"/g)].map(value=>typeof value==='string'?value:value[1])) {
     const element=new Element();element.id=id;root.appendChild(element);
   }
   for(const name of ['now-zone','timeline',]) {const element=new Element();element.className=name;root.appendChild(element);}
@@ -676,4 +677,53 @@ test('the Now card shows an optional snack alongside office without shortening i
   assert.equal(byId('now-activity').textContent,'Office');
   assert.equal(byId('now-also').hidden,false);
   assert.equal(byId('now-also').textContent,'Also now: Snack Time (optional) · until 3:45 PM');
+});
+// Real places live in the git-ignored places.js; tests use made-up ones.
+const testPlaces=[
+  {id:'gym',name:'Test Gym',url:'https://www.google.com/maps/dir/?api=1&destination=1,2'},
+  {id:'office',name:'Test Office',url:'https://www.google.com/maps/dir/?api=1&destination=3,4'},
+  {id:'college',name:'Test College',url:'https://www.google.com/maps/dir/?api=1&destination=5,6'}
+];
+const withPlaces=()=>({...structuredClone(routine),places:structuredClone(testPlaces)});
+test('places link activities to Google Maps directions in rows, the Now card, and the download',async()=>{
+  const normalized=sandbox.normalizeRoutine(withPlaces());
+  const byItem=id=>normalized.sections.flatMap(section=>section.items).find(item=>item.id===id);
+  assert.equal(byItem('activity-gym').place.name,'Test Gym');
+  for(const id of ['activity-office','activity-breakfast','activity-lunch','activity-snack']) assert.equal(byItem(id).place.name,'Test Office');
+  assert.equal(byItem('activity-teaching').place.name,'Test College');
+  assert.equal(byItem('activity-wake').place,undefined);
+  const page=createPage(withPlaces());await page.context.loadRoutine();
+  const link=page.document.getElementById('activity-gym').querySelector('.place');
+  assert.equal(link.textContent,'📍 Test Gym');
+  assert.equal(link.href,testPlaces[0].url);
+  assert.equal(link.target,'_blank');
+  const nowPlace=page.document.getElementById('now-place');
+  page.context.updateActivity(new Date('2026-12-08T08:35:00+07:00'));
+  assert.equal(nowPlace.hidden,false);
+  assert.equal(nowPlace.textContent,'📍 Test Office');
+  page.context.updateActivity(new Date('2026-12-08T06:05:00+07:00'));
+  assert.equal(nowPlace.hidden,true);
+  assert(page.context.buildRoutineText(normalized).includes('  Place: Test Gym (https://www.google.com/maps/dir/'));
+});
+test('without places.js the schedule loads with no place tags',async()=>{
+  const page=createPage();await page.context.loadRoutine();
+  assert.equal(page.document.querySelectorAll('.place').length,0);
+  page.context.updateActivity(new Date('2026-12-08T08:35:00+07:00'));
+  assert.equal(page.document.getElementById('now-place').hidden,true);
+});
+test('places must be valid, and unknown place IDs show no tag',()=>{
+  const unknown=withPlaces();unknown.sections[0].items[0].place='nowhere';
+  assert.equal(sandbox.normalizeRoutine(unknown).sections[0].items[0].place,undefined);
+  const badId=withPlaces();badId.sections[0].items[0].place='Not An ID';
+  assert.throws(()=>sandbox.normalizeRoutine(badId),/place IDs/);
+  const insecure=withPlaces();insecure.places[0].url='http://example.com';
+  assert.throws(()=>sandbox.normalizeRoutine(insecure),/https link/);
+  const duplicate=withPlaces();duplicate.places.push({...duplicate.places[0]});
+  assert.throws(()=>sandbox.normalizeRoutine(duplicate),/unique/);
+});
+test('locations stay out of tracked files: places.js is git-ignored and the routine holds only IDs',()=>{
+  const root=path.join(__dirname,'..');
+  assert.match(fs.readFileSync(path.join(root,'.gitignore'),'utf8'),/^places\.js$/m);
+  assert.equal(routine.places,undefined);
+  for(const file of ['schedule.json','index.html','places.example.js']) assert.doesNotMatch(fs.readFileSync(path.join(root,file),'utf8'),/destination=-?\d/);
 });

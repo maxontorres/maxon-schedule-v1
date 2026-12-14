@@ -150,7 +150,8 @@
                 "Walking"
               ]
             }
-          }
+          },
+          "place": "gym"
         },
         {
           "id": "activity-protein-shake",
@@ -363,7 +364,8 @@
               "startDate": "2027-01-16",
               "finalExamDate": "2027-04-03"
             }
-          ]
+          ],
+          "place": "college"
         }
       ]
     },
@@ -384,7 +386,8 @@
             "friday"
           ],
           "icon": "briefcase",
-          "color": "blue"
+          "color": "blue",
+          "place": "office"
         },
         {
           "id": "activity-breakfast",
@@ -400,7 +403,8 @@
           ],
           "icon": "utensils",
           "color": "amber",
-          "note": "At the office, brought from home. 3 hard-boiled eggs, 150 g cooked brown rice, and half an avocado (cut it at your desk). Water and unsweetened Americano."
+          "note": "At the office, brought from home. 3 hard-boiled eggs, 150 g cooked brown rice, and half an avocado (cut it at your desk). Water and unsweetened Americano.",
+          "place": "office"
         },
         {
           "id": "activity-lunch",
@@ -416,7 +420,8 @@
             "wednesday",
             "thursday",
             "friday"
-          ]
+          ],
+          "place": "office"
         },
         {
           "id": "activity-snack",
@@ -433,7 +438,8 @@
             "wednesday",
             "thursday",
             "friday"
-          ]
+          ],
+          "place": "office"
         }
       ]
     },
@@ -552,7 +558,8 @@
               "startDate": "2026-12-08",
               "finalExamDate": "2027-01-19"
             }
-          ]
+          ],
+          "place": "college"
         },
         {
           "id": "activity-finish-class",

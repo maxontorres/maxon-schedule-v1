@@ -22,6 +22,11 @@ function normalizeRoutine(routine) {
   if (routine.nutrition !== undefined && (!Array.isArray(routine.nutrition) || routine.nutrition.some(group =>
     !group || typeof group.title !== "string" || !Array.isArray(group.items) || group.items.some(line => typeof line !== "string")
   ))) throw new Error("Nutrition groups need a title and a list of text entries.");
+  if (routine.places !== undefined && (!Array.isArray(routine.places) || routine.places.some(place =>
+    !place || typeof place.id !== "string" || !/^[a-z0-9-]+$/.test(place.id) || typeof place.name !== "string" || !place.name.trim() || typeof place.url !== "string" || !place.url.startsWith("https://")
+  ))) throw new Error("Places need an id, a name, and an https link.");
+  const places = new Map((routine.places || []).map(place => [place.id, place]));
+  if (places.size !== (routine.places || []).length) throw new Error("Place IDs must be unique.");
   const ids = new Set();
   function uniqueId(id) {
     if (typeof id !== "string" || !/^(phase|activity)-[a-z0-9-]+$/.test(id) || ids.has(id)) throw new Error("Routine IDs must be unique phase- or activity- IDs.");
@@ -42,6 +47,8 @@ function normalizeRoutine(routine) {
       if (item.note !== undefined && typeof item.note !== "string") throw new Error("Activity notes must be text.");
       if (item.timeLabel !== undefined && typeof item.timeLabel !== "string") throw new Error("Activity time labels must be text.");
       if (item.nowOnly !== undefined && typeof item.nowOnly !== "boolean") throw new Error("Activity nowOnly flags must be true or false.");
+      // Place details live in the untracked places.js; without it (or for an unknown ID) the row simply has no place tag.
+      if (item.place !== undefined && (typeof item.place !== "string" || !/^[a-z0-9-]+$/.test(item.place))) throw new Error("Activity places must be place IDs.");
       let workouts;
       if (item.workouts !== undefined) {
         if (!item.workouts || typeof item.workouts !== "object" || Array.isArray(item.workouts)) throw new Error("Workouts must be keyed by weekday.");
@@ -67,7 +74,7 @@ function normalizeRoutine(routine) {
           return {...course, days: classDays.map(day => weekdays.indexOf(day))};
         });
       }
-      return {...item, workouts, classes, start, end: finish < start ? finish + 1440 : finish, days: days.map(day => weekdays.indexOf(day))};
+      return {...item, place: places.get(item.place), workouts, classes, start, end: finish < start ? finish + 1440 : finish, days: days.map(day => weekdays.indexOf(day))};
     })};
   });
   return {...routine, sections};
@@ -214,6 +221,11 @@ function updateActivity(date) {
   if (tracked) {
     document.getElementById("now-from").textContent = formatScheduleTime(current.start);
     document.getElementById("now-to").textContent = `${scheduleDayLabel(until)}${formatScheduleTime(until)}`;
+  }
+  const placeLine = document.getElementById("now-place");
+  if (placeLine) {
+    placeLine.replaceChildren(...(current?.place ? [makePlaceLink(current.place)] : []));
+    placeLine.hidden = !current?.place;
   }
   const alsoLine = document.getElementById("now-also");
   if (alsoLine) {
@@ -423,6 +435,15 @@ function makeElement(tag, className, text) {
   if (text !== undefined) element.textContent = text;
   return element;
 }
+// A place opens Google Maps directions (the Maps app on phones).
+function makePlaceLink(place) {
+  const link = makeElement("a", "place", `📍 ${place.name}`);
+  link.href = place.url;
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.setAttribute("aria-label", `Directions to ${place.name}`);
+  return link;
+}
 function makeIcon(item, icon = item.icon) {
   const badge = makeElement("span", `icon icon--${item.color}`);
   badge.setAttribute("aria-hidden", "true");
@@ -479,6 +500,7 @@ function renderRoutine(routine) {
       if (item.optional) title.appendChild(makeElement("span", "optional-label", " (optional)"));
       row.appendChild(title);
       if (item.note) description.appendChild(makeElement("span", "note", item.note));
+      if (item.place) description.appendChild(makePlaceLink(item.place));
       if (item.workouts && Object.keys(item.workouts).length) {
         const summary = makeElement("span", "workout-summary");
         const button = makeElement("button", "workout-overview", "View workout");
@@ -539,6 +561,7 @@ function buildRoutineText(routine, baseline = []) {
         .map(day => weekdays[day][0].toUpperCase() + weekdays[day].slice(1)).join(", ");
       lines.push(`  Days: ${days}`);
       if (item.note) lines.push(`  ${item.note}`);
+      if (item.place) lines.push(`  Place: ${item.place.name} (${item.place.url})`);
       for (const day of ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]) {
         const workout = item.workouts?.[day];
         if (!workout || (!workout.muscleGroup && !workout.exercises.length)) continue;
@@ -577,7 +600,9 @@ downloadButton.addEventListener("click", downloadRoutine);
 
 async function loadRoutine() {
   try {
-    const routine = normalizeRoutine(await readRoutine());
+    // Locations stay out of the public repo: places.js is git-ignored and optional.
+    const data = await readRoutine();
+    const routine = normalizeRoutine({...data, places: data.places ?? window.routinePlaces});
     renderRoutine(routine);
     configureTimeZone(routine);
     loadedRoutine = routine;
