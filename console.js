@@ -47,6 +47,7 @@ function normalizeRoutine(routine) {
       if (item.note !== undefined && typeof item.note !== "string") throw new Error("Activity notes must be text.");
       if (item.timeLabel !== undefined && typeof item.timeLabel !== "string") throw new Error("Activity time labels must be text.");
       if (item.nowOnly !== undefined && typeof item.nowOnly !== "boolean") throw new Error("Activity nowOnly flags must be true or false.");
+      if (item.classDaysOnly !== undefined && typeof item.classDaysOnly !== "boolean") throw new Error("Activity classDaysOnly flags must be true or false.");
       // Place details live in the untracked places.js; without it (or for an unknown ID) the row simply has no place tag.
       if (item.place !== undefined && (typeof item.place !== "string" || !/^[a-z0-9-]+$/.test(item.place))) throw new Error("Activity places must be place IDs.");
       let workouts;
@@ -87,16 +88,27 @@ function configureTimeZone(routine) {
   const zone = document.querySelector(".now-zone");
   if (zone) zone.textContent = routine.timezoneLabel;
 }
+function shiftDay(iso, offset) {
+  const date = new Date(iso + "T00:00:00Z");
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+}
+// classDaysOnly blocks (like weekend teaching) only exist on dates with a running class.
+function offOnDate(entry, iso, weekday) {
+  return !!entry.classDaysOnly && !(entry.classes || []).some(course => course.startDate <= iso && !(course.finalExamDate < iso) && course.days.includes(weekday));
+}
 function getScheduleState(date, entries = schedule) {
   const parts = Object.fromEntries(localDateFormatter.formatToParts(date).map(part => [part.type, part.value]));
+  const todayIso = `${parts.year}-${parts.month}-${parts.day}`;
   const weekday = new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day))).getUTCDay();
   const minute = Number(parts.hour) * 60 + Number(parts.minute);
   const events = [];
   // Include yesterday for sleep across midnight, and a week ahead for the next activity.
   for (let offset = -1; offset <= 7; offset++) {
     const eventDay = (weekday + offset + 7) % 7;
+    const eventIso = shiftDay(todayIso, offset);
     for (const entry of entries) {
-      if (entry.days.includes(eventDay)) {
+      if (entry.days.includes(eventDay) && !offOnDate(entry, eventIso, eventDay)) {
         events.push({...entry, optional: entry.optional || entry.workouts?.[weekdays[eventDay]]?.optional, start: entry.start + offset * 1440, end: entry.end + offset * 1440});
       }
     }
@@ -130,11 +142,6 @@ const shortDate = new Intl.DateTimeFormat("en-US", {weekday: "long", month: "lon
 const weekDays = document.getElementById("week-days");
 let chosenDay = null, displayedDay = null, liveDay = null;
 
-function shiftDay(iso, offset) {
-  const date = new Date(iso + "T00:00:00Z");
-  date.setUTCDate(date.getUTCDate() + offset);
-  return date.toISOString().slice(0, 10);
-}
 function chooseDay(iso) {
   const now = new Date();
   chosenDay = iso === localCalendarDay(now).iso ? null : iso;
@@ -199,7 +206,7 @@ function showDay(iso, today) {
   document.getElementById("back-today").hidden = iso === today;
   document.getElementById("day-picker").hidden = false;
   // nowOnly activities appear in the Now card but never in the timeline.
-  for (const entry of schedule) entry.row.hidden = entry.nowOnly || !entry.days.includes(weekday);
+  for (const entry of schedule) entry.row.hidden = entry.nowOnly || !entry.days.includes(weekday) || offOnDate(entry, iso, weekday);
   for (const section of document.querySelectorAll(".phase")) {
     section.hidden = ![...section.querySelectorAll(".item")].some(row => !row.hidden);
   }

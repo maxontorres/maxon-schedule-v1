@@ -30,9 +30,11 @@ Weekday meals (breakfast at 8:30 AM, lunch, and snack) sit with Office in the Wo
 
 Activities can name a place with `"place": "<id>"` (for example `gym`, `office`, `college`). The place names and Google Maps directions links live in `places.js`, which git ignores so locations never reach this public repository. Copy `places.example.js` to `places.js` and fill it in. Where `places.js` exists, rows and the Now card show a 📍 link that opens directions; without it (as on the public site) no place tags appear.
 
-Gym workouts are keyed by weekday inside the Gym item’s `workouts` object. Each day has a `name` and an `exercises` array in display order; `optional: true` marks optional sessions. The overview includes Arms Specialization on Monday, Legs + Core on Tuesday, Upper Push on Thursday, Upper Pull on Friday, and Walking on the weekend. Wednesday has no gym session; Muay Lao class takes its place (Wednesday 7–8 AM and Saturday 3–4 PM).
+Gym workouts are keyed by weekday inside the Gym item’s `workouts` object. Each day has a `name` and an `exercises` array in display order; `optional: true` marks optional sessions. The overview includes Arms Specialization on Monday, Legs + Core on Tuesday, Upper Push on Thursday, and Upper Pull on Friday. Wednesday has no gym session; Muay Lao class takes its place (Wednesday 7–8 AM and Saturday 3–4 PM).
 
-Teaching items have a `classes` array. Each class uses `name`, `startDate`, and `finalExamDate` (`YYYY-MM-DD`), plus optional `days` to narrow the teaching days. Add the next term as another record; the displayed class changes automatically after the final-exam date. Enter the exact final-exam date for each term; leave `finalExamDate` out while it is unknown and the class shows "Final exam: Pending" and stays active until you add it.
+Teaching items have a `classes` array. Each class uses `name`, `startDate`, and `finalExamDate` (`YYYY-MM-DD`), plus optional `days` to narrow the teaching days. Add the next term as another record; the displayed class changes automatically after the final-exam date. Enter the exact final-exam date for each term; leave `finalExamDate` out while it is unknown and the class shows "Final exam: Pending" and stays active until you add it. Add `"classDaysOnly": true` to a teaching item to show it only on dates with a running class (weekend teaching uses this, so it stays hidden before a term starts and after its final exam).
+
+Sunday is a rest day: no alarm (Saturday sleep runs to 7:30 at the latest), a slow unscheduled morning, and nothing after lunch except meals and the usual evening.
 
 After editing, refresh the embedded copy used by direct-file and restricted previews:
 
