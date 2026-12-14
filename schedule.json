@@ -38,8 +38,8 @@
         {
           "id": "activity-wake",
           "title": "Wake up",
-          "start": "05:30",
-          "end": "05:40",
+          "start": "06:00",
+          "end": "06:10",
           "days": [
             "monday",
             "tuesday",
@@ -54,8 +54,8 @@
         {
           "id": "activity-coffee",
           "title": "Americano",
-          "start": "05:40",
-          "end": "06:00",
+          "start": "06:10",
+          "end": "06:30",
           "days": [
             "monday",
             "tuesday",
@@ -71,8 +71,8 @@
         {
           "id": "activity-gym",
           "title": "Gym",
-          "start": "06:00",
-          "end": "07:00",
+          "start": "06:30",
+          "end": "07:30",
           "days": [
             "monday",
             "tuesday",
@@ -155,15 +155,13 @@
         {
           "id": "activity-protein-shake",
           "title": "Protein Isolate + Creatine Shake",
-          "start": "07:00",
-          "end": "07:05",
+          "start": "07:30",
+          "end": "07:35",
           "days": [
             "monday",
             "tuesday",
             "thursday",
-            "friday",
-            "saturday",
-            "sunday"
+            "friday"
           ],
           "icon": "shaker",
           "color": "amber"
@@ -171,8 +169,8 @@
         {
           "id": "activity-shower",
           "title": "Shower and change",
-          "start": "07:05",
-          "end": "07:30",
+          "start": "07:35",
+          "end": "08:00",
           "days": [
             "monday",
             "tuesday",
@@ -222,7 +220,7 @@
           "id": "activity-wednesday-shower",
           "title": "Shower and change",
           "start": "08:05",
-          "end": "08:15",
+          "end": "08:25",
           "days": [
             "wednesday"
           ],
@@ -256,6 +254,18 @@
           "color": "amber",
           "note": "No sugar",
           "optional": true
+        },
+        {
+          "id": "activity-weekend-shake",
+          "title": "Protein Isolate + Creatine Shake",
+          "start": "07:00",
+          "end": "07:05",
+          "days": [
+            "saturday",
+            "sunday"
+          ],
+          "icon": "shaker",
+          "color": "amber"
         },
         {
           "id": "activity-saturday-breakfast",
@@ -614,7 +624,7 @@
           "id": "activity-sleep",
           "title": "Sleep",
           "start": "21:30",
-          "end": "05:30",
+          "end": "06:00",
           "days": [
             "sunday",
             "monday",
@@ -624,7 +634,7 @@
           ],
           "icon": "moon",
           "color": "lavender",
-          "note": "No phone in bed. Alarm 5:30 AM."
+          "note": "No phone in bed. Alarm 6:00 AM."
         },
         {
           "id": "activity-weekend-sleep",
