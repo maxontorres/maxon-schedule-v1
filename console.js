@@ -41,6 +41,7 @@ function normalizeRoutine(routine) {
       if (item.optional !== undefined && typeof item.optional !== "boolean") throw new Error("Activity optional flags must be true or false.");
       if (item.note !== undefined && typeof item.note !== "string") throw new Error("Activity notes must be text.");
       if (item.timeLabel !== undefined && typeof item.timeLabel !== "string") throw new Error("Activity time labels must be text.");
+      if (item.nowOnly !== undefined && typeof item.nowOnly !== "boolean") throw new Error("Activity nowOnly flags must be true or false.");
       let workouts;
       if (item.workouts !== undefined) {
         if (!item.workouts || typeof item.workouts !== "object" || Array.isArray(item.workouts)) throw new Error("Workouts must be keyed by weekday.");
@@ -58,8 +59,9 @@ function normalizeRoutine(routine) {
           if (!course || typeof course.name !== "string" || !course.name.trim()) throw new Error("Classes need a name.");
           if (course.room !== undefined && (typeof course.room !== "string" || !course.room.trim())) throw new Error("Class rooms must be nonempty text.");
           validateClassDate(course.startDate);
-          validateClassDate(course.finalExamDate);
-          if (course.finalExamDate < course.startDate) throw new Error("The final exam must be on or after the class start date.");
+          // A missing final-exam date means it is still pending; the class stays active until one is set.
+          if (course.finalExamDate !== undefined) validateClassDate(course.finalExamDate);
+          if (course.finalExamDate !== undefined && course.finalExamDate < course.startDate) throw new Error("The final exam must be on or after the class start date.");
           const classDays = course.days ?? days;
           if (!Array.isArray(classDays) || !classDays.length || classDays.some(day => !days.includes(day))) throw new Error("Class days must match the teaching block.");
           return {...course, days: classDays.map(day => weekdays.indexOf(day))};
@@ -189,7 +191,8 @@ function showDay(iso, today) {
   }
   document.getElementById("back-today").hidden = iso === today;
   document.getElementById("day-picker").hidden = false;
-  for (const entry of schedule) entry.row.hidden = !entry.days.includes(weekday);
+  // nowOnly activities appear in the Now card but never in the timeline.
+  for (const entry of schedule) entry.row.hidden = entry.nowOnly || !entry.days.includes(weekday);
   for (const section of document.querySelectorAll(".phase")) {
     section.hidden = ![...section.querySelectorAll(".item")].some(row => !row.hidden);
   }
@@ -202,7 +205,7 @@ function updateActivity(date) {
   const {current, also, next, until, minute} = getScheduleState(date);
   document.getElementById("now-time").textContent = nowTimeFormatter.format(date);
   nowActivity.textContent = current ? activityLabel(current, date) : "Free time";
-  nowActivity.href = current ? `#${current.row.id}` : "#now";
+  nowActivity.href = current && !current.nowOnly ? `#${current.row.id}` : "#now";
   // The end time is on the bar (or on the Next row), so the main line is just the time left.
   const tracked = current && until !== undefined && until > current.start;
   document.getElementById("now-until").textContent = until === undefined ? "Nothing else scheduled" : `${durationLabel(until - minute)} left`;
@@ -236,7 +239,7 @@ function updateActivity(date) {
     if (next) nextIcon.replaceChildren(makeIcon(next, next.workouts?.[weekdays[nextWeekday]]?.icon)); else nextIcon.replaceChildren();
   }
   nextActivity.textContent = next ? activityLabel(next, new Date(date.getTime() + (next.start - minute) * 60000)) : "Nothing scheduled";
-  nextActivity.href = next ? `#${next.row.id}` : "#now";
+  nextActivity.href = next && !next.nowOnly ? `#${next.row.id}` : "#now";
   // The day goes on its own line so the time never breaks in two.
   document.getElementById("next-time").textContent = next ? `${scheduleDayLabel(next.start).replace(" · ", "\n")}${formatScheduleTime(next.start)}` : "";
   nowActivity.onclick = () => chooseDay(today);
@@ -377,7 +380,7 @@ function localCalendarDay(date) {
 }
 function activeClasses(item, date) {
   const local = localCalendarDay(date);
-  return (item.classes || []).filter(course => course.startDate <= local.iso && course.finalExamDate >= local.iso && course.days.includes(local.weekday));
+  return (item.classes || []).filter(course => course.startDate <= local.iso && !(course.finalExamDate < local.iso) && course.days.includes(local.weekday));
 }
 function activityLabel(entry, date) {
   const base = entry.row.querySelector("b").textContent;
@@ -390,9 +393,12 @@ function activityLabel(entry, date) {
 function formatClassDate(value) {
   return new Intl.DateTimeFormat("en-US", {timeZone: "UTC", month: "short", day: "numeric", year: "numeric"}).format(new Date(`${value}T00:00:00Z`));
 }
+function formatExamDate(course) {
+  return course.finalExamDate ? formatClassDate(course.finalExamDate) : "Pending";
+}
 function renderClassDetails(container, item, iso) {
   const weekday = new Date(iso).getUTCDay();
-  const active = item.classes.filter(course => course.startDate <= iso && course.finalExamDate >= iso && (course.days.includes(weekday) || course.finalExamDate === iso));
+  const active = item.classes.filter(course => course.startDate <= iso && !(course.finalExamDate < iso) && (course.days.includes(weekday) || course.finalExamDate === iso));
   const future = item.classes.filter(course => course.startDate > iso && course.days.includes(weekday)).sort((a, b) => a.startDate.localeCompare(b.startDate));
   const visible = active.length ? active : future.filter(course => course.startDate === future[0].startDate);
   if (!visible.length) {
@@ -404,7 +410,7 @@ function renderClassDetails(container, item, iso) {
     card.appendChild(makeElement("h4", "", course.name));
     if (course.startDate > iso) card.appendChild(makeElement("span", "class-upcoming", "Upcoming"));
     if (course.room) card.appendChild(makeElement("p", "class-room", `Room ${course.room}`));
-    const final = makeElement("p", course.finalExamDate === iso ? "class-final is-today" : "class-final", `Final exam: ${formatClassDate(course.finalExamDate)}${course.finalExamDate === iso ? (iso === liveDay ? " · Today" : " · Exam day") : ""}`);
+    const final = makeElement("p", course.finalExamDate === iso ? "class-final is-today" : "class-final", `Final exam: ${formatExamDate(course)}${course.finalExamDate === iso ? (iso === liveDay ? " · Today" : " · Exam day") : ""}`);
     card.appendChild(final);
     return card;
   }));
@@ -521,10 +527,11 @@ async function readRoutine() {
   }
 }
 function buildRoutineText(routine, baseline = []) {
-  const lines = ["MAXON OS", "Daily schedule", `Timezone: ${routine.timezoneLabel} (${routine.timezone})`, ""];
+  const lines = ["MAXON AGENDA", "Daily schedule", `Timezone: ${routine.timezoneLabel} (${routine.timezone})`, ""];
   for (const section of routine.sections) {
     lines.push(section.title.toUpperCase(), "-".repeat(section.title.length), "");
     for (const item of section.items) {
+      if (item.nowOnly) continue;
       const overnight = item.end >= 1440 ? " (next day)" : "";
       lines.push(`${formatScheduleTime(item.start)} - ${formatScheduleTime(item.end)}${overnight}  ${item.title}${item.optional ? " (optional)" : ""}`);
       const days = item.days.length === 7 ? "Every day" : [1, 2, 3, 4, 5, 6, 0]
@@ -542,7 +549,7 @@ function buildRoutineText(routine, baseline = []) {
         const classDays = [1, 2, 3, 4, 5, 6, 0].filter(day => course.days.includes(day)).map(day => dayTitle(weekdays[day])).join(", ");
         lines.push(`  Class: ${course.name}`);
         if (course.room) lines.push(`    Room: ${course.room}`);
-        lines.push(`    Days: ${classDays}`, `    Starts: ${formatClassDate(course.startDate)}`, `    Final exam: ${formatClassDate(course.finalExamDate)}`);
+        lines.push(`    Days: ${classDays}`, `    Starts: ${formatClassDate(course.startDate)}`, `    Final exam: ${formatExamDate(course)}`);
       }
       lines.push("");
     }

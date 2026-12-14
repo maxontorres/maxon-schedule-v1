@@ -362,7 +362,25 @@
           "showEnd": true,
           "icon": "book",
           "color": "blue",
-          "classes": []
+          "classes": [
+            {
+              "name": "Conversation · Upper-intermediate (new students)",
+              "room": "403",
+              "days": [
+                "saturday"
+              ],
+              "startDate": "2026-12-19",
+              "finalExamDate": "2027-03-14"
+            },
+            {
+              "name": "IELTS",
+              "days": [
+                "sunday"
+              ],
+              "startDate": "2027-01-16",
+              "finalExamDate": "2027-04-03"
+            }
+          ]
         }
       ]
     },
@@ -471,6 +489,24 @@
           "color": "blue",
           "classes": [
             {
+              "name": "Read This 2",
+              "room": "301",
+              "days": [
+                "monday"
+              ],
+              "startDate": "2026-12-07",
+              "finalExamDate": "2027-01-18"
+            },
+            {
+              "name": "Lets Talk 1",
+              "room": "410",
+              "days": [
+                "wednesday"
+              ],
+              "startDate": "2026-12-09",
+              "finalExamDate": "2027-03-03"
+            },
+            {
               "name": "Conversation AI Slop Book",
               "room": "304",
               "days": [
@@ -480,6 +516,21 @@
               "finalExamDate": "2027-01-19"
             }
           ]
+        },
+        {
+          "id": "activity-finish-class",
+          "title": "Finish class",
+          "nowOnly": true,
+          "start": "19:00",
+          "end": "19:30",
+          "days": [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday"
+          ],
+          "icon": "bag",
+          "color": "blue"
         }
       ]
     },

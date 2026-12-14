@@ -1,4 +1,4 @@
-/* Maxon OS — one column, one font. Retro desktop look: teal desktop, grey windows, navy title bars. */
+/* Maxon Agenda — one column, one font. Retro desktop look: teal desktop, grey windows, navy title bars. */
 :root{color-scheme:light;--desk:#008080;--face:#c0c0c0;--field:#fff;--ink:#000;--muted:#404040;--line:#808080;--title:linear-gradient(90deg,#000080,#1084d0);
   --select:#000080;--select-ink:#fff;--optional:#804000;
   --raised:inset -1px -1px #0a0a0a,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf;

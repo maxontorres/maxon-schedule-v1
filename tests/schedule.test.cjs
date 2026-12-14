@@ -15,8 +15,8 @@ const state = (day, time) => sandbox.getScheduleState(new Date(`${day}T${time}:0
 const id = event => event?.id;
 
 test('every schedule row has a unique ID and valid explicit timing', () => {
-  assert.equal(entries.length,33);
-  assert.equal(new Set(entries.map(entry=>entry.id)).size,33);
+  assert.equal(entries.length,34);
+  assert.equal(new Set(entries.map(entry=>entry.id)).size,34);
   for (const entry of entries) {
     assert(entry.start >= 0 && entry.start < 1440 && entry.end > entry.start && entry.end <= 2880);
     assert(entry.days.every(day=>day>=0 && day<=6));
@@ -165,7 +165,7 @@ test('JSON loader renders all rows, sections, colored icons, and time periods', 
   const {context,document,errors}=createPage();
   await context.loadRoutine();
   assert.equal(errors.length,0);
-  assert.equal(document.querySelectorAll('.timeline .item').length,33);
+  assert.equal(document.querySelectorAll('.timeline .item').length,34);
   assert.equal(document.querySelectorAll('.timeline .phase').length,4);
   context.updateActivity(new Date('2026-12-08T06:24:00+07:00'));
   assert.equal(document.getElementById('activity-gym').querySelector('time').textContent,'6:00–7:00 AM');
@@ -204,7 +204,7 @@ test('editing JSON updates the timeline and Now card together',async()=>{
   context.updateActivity(new Date('2026-12-08T06:24:00+07:00'));
   assert.equal(document.getElementById('activity-gym').querySelector('b').textContent,'Strength training');
   assert.equal(document.getElementById('now-activity').textContent,'Strength training');
-  assert.equal(document.querySelectorAll('.item').length,34);
+  assert.equal(document.querySelectorAll('.item').length,35);
 });
 test('JSON timezone controls the clock and activity selection',async()=>{
   const changed=structuredClone(routine); changed.timezone='UTC';changed.timezoneLabel='UTC';
@@ -261,7 +261,7 @@ test('blocked JSON requests, missing files, and HTML preview responses use the e
     const page=createPage();addEmbeddedRoutine(page);page.context.fetch=fail;
     await page.context.loadRoutine();
     assert.equal(page.errors.length,0);
-    assert.equal(page.document.querySelectorAll('.timeline .item').length,33);
+    assert.equal(page.document.querySelectorAll('.timeline .item').length,34);
     assert.equal(page.document.getElementById('now').hidden,false);
     assert.match(page.document.getElementById('now-time').textContent,/^\d{1,2}:\d{2} [AP]M$/);
     assert.equal(page.document.querySelectorAll('.timeline .phase').length,4);
@@ -274,7 +274,7 @@ test('opening index.html directly works without making a JSON request',async()=>
   await page.context.loadRoutine();
   assert.equal(fetched,false);
   assert.equal(page.errors.length,0);
-  assert.equal(page.document.querySelectorAll('.timeline .item').length,33);
+  assert.equal(page.document.querySelectorAll('.timeline .item').length,34);
 });
 test('a served schedule.json takes precedence over the generated fallback',async()=>{
   const changed=structuredClone(routine);changed.sections[0].items[0].title='Updated wake routine';
@@ -286,10 +286,10 @@ test('plain text export includes every section, time, weekday, note, and baselin
   const {context}=createPage();
   const normalized=sandbox.normalizeRoutine(routine);
   const text=context.buildRoutineText(normalized,['Zero alcohol.']);
-  assert(text.startsWith('MAXON OS\r\nDaily schedule\r\nTimezone: Vientiane (Asia/Vientiane)'));
+  assert(text.startsWith('MAXON AGENDA\r\nDaily schedule\r\nTimezone: Vientiane (Asia/Vientiane)'));
   for(const section of normalized.sections) {
     assert(text.includes(section.title.toUpperCase()));
-    for(const item of section.items) {
+    for(const item of section.items.filter(item=>!item.nowOnly)) {
       assert(text.includes(item.title));
       if(item.note) assert(text.includes(item.note));
     }
@@ -455,7 +455,7 @@ test('Up next skips optional activities and optional weekday workouts', async ()
   for(const [time,label,target,start] of [
     ['05:35','Pre-class snack','activity-wednesday-snack','6:30 AM'],
     ['05:55','Pre-class snack','activity-wednesday-snack','6:30 AM'],
-    ['15:25','Teaching','activity-teaching','5:30 PM']
+    ['15:25','Teaching · Lets Talk 1','activity-teaching','5:30 PM']
   ]) {
     context.updateActivity(new Date(`2026-12-09T${time}:00+07:00`));
     assert.equal(next.textContent,label);
@@ -545,12 +545,20 @@ test('current and upcoming teaching labels select classes on the correct teachin
 test('class validation rejects invalid calendar dates, reversed terms, and mismatched teaching days',()=>{
   for(const change of [
     course=>course.startDate='2026-02-30',course=>course.finalExamDate='2026-09-30',
-    course=>course.days=['friday'],course=>course.name='',course=>delete course.finalExamDate
+    course=>course.days=['friday'],course=>course.name=''
   ]) {
     const data=routineWithClasses();
     change(data.sections.flatMap(section=>section.items).find(item=>item.id==='activity-teaching').classes[0]);
     assert.throws(()=>sandbox.normalizeRoutine(data));
   }
+});
+test('a class without a final-exam date stays active and shows the exam as pending',()=>{
+  const data=routineWithClasses();
+  const course=data.sections.flatMap(section=>section.items).find(item=>item.id==='activity-teaching').classes[0];
+  delete course.finalExamDate;
+  const normalized=sandbox.normalizeRoutine(data);
+  const {context}=createPage();
+  assert(context.buildRoutineText(normalized).includes('Final exam: Pending'));
 });
 test('text downloads include class names, teaching days, term dates, and final exams',()=>{
   const page=createPage();

@@ -1,6 +1,6 @@
 # Maxon Schedule — Version 1
 
-A personal daily schedule built with HTML, CSS, and JavaScript. The app is branded **Maxon OS** and uses Vientiane time.
+A personal daily schedule built with HTML, CSS, and JavaScript. The app is branded **Maxon Agenda** and uses Vientiane time.
 
 ## Features
 
@@ -24,11 +24,11 @@ Then visit http://localhost:3000. No dependency installation is needed.
 
 ## Edit the routine
 
-Update `schedule.json`. Times use 24-hour `HH:MM` format. An end time earlier than its start continues into the next day. Omit `days` for daily activities, or use weekday names such as `monday` and `saturday`.
+Update `schedule.json`. Times use 24-hour `HH:MM` format. An end time earlier than its start continues into the next day. Omit `days` for daily activities, or use weekday names such as `monday` and `saturday`. Add `"nowOnly": true` to an activity to show it only in the Now card (for example, Finish class at 7 PM); it stays out of the timeline and the text download.
 
 Gym workouts are keyed by weekday inside the Gym item’s `workouts` object. Each day has a `name` and an `exercises` array in display order; `optional: true` marks optional sessions. The overview includes Arms Specialization on Monday, Legs + Core on Tuesday, Upper Push on Thursday, Upper Pull on Friday, and Walking on the weekend. Wednesday has no gym session; Muay Lao class takes its place (Wednesday 7–8 AM and Saturday 3–4 PM).
 
-Teaching items have a `classes` array. Each class uses `name`, `startDate`, and `finalExamDate` (`YYYY-MM-DD`), plus optional `days` to narrow the teaching days. Add the next term as another record; the displayed class changes automatically after the final-exam date. Enter the exact final-exam date for each term.
+Teaching items have a `classes` array. Each class uses `name`, `startDate`, and `finalExamDate` (`YYYY-MM-DD`), plus optional `days` to narrow the teaching days. Add the next term as another record; the displayed class changes automatically after the final-exam date. Enter the exact final-exam date for each term; leave `finalExamDate` out while it is unknown and the class shows "Final exam: Pending" and stays active until you add it.
 
 After editing, refresh the embedded copy used by direct-file and restricted previews:
 
