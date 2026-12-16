@@ -32,9 +32,9 @@ test('training changes to the shake at 7:30 AM and shower at 7:35', () => {
   assert.equal(id(state('2026-12-08','07:35').current),'activity-shower');
 });
 test('Wednesday swaps the gym for Muay Lao and weekends follow their own morning', () => {
-  assert.equal(id(state('2026-12-09','06:24').current),'activity-coffee');
-  assert.equal(id(state('2026-12-09','06:24').next),'activity-wednesday-snack');
-  assert.equal(id(state('2026-12-09','06:30').current),'activity-wednesday-snack');
+  assert.equal(id(state('2026-12-09','06:24').current),'activity-wednesday-coffee-snack');
+  assert.equal(id(state('2026-12-09','06:24').next),'activity-muay-lao-wednesday');
+  assert.equal(id(state('2026-12-09','06:12').current),'activity-wednesday-coffee-snack');
   // Saturday has a 7:00 alarm after a 10 PM Friday bedtime; Sunday is a rest day with no alarm and a slow morning.
   assert.equal(id(state('2026-12-12','06:00').current),'activity-weekend-sleep');
   assert.equal(state('2026-12-12','06:00').until,420);
@@ -467,8 +467,8 @@ test('Up next skips optional activities and optional weekday workouts', async ()
   await context.loadRoutine();
   const next=document.getElementById('next-activity');
   for(const [time,label,target,start] of [
-    ['06:12','Pre-class snack','activity-wednesday-snack','6:30 AM'],
-    ['06:25','Pre-class snack','activity-wednesday-snack','6:30 AM'],
+    ['06:05','Americano + Banana','activity-wednesday-coffee-snack','6:10 AM'],
+    ['06:25','Muay Lao class','activity-muay-lao-wednesday','7:00 AM'],
     ['15:25','Teaching · Lets Talk 1','activity-teaching','5:30 PM']
   ]) {
     context.updateActivity(new Date(`2026-12-09T${time}:00+07:00`));

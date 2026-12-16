@@ -61,7 +61,6 @@
           "days": [
             "monday",
             "tuesday",
-            "wednesday",
             "thursday",
             "friday"
           ],
@@ -171,16 +170,16 @@
           "color": "mint"
         },
         {
-          "id": "activity-wednesday-snack",
-          "title": "Pre-class snack",
-          "start": "06:30",
-          "end": "06:40",
+          "id": "activity-wednesday-coffee-snack",
+          "title": "Americano + Banana",
+          "start": "06:10",
+          "end": "06:30",
           "days": [
             "wednesday"
           ],
-          "icon": "utensils",
+          "icon": "coffee",
           "color": "amber",
-          "note": "A banana or similar. Keep it light."
+          "note": "No sugar. Banana or similar, keep it light. Coffee is optional."
         },
         {
           "id": "activity-muay-lao-wednesday",
