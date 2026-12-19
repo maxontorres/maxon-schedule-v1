@@ -1,6 +1,22 @@
 // Routine data comes from schedule.json. Times use 24-hour HH:MM strings.
 const weekdays = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 let scheduleRows = [], schedule = [];
+// An exercise is a plain name, or an object with a name plus optional load, change, sets, rest and tip text.
+const exerciseFields = ["name", "load", "change", "sets", "rest", "transition", "tip"];
+function validExercise(exercise) {
+  if (typeof exercise === "string") return !!exercise.trim();
+  return !!exercise && typeof exercise === "object" && !Array.isArray(exercise) && typeof exercise.name === "string" && !!exercise.name.trim()
+    && Object.entries(exercise).every(([key, value]) => exerciseFields.includes(key) && typeof value === "string");
+}
+function normalizeWorkouts(workouts) {
+  if (!workouts || typeof workouts !== "object" || Array.isArray(workouts)) throw new Error("Workouts must be keyed by weekday.");
+  return Object.fromEntries(Object.entries(workouts).map(([day, workout]) => {
+    const muscleGroup = workout?.name ?? workout?.muscleGroup;
+    if (!weekdays.includes(day) || !workout || typeof muscleGroup !== "string" || !Array.isArray(workout.exercises) || workout.exercises.some(exercise => !validExercise(exercise)) || (workout.optional !== undefined && typeof workout.optional !== "boolean")) throw new Error("Each workout needs a name and an ordered exercise list on a valid weekday.");
+    for (const field of ["warmup", "duration", "priority"]) if (workout[field] !== undefined && typeof workout[field] !== "string") throw new Error("Workout notes must be text.");
+    return [day, {...workout, muscleGroup, exercises: workout.exercises.map(exercise => typeof exercise === "string" ? {name: exercise} : exercise)}];
+  }));
+}
 let scheduleReady = false;
 let loadedRoutine = null;
 let workoutViews = [], classViews = [];
@@ -23,10 +39,31 @@ function normalizeRoutine(routine) {
     !group || typeof group.title !== "string" || !Array.isArray(group.items) || group.items.some(line => typeof line !== "string")
   ))) throw new Error("Nutrition groups need a title and a list of text entries.");
   if (routine.places !== undefined && (!Array.isArray(routine.places) || routine.places.some(place =>
-    !place || typeof place.id !== "string" || !/^[a-z0-9-]+$/.test(place.id) || typeof place.name !== "string" || !place.name.trim() || typeof place.url !== "string" || !place.url.startsWith("https://")
-  ))) throw new Error("Places need an id, a name, and an https link.");
+    !place || typeof place.id !== "string" || !/^[a-z0-9-]+$/.test(place.id) || typeof place.name !== "string" || !place.name.trim()
+  ))) throw new Error("Places need an id and a name.");
   const places = new Map((routine.places || []).map(place => [place.id, place]));
   if (places.size !== (routine.places || []).length) throw new Error("Place IDs must be unique.");
+  // Rosters live in the untracked students.js, keyed by class name. Each is a list of names,
+  // or {students, activities} where every activity (a column) has a title, an optional date and marks by student name.
+  if (routine.students !== undefined && (!routine.students || typeof routine.students !== "object" || Array.isArray(routine.students))) throw new Error("Student rosters need a list of names for each class.");
+  const students = {};
+  for (const [key, entry] of Object.entries(routine.students || {})) {
+    const names = Array.isArray(entry) ? entry : entry?.students;
+    if (!Array.isArray(names) || names.some(name => typeof name !== "string" || !name.trim())) throw new Error("Student rosters need a list of names for each class.");
+    const activities = Array.isArray(entry) ? [] : entry.activities ?? [];
+    if (!Array.isArray(activities) || activities.some(activity =>
+      !activity || typeof activity.title !== "string" || !activity.title.trim() ||
+      (activity.marks !== undefined && (!activity.marks || typeof activity.marks !== "object" || Array.isArray(activity.marks) || Object.entries(activity.marks).some(([name, mark]) => !names.includes(name) || typeof mark !== "string")))
+    )) throw new Error("Class activities need a title and marks for listed students.");
+    for (const activity of activities) if (activity.date !== undefined) validateClassDate(activity.date);
+    students[key] = {names, activities: activities.map(activity => ({title: activity.title, date: activity.date, marks: activity.marks || {}}))};
+  }
+  // Class books live in the untracked books.js; files are relative paths into the git-ignored books/ folder.
+  const nonempty = value => typeof value === "string" && !!value.trim();
+  if (routine.books !== undefined && (!Array.isArray(routine.books) || routine.books.some(book =>
+    !book || !nonempty(book.class) || !nonempty(book.file) || /^[a-z][a-z0-9+.-]*:|^[\\/]/i.test(book.file) || (book.room !== undefined && !nonempty(book.room))
+  ))) throw new Error("Class books need a class name and a relative file path.");
+  const books = routine.books || [];
   const ids = new Set();
   function uniqueId(id) {
     if (typeof id !== "string" || !/^(phase|activity)-[a-z0-9-]+$/.test(id) || ids.has(id)) throw new Error("Routine IDs must be unique phase- or activity- IDs.");
@@ -52,13 +89,21 @@ function normalizeRoutine(routine) {
       if (item.place !== undefined && (typeof item.place !== "string" || !/^[a-z0-9-]+$/.test(item.place))) throw new Error("Activity places must be place IDs.");
       let workouts;
       if (item.workouts !== undefined) {
-        if (!item.workouts || typeof item.workouts !== "object" || Array.isArray(item.workouts)) throw new Error("Workouts must be keyed by weekday.");
-        workouts = {};
-        for (const [day, workout] of Object.entries(item.workouts)) {
-          const muscleGroup = workout?.name ?? workout?.muscleGroup;
-          if (!weekdays.includes(day) || !workout || typeof muscleGroup !== "string" || !Array.isArray(workout.exercises) || workout.exercises.some(exercise => typeof exercise !== "string" || !exercise.trim()) || (workout.optional !== undefined && typeof workout.optional !== "boolean")) throw new Error("Each workout needs a name and an ordered exercise list on a valid weekday.");
-          workouts[day] = {...workout, muscleGroup};
-        }
+        workouts = normalizeWorkouts(item.workouts);
+      }
+      let workoutPlans;
+      if (item.workoutPlans !== undefined) {
+        if (!workouts || !Array.isArray(item.workoutPlans)) throw new Error("Dated plans need a workout routine and a list of weeks.");
+        workoutPlans = item.workoutPlans.map(plan => {
+          if (!plan || typeof plan.title !== "string" || !plan.title.trim()) throw new Error("Dated plans need a title.");
+          validateClassDate(plan.startDate); validateClassDate(plan.endDate);
+          if (plan.endDate < plan.startDate) throw new Error("A workout plan must end on or after its start date.");
+          if (plan.notes !== undefined && (!Array.isArray(plan.notes) || plan.notes.some(note => typeof note !== "string"))) throw new Error("Weekly plan notes must be text.");
+          const sessions = normalizeWorkouts(plan.workouts);
+          if (Object.keys(sessions).some(day => !days.includes(day))) throw new Error("Dated gym sessions must match gym training days.");
+          return {...plan, workouts: sessions};
+        }).sort((a,b) => a.startDate.localeCompare(b.startDate));
+        for (let index=1; index<workoutPlans.length; index++) if (workoutPlans[index].startDate <= workoutPlans[index-1].endDate) throw new Error("Workout plan dates must not overlap.");
       }
       let classes;
       if (item.classes !== undefined) {
@@ -72,10 +117,14 @@ function normalizeRoutine(routine) {
           if (course.finalExamDate !== undefined && course.finalExamDate < course.startDate) throw new Error("The final exam must be on or after the class start date.");
           const classDays = course.days ?? days;
           if (!Array.isArray(classDays) || !classDays.length || classDays.some(day => !days.includes(day))) throw new Error("Class days must match the teaching block.");
-          return {...course, days: classDays.map(day => weekdays.indexOf(day))};
+          // "Class name (room)" narrows a roster to one room when the same class runs in several.
+          const roomKey = course.room === undefined ? undefined : `${course.name} (${course.room})`;
+          const roster = roomKey !== undefined && Object.hasOwn(students, roomKey) ? students[roomKey] : Object.hasOwn(students, course.name) ? students[course.name] : undefined;
+          const book = books.find(entry => entry.class === course.name && (entry.room === undefined || entry.room === course.room));
+          return {...course, students: roster?.names, activities: roster?.activities, book: book?.file, days: classDays.map(day => weekdays.indexOf(day))};
         });
       }
-      return {...item, place: places.get(item.place), workouts, classes, start, end: finish < start ? finish + 1440 : finish, days: days.map(day => weekdays.indexOf(day))};
+      return {...item, place: places.get(item.place), workouts, workoutPlans, classes, start, end: finish < start ? finish + 1440 : finish, days: days.map(day => weekdays.indexOf(day))};
     })};
   });
   return {...routine, sections};
@@ -165,6 +214,7 @@ swipeArea.addEventListener("touchend", event => {
 }, {passive: true});
 // Keyboard: ← and → change day, T goes back to today.
 document.addEventListener("keydown", event => {
+  if (!document.getElementById("workout-page").hidden) return;
   if (!displayedDay || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   if (event.target.closest?.("input, select, textarea, dialog, [contenteditable]")) return;
   const step = {ArrowLeft: -1, ArrowRight: 1}[event.key];
@@ -210,7 +260,7 @@ function showDay(iso, today) {
   for (const section of document.querySelectorAll(".phase")) {
     section.hidden = ![...section.querySelectorAll(".item")].some(row => !row.hidden);
   }
-  for (const view of workoutViews) view.update(weekday);
+  for (const view of workoutViews) view.update(weekday, iso);
   for (const view of classViews) view.update(iso);
 }
 function updateActivity(date) {
@@ -231,7 +281,7 @@ function updateActivity(date) {
   }
   const placeLine = document.getElementById("now-place");
   if (placeLine) {
-    placeLine.replaceChildren(...(current?.place ? [makePlaceLink(current.place)] : []));
+    placeLine.replaceChildren(...(current?.place ? [makePlaceTag(current.place)] : []));
     placeLine.hidden = !current?.place;
   }
   const alsoLine = document.getElementById("now-also");
@@ -244,18 +294,15 @@ function updateActivity(date) {
     const from = current ? current.start : minute;
     bar.style.width = current && until > from ? `${Math.min(100, Math.max(0, (minute - from) / (until - from) * 100))}%` : "0%";
   }
-  const liveWorkout = current?.workouts?.[weekdays[localCalendarDay(date).weekday]];
-  const icon = current ? makeIcon(current, liveWorkout?.icon) : document.createElement("span");
-  if (!current) {
-    icon.className = "icon icon--free";
-    icon.textContent = "—";
-    icon.setAttribute("aria-hidden", "true");
-  }
+  const liveWorkout = current?.workouts && workoutForDate(current, today).workout;
+  const icon = current ? makeIcon(current, liveWorkout?.icon) : makeIcon({icon: "free", color: "free"});
   nowIcon.replaceChildren(icon);
   const nextIcon = document.getElementById("next-icon");
   if (nextIcon) {
-    const nextWeekday = next ? localCalendarDay(new Date(date.getTime() + (next.start - minute) * 60000)).weekday : 0;
-    if (next) nextIcon.replaceChildren(makeIcon(next, next.workouts?.[weekdays[nextWeekday]]?.icon)); else nextIcon.replaceChildren();
+    if (next) {
+      const nextDate = shiftDay(today, Math.floor(next.start / 1440));
+      nextIcon.replaceChildren(makeIcon(next, next.workouts ? workoutForDate(next, nextDate).workout?.icon : undefined));
+    } else nextIcon.replaceChildren();
   }
   nextActivity.textContent = next ? activityLabel(next, new Date(date.getTime() + (next.start - minute) * 60000)) : "Nothing scheduled";
   nextActivity.href = next && !next.nowOnly ? `#${next.row.id}` : "#now";
@@ -365,32 +412,278 @@ function durationLabel(minutes) {
 }
 
 function dayTitle(day) { return day[0].toUpperCase() + day.slice(1); }
-function selectWorkout(item, weekday) {
+function exerciseText(exercise) {
+  const load = exercise.load && `${exercise.load}${exercise.change ? ` (${exercise.change})` : ""}`;
+  const details = [load, exercise.sets, exercise.rest && `rest ${exercise.rest}`, exercise.transition && `before next ${exercise.transition}`].filter(Boolean).join(" · ");
+  return `${exercise.name}${details ? ` — ${details}` : ""}${exercise.tip ? `. ${exercise.tip}` : ""}`;
+}
+function workoutForDate(item, iso) {
+  const day = weekdays[new Date(iso + "T00:00:00Z").getUTCDay()];
+  const plan = item.workoutPlans?.find(plan => plan.startDate <= iso && iso <= plan.endDate);
+  if (plan) return {day, date: iso, plan, status: "dated", workout: plan.workouts[day]};
+  const base = item.workouts?.[day];
+  if (item.workoutPlans?.length && iso >= item.workoutPlans[0].startDate) return {day, date: iso, status: "missing", workout: base && {...base, exercises: []}};
+  return {day, date: iso, status: "reference", workout: base};
+}
+function selectWorkout(item, weekday, iso) {
   for (let offset = 0; offset < 7; offset++) {
     const day = weekdays[(weekday + offset) % 7];
-    if (item.workouts[day]) return {day, workout: item.workouts[day], today: offset === 0};
+    if (item.workouts[day]) {
+      const selected = iso ? workoutForDate(item, shiftDay(iso, offset)) : {day, workout: item.workouts[day]};
+      if (selected.workout) return {...selected, today: offset === 0};
+    }
   }
+  return {day: weekdays[weekday], date: iso, workout: {muscleGroup: "No gym session", exercises: []}, today: true};
 }
 let openWorkoutItem = null;
-const workoutDialog = document.getElementById("workout-dialog");
+const workoutPage = document.getElementById("workout-page");
 const workoutDay = document.getElementById("workout-day");
-function renderWorkoutOverview() {
-  const workout = openWorkoutItem.workouts[workoutDay.value];
-  document.getElementById("workout-title").textContent = `${dayTitle(workoutDay.value)} workout`;
-  document.getElementById("workout-muscle").replaceChildren(makeIcon(openWorkoutItem, workout.icon), document.createTextNode(`${workout.muscleGroup || "Muscle group not set"}${workout.optional ? " (optional)" : ""}`));
-  document.getElementById("workout-exercises").replaceChildren(...workout.exercises.map(exercise => makeElement("li", "", exercise)));
-  document.getElementById("workout-empty").hidden = workout.exercises.length > 0;
+const workoutDateInput = document.getElementById("workout-date");
+let workoutDate = null;
+const muscleGroupArt = {
+  flex: {src: "icons/muscles-arms.png", alt: "Front and back views with biceps, triceps and forearms highlighted in red"},
+  squat: {src: "icons/muscles-legs-core.png", alt: "Front and back views with abdominal muscles, quadriceps, hamstrings, glutes, calves and lower back highlighted in red"},
+  press: {src: "icons/muscles-chest-shoulders.png", alt: "Front and back views with chest, shoulders and triceps highlighted in red"},
+  pulldown: {src: "icons/muscles-back-biceps.png", alt: "Front and back views with back, rear shoulders, biceps and forearms highlighted in red"}
+};
+function makeMuscleGroupIcon(item, workout) {
+  const art = muscleGroupArt[workout.icon];
+  if (!art) return makeIcon(item, workout.icon);
+  const badge = makeElement("span", "icon icon--art workout-muscle-map");
+  const image = document.createElement("img");
+  image.setAttribute("src", art.src);
+  image.setAttribute("alt", art.alt);
+  image.setAttribute("width", "384");
+  image.setAttribute("height", "384");
+  badge.appendChild(image);
+  return badge;
 }
-function openWorkout(item, date) {
+let workoutReturnHash = "", workoutReturnScroll = 0, workoutReturnFocus = null;
+const exerciseArt = {
+  "Smith Machine Squat": {
+    src: "icons/smith-machine-squat.png",
+    alt: "Avatar squatting with a bar on his upper back attached to Smith machine guide rails"
+  },
+  "Romanian Deadlift": {
+    src: "icons/romanian-deadlift.png",
+    alt: "Avatar hinging at the hips with a barbell close to his shins and arms straight"
+  },
+  "Bulgarian Split Squat": {
+    src: "icons/bulgarian-split-squat.png",
+    alt: "Avatar lowering into a split squat with his rear foot elevated on a bench and dumbbells at his sides"
+  },
+  "Seated Leg Press": {
+    src: "icons/seated-leg-press.png",
+    alt: "Avatar seated in a leg press machine with both feet on the footplate in front of him"
+  },
+  "Standing Calf Raise": {
+    src: "icons/standing-calf-raise.png",
+    alt: "Avatar raising his heels on a low step while holding dumbbells beside his thighs"
+  },
+  "Hanging Knee Raise": {
+    src: "icons/hanging-knee-raise.png",
+    alt: "Avatar hanging from an overhead bar with straight arms and both bent knees lifted"
+  },
+  "Forearm Plank": {
+    src: "icons/forearm-plank.png",
+    alt: "Avatar holding a straight-body plank supported on his forearms and toes"
+  },
+  "EZ-Bar Biceps Curl": {
+    src: "icons/ez-bar-biceps-curl.png",
+    alt: "Avatar curling a zigzag EZ bar with an underhand grip"
+  },
+  "Alternating Incline Dumbbell Curl": {
+    src: "icons/incline-dumbbell-curl.png",
+    alt: "Avatar reclining on an incline bench, curling one dumbbell while the other arm hangs down"
+  },
+  "Hammer Curl": {
+    src: "icons/hammer-curl.png",
+    alt: "Avatar performing a dumbbell hammer curl with palms facing inward and thumbs up"
+  },
+  "Wrist Curl": {
+    src: "icons/wrist-curl.png",
+    alt: "Seated avatar with forearms supported on thighs, curling dumbbells with palms up"
+  },
+  "Reverse Wrist Curl": {
+    src: "icons/reverse-wrist-curl.png",
+    alt: "Seated avatar with forearms supported on thighs, lifting dumbbells with palms down"
+  },
+  "Rope Triceps Pushdown": {
+    src: "icons/rope-triceps-pushdown.png",
+    alt: "Avatar extending his elbows down beside his torso with a high-pulley rope attachment"
+  },
+  "Overhead Cable Triceps Extension": {
+    src: "icons/overhead-cable-triceps-extension.gif",
+    still: "icons/overhead-cable-triceps-extension.png",
+    alt: "Avatar bending and straightening both elbows overhead with a cable rope for a triceps extension"
+  },
+  "Farmer's Carry": {
+    src: "icons/farmers-carry.png",
+    alt: "Avatar walking upright with a heavy dumbbell hanging at each side"
+  },
+  "Neutral-Grip Dead Hang": {
+    src: "icons/dead-hang.png",
+    alt: "Avatar hanging with straight arms, palms facing each other on parallel handles"
+  },
+  "Lat Pulldown": {
+    src: "icons/lat-pulldown.gif",
+    still: "icons/lat-pulldown.png",
+    alt: "Avatar in a teal tank top performing a seated wide-grip lat pulldown, lowering the bar to the upper chest"
+  }
+};
+function renderWorkoutOverview() {
+  const selected = workoutForDate(openWorkoutItem, workoutDate);
+  const workout = selected.workout || {muscleGroup: "No gym session", exercises: []};
+  workoutDateInput.value = workoutDate;
+  workoutDay.value = selected.workout ? selected.day : "";
+  document.getElementById("workout-title").textContent = `${dayTitle(selected.day)} workout`;
+  const status = selected.plan ? `${selected.plan.title} · ${selected.plan.startDate} to ${selected.plan.endDate}` : selected.status === "missing" ? "No weekly plan supplied for this date. New targets are not carried forward." : "Reference routine · these targets have no saved training date.";
+  document.getElementById("workout-plan-status").textContent = status;
+  const notes = [workout.warmup && `Warm-up: ${workout.warmup}`, workout.duration && `Estimated duration: ${workout.duration}`, workout.priority, ...(selected.plan?.notes || [])].filter(Boolean);
+  document.getElementById("workout-notes").replaceChildren(...notes.map(note => makeElement("p", "", note)));
+  document.getElementById("workout-empty").textContent = !selected.workout ? "No gym session scheduled for this date." : selected.status === "missing" ? "Send this week's training plan to add its exercises and weights." : "No exercises added for this day yet.";
+  document.getElementById("workout-muscle").replaceChildren(makeMuscleGroupIcon(openWorkoutItem, workout), document.createTextNode(`${workout.muscleGroup || "Muscle group not set"}${workout.optional ? " (optional)" : ""}`));
+  // Only show the Load, Sets and Rest columns when at least one exercise that day fills them in.
+  const columns = [["load", "Load"], ["sets", "Sets × reps"], ["rest", "Rest"], ["transition", "Before next"]].filter(([key]) => workout.exercises.some(exercise => exercise[key]));
+  const head = makeElement("tr");
+  for (const [className, label] of [["num", "#"], ["illustration", "Image"], ["name", "Exercise"], ...columns]) head.appendChild(makeElement("th", className, label));
+  document.getElementById("workout-head").replaceChildren(head);
+  document.getElementById("workout-exercises").replaceChildren(...workout.exercises.map((exercise, index) => {
+    const row = makeElement("tr");
+    row.appendChild(makeElement("td", "num", String(index + 1)));
+    const imageCell = makeElement("td", "illustration");
+    const art = exerciseArt[exercise.name];
+    if (art) {
+      const picture = document.createElement("picture");
+      if (art.still) {
+        const source = document.createElement("source");
+        source.setAttribute("media", "(prefers-reduced-motion: reduce)");
+        source.setAttribute("srcset", art.still);
+        picture.appendChild(source);
+      }
+      const illustration = document.createElement("img");
+      illustration.className = "exercise-illustration";
+      illustration.setAttribute("src", art.src);
+      illustration.setAttribute("alt", art.alt);
+      const preview = makeElement("button", "exercise-preview");
+      preview.type = "button";
+      preview.setAttribute("aria-label", `View ${exercise.name} details`);
+      preview.setAttribute("aria-haspopup", "dialog");
+      preview.setAttribute("aria-controls", "exercise-dialog");
+      preview.addEventListener("click", () => openExerciseDetail(exercise, index, workout.exercises.length));
+      picture.appendChild(illustration);
+      preview.appendChild(picture);
+      imageCell.appendChild(preview);
+    }
+    row.appendChild(imageCell);
+    const name = makeElement("td", "name");
+    name.appendChild(makeElement("strong", "", exercise.name));
+    if (exercise.tip) name.appendChild(makeElement("span", "tip", exercise.tip));
+    row.appendChild(name);
+    for (const [key, label] of columns) {
+      const cell = makeElement("td", key);
+      cell.setAttribute("data-label", label);
+      cell.appendChild(makeElement("span", "value", exercise[key] || "—"));
+      if (key === "load" && exercise.change) cell.appendChild(makeElement("span", "change", exercise.change));
+      row.appendChild(cell);
+    }
+    return row;
+  }));
+  const count = workout.exercises.length;
+  const sets = workout.exercises.map(exercise => parseInt(exercise.sets, 10));
+  const setTotal = sets.every(Number.isFinite) ? ` · ${sets.reduce((sum, value) => sum + value, 0)} working sets` : "";
+  document.getElementById("workout-total").textContent = count ? `${count} exercise${count === 1 ? "" : "s"}${setTotal}` : "";
+  document.getElementById("workout-table").hidden = count === 0;
+  document.getElementById("workout-empty").hidden = count > 0;
+}
+function openWorkout(item, date, requestedDay, navigate = true) {
+  if (workoutPage.hidden) {
+    workoutReturnHash = window.location.hash;
+    workoutReturnScroll = window.scrollY;
+    workoutReturnFocus = document.activeElement;
+  }
   openWorkoutItem = item;
   workoutDay.replaceChildren(...[1, 2, 3, 4, 5, 6, 0].map(index => weekdays[index])
     .filter(day => item.workouts[day])
     .map(day => { const option = makeElement("option", "", `${dayTitle(day)}${item.workouts[day].optional ? " (optional)" : ""}`); option.value = day; return option; }));
-  workoutDay.value = selectWorkout(item, date ? localCalendarDay(date).weekday : new Date(displayedDay).getUTCDay()).day;
+  const baseDate = date ? localCalendarDay(date).iso : displayedDay || localCalendarDay(new Date()).iso;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(requestedDay || "")) {
+    validateClassDate(requestedDay);
+    workoutDate = requestedDay;
+  } else if (item.workouts[requestedDay]) {
+    const monday = shiftDay(baseDate, -((new Date(baseDate).getUTCDay()+6)%7));
+    workoutDate = shiftDay(monday, (weekdays.indexOf(requestedDay)+6)%7);
+  } else workoutDate = selectWorkout(item, new Date(baseDate).getUTCDay(), baseDate).date;
   renderWorkoutOverview();
-  workoutDialog.showModal();
+  document.getElementById("agenda-page").hidden = true;
+  workoutPage.hidden = false;
+  if (navigate) window.location.hash = `#workout/${item.id}/${workoutDate}`;
+  window.scrollTo?.(0, 0);
+  document.getElementById("workout-title").focus({preventScroll: true});
 }
-workoutDay.addEventListener("change", renderWorkoutOverview);
+function closeWorkout() {
+  const detail = document.getElementById("exercise-dialog");
+  if (detail.open) detail.close();
+  workoutPage.hidden = true;
+  document.getElementById("agenda-page").hidden = false;
+  openWorkoutItem = null;
+  window.scrollTo?.(0, workoutReturnScroll);
+  workoutReturnFocus?.focus({preventScroll: true});
+}
+function followWorkoutRoute() {
+  if (!scheduleReady) return;
+  const route = window.location.hash.match(/^#workout\/(activity-[a-z0-9-]+)\/(monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d{4}-\d{2}-\d{2})$/);
+  const dated = route && /^\d/.test(route[2]);
+  let valid = !!route;
+  if (dated) try { validateClassDate(route[2]); } catch { valid = false; }
+  const item = valid && schedule.find(entry => entry.id === route[1] && entry.workouts && (dated || entry.workouts[route[2]]));
+  if (item) {
+    if (workoutPage.hidden || openWorkoutItem?.id !== item.id || (dated ? workoutDate !== route[2] : workoutDay.value !== route[2])) openWorkout(item, null, route[2], false);
+  } else if (!workoutPage.hidden) closeWorkout();
+}
+workoutDay.addEventListener("change", () => {
+  const monday = shiftDay(workoutDate, -((new Date(workoutDate).getUTCDay()+6)%7));
+  workoutDate = shiftDay(monday, (weekdays.indexOf(workoutDay.value)+6)%7);
+  renderWorkoutOverview();
+  // Day browsing stays within one workout history entry.
+  window.history?.replaceState(null, "", `#workout/${openWorkoutItem.id}/${workoutDate}`);
+});
+workoutDateInput.addEventListener("change", () => {
+  try { validateClassDate(workoutDateInput.value); } catch {
+    workoutDateInput.value = workoutDate;
+    document.getElementById("workout-plan-status").textContent = "Choose a valid workout date.";
+    return;
+  }
+  workoutDate = workoutDateInput.value;
+  renderWorkoutOverview();
+  window.history?.replaceState(null, "", `#workout/${openWorkoutItem.id}/${workoutDate}`);
+});
+document.getElementById("workout-back").addEventListener("click", () => {
+  if (window.location.hash.startsWith("#workout/")) window.location.hash = workoutReturnHash.startsWith("#workout/") ? "" : workoutReturnHash;
+  closeWorkout();
+});
+window.addEventListener("hashchange", followWorkoutRoute);
+
+function openExerciseDetail(exercise, index, count) {
+  const art = exerciseArt[exercise.name];
+  if (!art) return;
+  document.getElementById("exercise-title").textContent = exercise.name;
+  const image = document.getElementById("exercise-detail-image");
+  document.getElementById("exercise-detail-still").setAttribute("srcset", art.still || art.src);
+  image.setAttribute("src", art.src);
+  image.setAttribute("alt", art.alt);
+  document.getElementById("exercise-position").textContent = `Exercise ${index + 1} of ${count}`;
+  const stats = document.getElementById("exercise-detail-stats");
+  const fields = [["Load", exercise.load], ["Sets × reps", exercise.sets], ["Rest", exercise.rest], ["Before next exercise", exercise.transition], ["Progression", exercise.change]];
+  stats.replaceChildren(...fields.filter(([, value]) => value).map(([label, value]) => {
+    const group = makeElement("div");
+    group.appendChild(makeElement("dt", "", label));
+    group.appendChild(makeElement("dd", "", value));
+    return group;
+  }));
+  document.getElementById("exercise-detail-tip").textContent = exercise.tip || "No technique notes added yet.";
+  document.getElementById("exercise-dialog").showModal();
+}
 
 function localCalendarDay(date) {
   const parts = Object.fromEntries(localDateFormatter.formatToParts(date).map(part => [part.type, part.value]));
@@ -403,7 +696,7 @@ function activeClasses(item, date) {
 }
 function activityLabel(entry, date) {
   const base = entry.row.querySelector("b").textContent;
-  const workout = entry.workouts?.[weekdays[localCalendarDay(date).weekday]];
+  const workout = entry.workouts && workoutForDate(entry, localCalendarDay(date).iso).workout;
   if (workout?.optional) return `${base} · ${workout.muscleGroup || "Workout"} (optional)`;
   if (!entry.classes?.length) return base;
   const courses = activeClasses(entry, date);
@@ -431,8 +724,56 @@ function renderClassDetails(container, item, iso) {
     if (course.room) card.appendChild(makeElement("p", "class-room", `Room ${course.room}`));
     const final = makeElement("p", course.finalExamDate === iso ? "class-final is-today" : "class-final", `Final exam: ${formatExamDate(course)}${course.finalExamDate === iso ? (iso === liveDay ? " · Today" : " · Exam day") : ""}`);
     card.appendChild(final);
+    // The book and student buttons share one row.
+    const actions = makeElement("div", "class-actions");
+    if (course.book) {
+      const link = makeElement("a", "class-book", "📖 Open book");
+      link.href = course.book;
+      link.target = "_blank";
+      link.rel = "noopener";
+      actions.appendChild(link);
+    }
+    if (course.students?.length) {
+      const button = makeElement("button", "class-students", `👥 Students (${course.students.length})`);
+      button.type = "button";
+      button.setAttribute("aria-haspopup", "dialog");
+      button.setAttribute("aria-controls", "students-dialog");
+      button.addEventListener("click", () => openStudents(course));
+      actions.appendChild(button);
+    }
+    if (actions.children.length) card.appendChild(actions);
     return card;
   }));
+}
+// The class window: one row per student, one column per activity or homework.
+function openStudents(course) {
+  document.getElementById("students-title").textContent = course.room ? `${course.name} · Room ${course.room}` : course.name;
+  const activities = course.activities || [];
+  const headRow = makeElement("tr");
+  headRow.appendChild(makeElement("th", "num", "#"));
+  headRow.appendChild(makeElement("th", "student", "Student"));
+  for (const activity of activities) {
+    const heading = makeElement("th", "activity", activity.title);
+    if (activity.date) heading.appendChild(makeElement("small", "", formatClassDate(activity.date)));
+    heading.setAttribute("scope", "col");
+    headRow.appendChild(heading);
+  }
+  document.getElementById("students-head").replaceChildren(headRow);
+  document.getElementById("students-rows").replaceChildren(...course.students.map((name, index) => {
+    const row = makeElement("tr");
+    row.appendChild(makeElement("td", "num", String(index + 1)));
+    const student = makeElement("th", "student", name);
+    student.setAttribute("scope", "row");
+    row.appendChild(student);
+    for (const activity of activities) {
+      const mark = activity.marks[name];
+      row.appendChild(makeElement("td", mark ? "mark" : "mark is-empty", mark || "—"));
+    }
+    return row;
+  }));
+  document.getElementById("students-empty").hidden = activities.length > 0;
+  document.getElementById("students-summary").textContent = `${course.students.length} ${course.students.length === 1 ? "student" : "students"} · ${activities.length} ${activities.length === 1 ? "activity" : "activities"}`;
+  document.getElementById("students-dialog").showModal();
 }
 
 // Routine rendering
@@ -442,18 +783,48 @@ function makeElement(tag, className, text) {
   if (text !== undefined) element.textContent = text;
   return element;
 }
-// A place opens Google Maps directions (the Maps app on phones).
-function makePlaceLink(place) {
-  const link = makeElement("a", "place", `📍 ${place.name}`);
-  link.href = place.url;
-  link.target = "_blank";
-  link.rel = "noopener";
-  link.setAttribute("aria-label", `Directions to ${place.name}`);
-  return link;
+// A place shows its name only.
+function makePlaceTag(place) {
+  return makeElement("span", "place", `📍 ${place.name}`);
 }
+const activityArt = {
+  free: {src: "icons/free-time.png"},
+  wake: {src: "icons/wake-bed.gif", still: "icons/wake-bed.png", size: 48},
+  coffee: {src: "icons/americano.png"},
+  shaker: {src: "icons/black-shaker.png"},
+  glove: {src: "icons/muay-lao.png"},
+  shower: {src: "icons/shower-water.gif", still: "icons/shower-water.png", size: 48},
+  care: {src: "icons/shower-water.gif", still: "icons/shower-water.png", size: 48},
+  briefcase: {src: "icons/office-avatar.png"},
+  lunch: {src: "icons/lunch-meal.png"},
+  breakfast: {src: "icons/breakfast-meal.png"},
+  snack: {src: "icons/almonds-snack.png"},
+  book: {src: "icons/teaching-avatar.png"},
+  dinner: {src: "icons/dinner-meal.png"},
+  moon: {src: "icons/sleep-avatar.png"}
+};
 function makeIcon(item, icon = item.icon) {
   const badge = makeElement("span", `icon icon--${item.color}`);
   badge.setAttribute("aria-hidden", "true");
+  const art = activityArt[icon];
+  if (art) {
+    badge.className += " icon--art";
+    const picture = document.createElement("picture");
+    if (art.still) {
+      const still = document.createElement("source");
+      still.setAttribute("media", "(prefers-reduced-motion: reduce)");
+      still.setAttribute("srcset", art.still);
+      picture.appendChild(still);
+    }
+    const image = document.createElement("img");
+    image.setAttribute("src", art.src);
+    image.setAttribute("alt", "");
+    image.setAttribute("width", String(art.size || 256));
+    image.setAttribute("height", String(art.size || 256));
+    picture.appendChild(image);
+    badge.appendChild(picture);
+    return badge;
+  }
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   for (const [key, value] of Object.entries({viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.75", "stroke-linecap": "round", "stroke-linejoin": "round", focusable: "false"})) svg.setAttribute(key, value);
   const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
@@ -496,7 +867,7 @@ function renderRoutine(routine) {
     phase.tabIndex = -1;
     phase.appendChild(makeElement("h2", "", section.title));
     for (const item of section.items) {
-      if (!document.getElementById(`icon-${item.icon}`)) throw new Error(`Unknown icon: ${item.icon}`);
+      if (!activityArt[item.icon] && !document.getElementById(`icon-${item.icon}`)) throw new Error(`Unknown icon: ${item.icon}`);
       const row = makeElement("div", "item");
       row.id = item.id;
       row.tabIndex = -1;
@@ -507,18 +878,17 @@ function renderRoutine(routine) {
       if (item.optional) title.appendChild(makeElement("span", "optional-label", " (optional)"));
       row.appendChild(title);
       if (item.note) description.appendChild(makeElement("span", "note", item.note));
-      if (item.place) description.appendChild(makePlaceLink(item.place));
+      if (item.place) description.appendChild(makePlaceTag(item.place));
       if (item.workouts && Object.keys(item.workouts).length) {
         const summary = makeElement("span", "workout-summary");
         const button = makeElement("button", "workout-overview", "View workout");
         button.type = "button";
-        button.setAttribute("aria-haspopup", "dialog");
-        button.setAttribute("aria-controls", "workout-dialog");
+        button.setAttribute("aria-controls", "workout-page");
         button.addEventListener("click", () => openWorkout(item));
         description.appendChild(summary);
         description.appendChild(button);
-        workoutViews.push({update(weekday) {
-          const selected = selectWorkout(item, weekday);
+        workoutViews.push({update(weekday, iso) {
+          const selected = selectWorkout(item, weekday, iso);
           row.querySelector("use").setAttribute("href", `#icon-${selected.workout.icon || item.icon}`);
           summary.classList.toggle("optional-label", !!selected.workout.optional);
           summary.textContent = `${selected.today ? "" : "Next: "}${dayTitle(selected.day)} · ${selected.workout.muscleGroup || "Workout not set"}${selected.workout.optional ? " (optional)" : ""}`;
@@ -568,18 +938,36 @@ function buildRoutineText(routine, baseline = []) {
         .map(day => weekdays[day][0].toUpperCase() + weekdays[day].slice(1)).join(", ");
       lines.push(`  Days: ${days}`);
       if (item.note) lines.push(`  ${item.note}`);
-      if (item.place) lines.push(`  Place: ${item.place.name} (${item.place.url})`);
+      if (item.place) lines.push(`  Place: ${item.place.name}`);
+      if (item.workoutPlans?.length) lines.push("  REFERENCE ROUTINE (undated targets)");
       for (const day of ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]) {
         const workout = item.workouts?.[day];
         if (!workout || (!workout.muscleGroup && !workout.exercises.length)) continue;
         lines.push(`  ${dayTitle(day)}: ${workout.muscleGroup}${workout.optional ? " (optional)" : ""}`);
-        workout.exercises.forEach((exercise, index) => lines.push(`    ${index + 1}. ${exercise}`));
+        workout.exercises.forEach((exercise, index) => lines.push(`    ${index + 1}. ${exerciseText(exercise)}`));
+      }
+      for (const plan of item.workoutPlans || []) {
+        lines.push(`  ${plan.title}: ${plan.startDate} to ${plan.endDate}`);
+        for (let iso=plan.startDate; iso<=plan.endDate; iso=shiftDay(iso,1)) {
+          const day=weekdays[new Date(iso).getUTCDay()], workout=plan.workouts[day];
+          if (!workout) continue;
+          lines.push(`    ${dayTitle(day)} ${iso}: ${workout.muscleGroup}`);
+          if (workout.warmup) lines.push(`      Warm-up: ${workout.warmup}`);
+          if (workout.duration) lines.push(`      Estimated duration: ${workout.duration}`);
+          workout.exercises.forEach((exercise,index)=>lines.push(`      ${index+1}. ${exerciseText(exercise)}`));
+          if (workout.priority) lines.push(`      ${workout.priority}`);
+        }
+        for (const note of plan.notes || []) lines.push(`    ${note}`);
       }
       for (const course of item.classes || []) {
         const classDays = [1, 2, 3, 4, 5, 6, 0].filter(day => course.days.includes(day)).map(day => dayTitle(weekdays[day])).join(", ");
         lines.push(`  Class: ${course.name}`);
         if (course.room) lines.push(`    Room: ${course.room}`);
         lines.push(`    Days: ${classDays}`, `    Starts: ${formatClassDate(course.startDate)}`, `    Final exam: ${formatExamDate(course)}`);
+        if (course.students?.length) lines.push("    Students:", ...course.students.map((name, index) => `      ${index + 1}. ${name}`));
+        for (const activity of course.activities || []) {
+          lines.push(`    ${activity.title}${activity.date ? ` (${formatClassDate(activity.date)})` : ""}:`, ...course.students.map(name => `      ${name}: ${activity.marks[name] || "—"}`));
+        }
       }
       lines.push("");
     }
@@ -607,9 +995,9 @@ downloadButton.addEventListener("click", downloadRoutine);
 
 async function loadRoutine() {
   try {
-    // Locations stay out of the public repo: places.js is git-ignored and optional.
+    // Locations, rosters and books stay out of the public repo: places.js, students.js and books.js are git-ignored and optional.
     const data = await readRoutine();
-    const routine = normalizeRoutine({...data, places: data.places ?? window.routinePlaces});
+    const routine = normalizeRoutine({...data, places: data.places ?? window.routinePlaces, students: data.students ?? window.routineStudents, books: data.books ?? window.routineBooks});
     renderRoutine(routine);
     configureTimeZone(routine);
     loadedRoutine = routine;
@@ -617,6 +1005,7 @@ async function loadRoutine() {
     displayedDay = null;
     activityMinute = null;
     tick();
+    followWorkoutRoute();
     downloadButton.disabled = false;
     // Honor direct activity and section links after asynchronous rendering.
     const target = document.getElementById(window.location.hash.slice(1));

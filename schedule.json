@@ -49,7 +49,7 @@
             "thursday",
             "friday"
           ],
-          "icon": "sun",
+          "icon": "wake",
           "color": "amber",
           "note": "Drink water"
         },
@@ -88,57 +88,481 @@
               "name": "Arms Specialization",
               "icon": "flex",
               "exercises": [
-                "EZ-Bar Biceps Curl",
-                "Incline Dumbbell Curl",
-                "Hammer Curl",
-                "Wrist Curl",
-                "Reverse Wrist Curl",
-                "Cable Triceps Pushdown",
-                "Overhead Cable Triceps Extension",
-                "Farmer's Carry"
+                {
+                  "name": "EZ-Bar Biceps Curl",
+                  "load": "7.5 kg/side",
+                  "sets": "3 × 10",
+                  "rest": "90 s"
+                },
+                {
+                  "name": "Alternating Incline Dumbbell Curl",
+                  "load": "8 kg/hand",
+                  "sets": "3 × 10/arm",
+                  "rest": "90 s"
+                },
+                {
+                  "name": "Hammer Curl",
+                  "load": "10 kg/hand",
+                  "sets": "2 × 10/arm",
+                  "rest": "90 s"
+                },
+                {
+                  "name": "Wrist Curl",
+                  "load": "8 kg/hand",
+                  "sets": "2 × 15",
+                  "rest": "60 s",
+                  "tip": "Palms up. Go to 10 kg/hand only if your last session at 8 kg felt easy."
+                },
+                {
+                  "name": "Reverse Wrist Curl",
+                  "load": "6 kg/hand",
+                  "sets": "2 × 15",
+                  "rest": "60 s"
+                },
+                {
+                  "name": "Rope Triceps Pushdown",
+                  "load": "32.5 kg",
+                  "sets": "3 × 10",
+                  "rest": "90 s"
+                },
+                {
+                  "name": "Overhead Cable Triceps Extension",
+                  "load": "25 kg",
+                  "sets": "3 × 10",
+                  "rest": "90 s"
+                },
+                {
+                  "name": "Farmer's Carry",
+                  "load": "20 kg/hand",
+                  "sets": "2 × 45 s",
+                  "rest": "120 s"
+                }
               ]
             },
             "tuesday": {
               "name": "Legs + Core",
               "icon": "squat",
               "exercises": [
-                "Barbell Back Squat",
-                "Romanian Deadlift",
-                "Bulgarian Split Squat",
-                "Standing Calf Raise",
-                "Seated Leg Press",
-                "Hanging Knee Raise",
-                "Plank"
+                {
+                  "name": "Smith Machine Squat",
+                  "load": "15 kg/side + 9 kg",
+                  "sets": "4 × 5",
+                  "rest": "180 s",
+                  "tip": "Muay Lao is the next morning: don't take your legs to failure."
+                },
+                {
+                  "name": "Romanian Deadlift",
+                  "load": "45 kg total",
+                  "sets": "3 × 8",
+                  "rest": "120 s"
+                },
+                {
+                  "name": "Bulgarian Split Squat",
+                  "load": "8 kg/hand",
+                  "sets": "3 × 8/leg",
+                  "rest": "90 s"
+                },
+                {
+                  "name": "Standing Calf Raise",
+                  "load": "16 kg/hand",
+                  "change": "+2 kg",
+                  "sets": "3 × 15",
+                  "rest": "60 s"
+                },
+                {
+                  "name": "Seated Leg Press",
+                  "load": "60",
+                  "change": "+5",
+                  "sets": "3 × 10",
+                  "rest": "120 s"
+                },
+                {
+                  "name": "Hanging Knee Raise",
+                  "load": "Bodyweight",
+                  "sets": "2 × 15",
+                  "rest": "60 s"
+                },
+                {
+                  "name": "Forearm Plank",
+                  "load": "Bodyweight",
+                  "sets": "2 × 60 s",
+                  "rest": "60 s",
+                  "tip": "+5 s on last time."
+                }
               ]
             },
             "thursday": {
               "name": "Upper Push",
               "icon": "press",
               "exercises": [
-                "Incline Dumbbell Press",
-                "Seated Dumbbell Shoulder Press",
-                "Dumbbell Lateral Raise",
-                "Barbell Bench Press",
-                "Hammer Strength Pectoral Fly",
-                "Rope Triceps Pushdown",
-                "Push-ups"
+                {
+                  "name": "Incline Dumbbell Press",
+                  "load": "18 kg/hand",
+                  "change": "+2 kg",
+                  "sets": "4 × 6–8",
+                  "rest": "120 s",
+                  "tip": "Bench at about 30°. Lower slowly."
+                },
+                {
+                  "name": "Seated Dumbbell Shoulder Press",
+                  "load": "14 kg/hand",
+                  "change": "+2 kg",
+                  "sets": "3 × 8",
+                  "rest": "90 s",
+                  "tip": "Don't arch your lower back."
+                },
+                {
+                  "name": "Dumbbell Lateral Raise",
+                  "load": "4 kg/hand",
+                  "sets": "4 × 12",
+                  "rest": "60 s",
+                  "tip": "Raise to shoulder height without swinging."
+                },
+                {
+                  "name": "Barbell Bench Press",
+                  "load": "20 kg/side",
+                  "change": "+2.5 kg",
+                  "sets": "3 × 6",
+                  "rest": "180 s",
+                  "tip": "20 kg bar, 60 kg total. Feet planted; use a spotter or safety bars."
+                },
+                {
+                  "name": "Pectoral Fly Machine",
+                  "load": "Setting 54",
+                  "sets": "3 × 12",
+                  "rest": "90 s",
+                  "tip": "Elbows slightly bent; squeeze your chest."
+                },
+                {
+                  "name": "Rope Triceps Pushdown",
+                  "load": "Setting 28.75",
+                  "sets": "2 × 15",
+                  "rest": "60 s",
+                  "tip": "Elbows stay beside your torso."
+                },
+                {
+                  "name": "Push-ups",
+                  "load": "Bodyweight",
+                  "sets": "1 × 52–55",
+                  "tip": "Record: 51. Full range of motion; stop when form breaks down."
+                }
               ]
             },
             "friday": {
               "name": "Upper Pull",
               "icon": "pulldown",
               "exercises": [
-                "Lat Pulldown",
-                "Seated Cable Row",
-                "Cable Biceps Curl",
-                "Chest-Supported Dumbbell Row",
-                "Rear Delt Fly",
-                "Incline Hammer Curl",
-                "Neutral-Grip Dead Hang"
+                {
+                  "name": "Lat Pulldown",
+                  "load": "Setting 60",
+                  "sets": "3 × 10",
+                  "rest": "90 s",
+                  "tip": "Pull to your upper chest; don't lean back too far."
+                },
+                {
+                  "name": "Seated Cable Row",
+                  "load": "25 kg",
+                  "sets": "3 × 10",
+                  "rest": "90 s",
+                  "tip": "Torso stable; pull toward your abdomen."
+                },
+                {
+                  "name": "Cable Biceps Curl",
+                  "load": "20 kg",
+                  "sets": "2 × 12",
+                  "rest": "60 s",
+                  "tip": "Elbows stay still."
+                },
+                {
+                  "name": "Chest-Supported Dumbbell Row",
+                  "load": "14 kg/hand",
+                  "sets": "3 × 10",
+                  "rest": "90 s",
+                  "tip": "Chest stays on the bench."
+                },
+                {
+                  "name": "Rear Delt Fly",
+                  "load": "6 kg/hand",
+                  "change": "+2 kg",
+                  "sets": "3 × 12",
+                  "rest": "60 s",
+                  "tip": "Lead with your elbows, no momentum. Back to 4 kg if form slips."
+                },
+                {
+                  "name": "Incline Hammer Curl",
+                  "load": "10 kg/hand",
+                  "sets": "2 × 10–12/arm",
+                  "rest": "90 s",
+                  "tip": "Palms facing, thumbs up. Never rotate your wrists."
+                },
+                {
+                  "name": "Neutral-Grip Dead Hang",
+                  "load": "Bodyweight",
+                  "sets": "2 × 45 s",
+                  "rest": "120 s",
+                  "tip": "Firm grip; shoulders controlled."
+                }
               ]
             }
           },
-          "place": "gym"
+          "place": "gym",
+          "workoutPlans": [
+            {
+              "title": "THE OPERATIVE",
+              "startDate": "2026-12-21",
+              "endDate": "2026-12-27",
+              "notes": [
+                "Four strength sessions · 78 working sets for this week.",
+                "Muay Lao: Wednesday 23 December at 07:00 and Saturday 26 December at 15:00. Follow instructor-led training; no additional gym sessions.",
+                "Sunday 27 December: easy walking, 6–7 km over 60–90 minutes, plus 5–10 minutes of mobility. No weight training."
+              ],
+              "workouts": {
+                "monday": {
+                  "name": "Arms & Forearms",
+                  "icon": "flex",
+                  "warmup": "5–7 minutes",
+                  "duration": "55–60 minutes",
+                  "priority": "Consolidate the three weight increases without sacrificing technique.",
+                  "exercises": [
+                    {
+                      "name": "EZ-Bar Biceps Curl",
+                      "load": "10 kg/side",
+                      "sets": "3 × 8",
+                      "rest": "90 s",
+                      "transition": "90 s",
+                      "change": "+2.5 kg"
+                    },
+                    {
+                      "name": "Alternating Incline Dumbbell Curl",
+                      "load": "10 kg/hand",
+                      "sets": "3 × 8–10/arm",
+                      "rest": "90 s",
+                      "transition": "90 s",
+                      "change": "+2 kg"
+                    },
+                    {
+                      "name": "Hammer Curl",
+                      "load": "10 kg/hand",
+                      "sets": "2 × 10/arm",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Wrist Curl",
+                      "load": "10 kg/hand",
+                      "sets": "2 × 15",
+                      "rest": "60 s",
+                      "transition": "60 s",
+                      "change": "+2 kg"
+                    },
+                    {
+                      "name": "Reverse Wrist Curl",
+                      "load": "6 kg/hand",
+                      "sets": "2 × 15",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Rope Triceps Pushdown",
+                      "load": "32.5 kg",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Overhead Cable Triceps Extension",
+                      "load": "25 kg",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Farmer's Carry",
+                      "load": "20 kg/hand",
+                      "sets": "2 × 45 s",
+                      "rest": "120 s",
+                      "transition": "60 s"
+                    }
+                  ]
+                },
+                "tuesday": {
+                  "name": "Legs & Core",
+                  "icon": "squat",
+                  "warmup": "7 minutes",
+                  "duration": "55–60 minutes",
+                  "priority": "Strong legs without excessive fatigue before Wednesday's Muay Lao lesson. Avoid training to failure.",
+                  "exercises": [
+                    {
+                      "name": "Smith Machine Squat",
+                      "load": "15 kg/side",
+                      "sets": "4 × 5",
+                      "rest": "120 s",
+                      "transition": "120 s"
+                    },
+                    {
+                      "name": "Romanian Deadlift",
+                      "load": "45 kg total",
+                      "sets": "3 × 8",
+                      "rest": "120 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Bulgarian Split Squat",
+                      "load": "8 kg/hand",
+                      "sets": "3 × 8/leg",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Seated Leg Press",
+                      "load": "Setting 60",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Standing Calf Raise",
+                      "load": "16 kg/hand",
+                      "sets": "3 × 15",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Hanging Knee Raise",
+                      "load": "Bodyweight",
+                      "sets": "2 × 15",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Forearm Plank",
+                      "load": "Bodyweight",
+                      "sets": "2 × 60 s",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    }
+                  ]
+                },
+                "thursday": {
+                  "name": "Chest & Shoulders",
+                  "icon": "press",
+                  "warmup": "7–8 minutes, including progressive bench press warm-up sets",
+                  "duration": "55–60 minutes",
+                  "priority": "Bench press is now the opening exercise. Use safety bars or a spotter, particularly with the increased weight.",
+                  "exercises": [
+                    {
+                      "name": "Barbell Bench Press",
+                      "load": "65 kg total",
+                      "sets": "3 × 6",
+                      "rest": "120 s",
+                      "transition": "120 s",
+                      "change": "+5 kg"
+                    },
+                    {
+                      "name": "Incline Dumbbell Press",
+                      "load": "18 kg/hand",
+                      "sets": "4 × 8",
+                      "rest": "120 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Seated Dumbbell Shoulder Press",
+                      "load": "14 kg/hand",
+                      "sets": "3 × 8",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Dumbbell Lateral Raise",
+                      "load": "4 kg/hand",
+                      "sets": "4 × 12",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Pectoral Fly Machine",
+                      "load": "Setting 54",
+                      "sets": "3 × 12",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Rope Triceps Pushdown",
+                      "load": "28.75 kg",
+                      "sets": "2 × 15",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Push-ups",
+                      "load": "Bodyweight",
+                      "sets": "1 × 53–55",
+                      "rest": "—",
+                      "transition": "60 s"
+                    }
+                  ]
+                },
+                "friday": {
+                  "name": "Back, Biceps & Grip",
+                  "icon": "pulldown",
+                  "warmup": "5–7 minutes",
+                  "duration": "55–60 minutes",
+                  "priority": "Optional: 3–5 minutes of light shadowboxing if you finish early. Keep your energy for Saturday's Muay Lao lesson.",
+                  "exercises": [
+                    {
+                      "name": "Lat Pulldown",
+                      "load": "Setting 60",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Seated Cable Row",
+                      "load": "25 kg",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Chest-Supported Dumbbell Row",
+                      "load": "14 kg/hand",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Rear Delt Fly",
+                      "load": "6 kg/hand",
+                      "sets": "3 × 12 (+2 reps)",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Cable Biceps Curl",
+                      "load": "21.25 kg",
+                      "sets": "2 × 12",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Incline Hammer Curl",
+                      "load": "10 kg/hand",
+                      "sets": "2 × 12/arm",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Neutral-Grip Dead Hang",
+                      "load": "Bodyweight",
+                      "sets": "2 × 45 s",
+                      "rest": "90 s",
+                      "transition": "60 s"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
         },
         {
           "id": "activity-protein-shake",
@@ -224,7 +648,7 @@
           "days": [
             "saturday"
           ],
-          "icon": "sun",
+          "icon": "wake",
           "color": "amber",
           "note": "Drink water"
         },
@@ -261,9 +685,9 @@
             "saturday"
           ],
           "showEnd": true,
-          "icon": "utensils",
+          "icon": "breakfast",
           "color": "amber",
-          "note": "Review your lesson. 3 eggs, 150 g cooked brown rice, and half an avocado."
+          "note": "3 eggs, 150 g cooked brown rice, and half an avocado."
         },
         {
           "id": "activity-sunday-breakfast",
@@ -274,7 +698,7 @@
             "sunday"
           ],
           "showEnd": true,
-          "icon": "utensils",
+          "icon": "free",
           "color": "amber",
           "note": "No alarm. Coffee, shake and breakfast whenever: 3 eggs, 150 g cooked brown rice, and half an avocado."
         },
@@ -292,12 +716,11 @@
           "note": "At home. Grab your teaching bag."
         },
         {
-          "id": "activity-weekend-teaching",
+          "id": "activity-saturday-teaching-1",
           "title": "Teaching",
           "start": "09:00",
-          "end": "12:00",
+          "end": "10:20",
           "days": [
-            "sunday",
             "saturday"
           ],
           "showEnd": true,
@@ -305,14 +728,55 @@
           "color": "blue",
           "classes": [
             {
-              "name": "Conversation · Upper-intermediate (new students)",
+              "name": "Daily Conversation",
+              "room": "410",
+              "days": [
+                "saturday"
+              ],
+              "startDate": "2026-12-19",
+              "finalExamDate": "2027-03-14"
+            }
+          ],
+          "place": "college",
+          "classDaysOnly": true
+        },
+        {
+          "id": "activity-saturday-teaching-2",
+          "title": "Teaching",
+          "start": "10:40",
+          "end": "12:00",
+          "days": [
+            "saturday"
+          ],
+          "showEnd": true,
+          "icon": "book",
+          "color": "blue",
+          "classes": [
+            {
+              "name": "Daily Conversation",
               "room": "403",
               "days": [
                 "saturday"
               ],
               "startDate": "2026-12-19",
               "finalExamDate": "2027-03-14"
-            },
+            }
+          ],
+          "place": "college",
+          "classDaysOnly": true
+        },
+        {
+          "id": "activity-sunday-teaching",
+          "title": "Teaching",
+          "start": "09:00",
+          "end": "12:00",
+          "days": [
+            "sunday"
+          ],
+          "showEnd": true,
+          "icon": "book",
+          "color": "blue",
+          "classes": [
             {
               "name": "IELTS",
               "days": [
@@ -359,7 +823,7 @@
             "thursday",
             "friday"
           ],
-          "icon": "utensils",
+          "icon": "breakfast",
           "color": "amber",
           "note": "At the office, brought from home. 3 hard-boiled eggs, 150 g cooked brown rice, and half an avocado (cut it at your desk). Water and unsweetened Americano.",
           "place": "office"
@@ -369,7 +833,7 @@
           "title": "Lunch",
           "start": "12:00",
           "end": "12:30",
-          "icon": "utensils",
+          "icon": "lunch",
           "color": "amber",
           "note": "180–200 g grilled chicken breast or fish, 150 g cooked brown rice, and 200 g vegetables. Water.",
           "days": [
@@ -386,7 +850,7 @@
           "title": "Snack Time",
           "start": "15:30",
           "end": "15:45",
-          "icon": "utensils",
+          "icon": "snack",
           "color": "amber",
           "note": "150–200 g unsweetened Greek yoghurt with banana, berries or papaya.",
           "optional": true,
@@ -410,7 +874,7 @@
           "title": "Lunch",
           "start": "12:00",
           "end": "12:30",
-          "icon": "utensils",
+          "icon": "lunch",
           "color": "amber",
           "note": "180–200 g grilled chicken breast or fish, 150 g cooked brown rice, and 200 g vegetables. Water.",
           "days": [
@@ -435,26 +899,13 @@
           "title": "Snack Time",
           "start": "16:00",
           "end": "16:15",
-          "icon": "utensils",
+          "icon": "snack",
           "color": "amber",
           "note": "150–200 g unsweetened Greek yoghurt with banana, berries or papaya.",
           "optional": true,
           "days": [
             "saturday"
           ]
-        },
-        {
-          "id": "activity-monday-prep",
-          "title": "Get ready for Monday",
-          "start": "16:30",
-          "end": "17:00",
-          "days": [
-            "saturday"
-          ],
-          "showEnd": true,
-          "icon": "bag",
-          "color": "blue",
-          "note": "Review Sunday's lesson."
         }
       ]
     },
@@ -519,7 +970,7 @@
             "wednesday",
             "thursday"
           ],
-          "icon": "bag",
+          "icon": "finish",
           "color": "blue"
         }
       ]
@@ -533,7 +984,7 @@
           "title": "Dinner",
           "start": "19:30",
           "end": "20:00",
-          "icon": "utensils",
+          "icon": "dinner",
           "color": "amber",
           "note": "180–200 g grilled chicken or fish, 150 g cooked brown rice, and 200 g vegetables. Water."
         },
@@ -542,7 +993,7 @@
           "title": "Screens off",
           "start": "20:45",
           "end": "20:55",
-          "icon": "moon",
+          "icon": "screens-off",
           "color": "lavender",
           "note": "Stop work, coding and games. Do Not Disturb on, lights down.",
           "days": [
@@ -559,7 +1010,7 @@
           "title": "Screens off",
           "start": "21:15",
           "end": "21:25",
-          "icon": "moon",
+          "icon": "screens-off",
           "color": "lavender",
           "note": "Stop work, coding and games. Do Not Disturb on, lights down.",
           "days": [

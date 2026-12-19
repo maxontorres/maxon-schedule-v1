@@ -18,3 +18,10 @@ node_modules/
 
 # Private locations (see places.example.js)
 places.js
+
+# Private class rosters (see students.example.js)
+students.js
+
+# Private class books (see books.example.js)
+books/
+books.js
