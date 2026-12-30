@@ -1,0 +1,37 @@
+node_modules
+
+# Output
+.output
+.vercel
+.netlify
+.wrangler
+.cloudflare
+/.svelte-kit
+/build
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+.env.*
+!.env.example
+!.env.test
+
+# Vite
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+
+# Copied from version 1 by scripts/copy-assets.mjs
+/static/icons
+/static/themes
+/static/fonts
+/static/console.css
+/static/favicon*
+/static/icon*
+/src/lib/generated
+
+# Local Supabase
+/supabase/.branches
+/supabase/.temp

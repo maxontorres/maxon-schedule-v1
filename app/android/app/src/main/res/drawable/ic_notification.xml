@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app icon in one colour, as status bar icons need. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M12,3a9,9 0 1,1 -0.01,0"
+        android:strokeWidth="2"
+        android:strokeAlpha="0.45"
+        android:strokeColor="#FFFFFFFF" />
+    <path
+        android:pathData="M12,3a9,9 0 0,1 9,9"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeColor="#FFFFFFFF" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,9.5a2.5,2.5 0 1,1 -0.01,0z" />
+</vector>
