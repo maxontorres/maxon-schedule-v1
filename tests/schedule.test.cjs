@@ -15,6 +15,11 @@ const entries = sandbox.normalizeRoutine(routine).sections.flatMap(section => se
 const state = (day, time) => sandbox.getScheduleState(new Date(`${day}T${time}:00+07:00`), entries);
 const id = event => event?.id;
 
+// Any week is one link away: #workout/activity-gym/<date>.
+function openWorkoutDate(page,iso){page.window.location.hash=`#workout/activity-gym/${iso}`;page.context.followWorkoutRoute();}
+function pressedWorkoutDay(page){return page.document.getElementById('workout-days').children.find(button=>button.attributes['aria-pressed']==='true')?.value;}
+function chooseWorkoutDay(page,day){page.document.getElementById('workout-days').children.find(button=>button.value===day).click();}
+function shownWorkoutDate(page){return vm.runInContext('workoutDate',page.context);}
 test('every schedule row has a unique ID and valid explicit timing', () => {
   assert.equal(entries.length,37);
   assert.equal(new Set(entries.map(entry=>entry.id)).size,37);
@@ -166,13 +171,13 @@ class Element {
 }
 function createPage(data=routine, status=200) {
   const root=new Element(), errors=[];
-  for (const id of ['agenda-page','daily-check','daily-food','daily-screens','daily-weight-form','daily-weight','daily-status','holiday-day','workout-page','workout-back','toggle-done','nutrition','nutrition-toggle','nutrition-details','food-dialog','food-title','food-note','food-list','previous-week','next-week','week-number','back-today','day-picker','schedule-date','week-days','maid-day','now','now-label','now-also','now-place','now-activity','next-activity','now-icon','now-time','now-until','now-track','now-from','now-to','next-icon','next-time','download-schedule','workout-day','workout-title','workout-muscle','workout-exercises','workout-empty','workout-head','workout-table','workout-total',...html.matchAll(/<symbol id="([^"]+)"/g)].map(value=>typeof value==='string'?value:value[1])) {
+  for (const id of ['agenda-page','daily-check','daily-food','daily-screens','daily-weight-form','daily-weight','weight-help','weight-dialog','daily-status','holiday-day','workout-page','workout-back','toggle-done','nutrition','nutrition-toggle','nutrition-details','food-dialog','food-title','food-note','food-list','previous-week','next-week','week-number','back-today','day-picker','schedule-date','week-days','maid-day','now','now-label','now-also','now-place','now-activity','next-activity','now-icon','now-time','now-until','now-track','now-from','now-to','next-icon','next-time','download-schedule','workout-days','workout-title','workout-muscle','workout-exercises','workout-empty','workout-head','workout-table','workout-total',...html.matchAll(/<symbol id="([^"]+)"/g)].map(value=>typeof value==='string'?value:value[1])) {
     const element=new Element();element.id=id;root.appendChild(element);
   }
   for(const name of ['now-zone','timeline',]) {const element=new Element();element.className=name;root.appendChild(element);}
   const document={body:root,hidden:false,documentElement:{scrollHeight:3000},querySelector:s=>root.querySelector(s),querySelectorAll:s=>root.querySelectorAll(s),getElementById:id=>root.querySelector(`#${id}`),createElement:tag=>new Element(tag),createElementNS:(_,tag)=>new Element(tag),createTextNode:text=>Object.assign(new Element('#text'),{textContent:text}),createDocumentFragment:()=>new Element('#fragment'),addEventListener(){}};
   root.querySelector('#workout-page').hidden=true;
-  for (const id of ['workout-date','workout-plan-status','workout-notes','workout-log','workout-log-status','workout-log-tools','workout-log-note']) {
+  for (const id of ['workout-plan-status','workout-notes','workout-log','workout-log-status','workout-log-tools','workout-log-note']) {
     const element=new Element();element.id=id;root.appendChild(element);
   }
   for (const id of ['workout-week-text','workout-report','week-text-report','week-text-filter','week-text-title','week-text-training','week-text-dialog','week-text-range','week-text-output','week-text-previous','week-text-next','week-text-copy','week-text-download','week-text-full','week-text-status','students-dialog','students-title','students-head','students-rows','students-empty','students-summary','students-tools','students-save-status','exercise-dialog','exercise-title','exercise-detail-image','exercise-detail-still','exercise-position','exercise-detail-stats','exercise-detail-tip']) {
@@ -293,8 +298,8 @@ test('Lock In avatars are available on schedule rows and live cards without repl
   context.updateActivity(new Date('2026-12-08T06:54:00+07:00'));
   assert.equal(document.getElementById('now-icon').querySelector('.activity-art--lock-in').attributes.src,'icons/lock-in/gym.png');
   context.updateActivity(new Date('2026-12-08T20:46:00+07:00'));
-  assert.equal(document.getElementById('now-icon').querySelector('.activity-art--lock-in').attributes.src,'icons/lock-in/screens-off.png');
-  assert.equal(document.getElementById('next-icon').querySelector('.activity-art--lock-in').attributes.src,'icons/lock-in/prepare-tomorrow.png');
+  assert.equal(document.getElementById('now-icon').querySelector('.activity-art--lock-in').attributes.src,'icons/lock-in/prepare-tomorrow.png');
+  assert.equal(document.getElementById('next-icon').querySelector('.activity-art--lock-in').attributes.src,'icons/lock-in/screens-off.png');
 });
 
 test('shower entries use the native-size water animation and a reduced-motion still',async()=>{
@@ -519,9 +524,9 @@ test('View workout opens a full page and changing day updates its exercises',asy
   row.querySelector('.workout-overview').click();
   assert.equal(page.document.getElementById('workout-page').hidden,false);
   assert.equal(page.document.getElementById('agenda-page').hidden,true);
-  const day=page.document.getElementById('workout-day');
+  const day=page.document.getElementById('workout-days');
   assert.deepEqual(day.children.map(option=>option.value),['monday','tuesday','thursday','friday']);
-  day.value='thursday';day.listeners.change();
+  chooseWorkoutDay(page,'thursday');
   assert.equal(page.document.getElementById('workout-title').textContent,'Thursday workout');
   assert.equal(page.document.getElementById('workout-muscle').textContent,'thursday muscle group');
   // Plain-name exercises keep the number, image slot, and exercise name in order.
@@ -532,8 +537,8 @@ test('View workout opens a full page and changing day updates its exercises',asy
   assert.equal(page.document.getElementById('workout-total').textContent,'2 exercises');
   assert.equal(page.document.getElementById('workout-table').hidden,false);
   assert.equal(page.document.getElementById('workout-empty').hidden,true);
-  assert.equal(page.window.location.hash,`#workout/activity-gym/${page.document.getElementById('workout-date').value}`);
-  assert.equal(new Date(page.document.getElementById('workout-date').value).getUTCDay(),4);
+  assert.equal(page.window.location.hash,`#workout/activity-gym/${shownWorkoutDate(page)}`);
+  assert.equal(new Date(shownWorkoutDate(page)).getUTCDay(),4);
 });
 
 test('workout routes support direct links, browser navigation, and return to the schedule',async()=>{
@@ -542,7 +547,7 @@ test('workout routes support direct links, browser navigation, and return to the
   page.window.location.hash='#workout/activity-gym/2026-12-11';
   await page.context.loadRoutine();
   assert.equal(page.document.getElementById('workout-page').hidden,false);
-  assert.equal(page.document.getElementById('workout-day').value,'friday');
+  assert.equal(pressedWorkoutDay(page),'friday');
   assert.equal(page.document.getElementById('workout-title').textContent,'Friday workout');
   const hang=page.document.getElementById('workout-exercises').children[6].querySelector('img');
   assert.equal(hang.attributes.src,'icons/dead-hang.png');
@@ -572,7 +577,7 @@ test('workout routes support direct links, browser navigation, and return to the
   page.context.chooseDay('2026-12-07');
   page.window.location.hash='#workout/activity-gym/friday';
   page.window.listeners.hashchange();
-  assert.equal(page.document.getElementById('workout-date').value,'2026-12-11');
+  assert.equal(shownWorkoutDate(page),'2026-12-11');
   assert.equal(page.document.getElementById('workout-title').textContent,'Friday workout');
   page.window.location.hash='#workout/activity-gym/wednesday';
   page.window.listeners.hashchange();
@@ -611,14 +616,14 @@ test('lat pulldown GIF and reduced-motion still open with the matching exercise 
   assert.equal(page.document.getElementById('exercise-detail-image').attributes.src,'icons/dead-hang.png');
   assert.equal(page.document.getElementById('exercise-detail-still').attributes.srcset,'icons/dead-hang.png');
 });
-test('Monday illustrations open the matching details, with animations for exercises two and seven',async()=>{
+test('Monday illustrations open the matching details, with animations for exercises one, two, three and seven',async()=>{
   const page=createPage();
   page.window.location.hash='#workout/activity-gym/2026-12-07';
   await page.context.loadRoutine();
   const expected=[
-    ['EZ-Bar Biceps Curl','ez-bar-biceps-curl.png'],
+    ['EZ-Bar Biceps Curl','ez-bar-biceps-curl.gif','ez-bar-biceps-curl.png'],
     ['Alternating Incline Dumbbell Curl','incline-dumbbell-curl.gif','incline-dumbbell-curl.png'],
-    ['Hammer Curl','hammer-curl.png'],
+    ['Hammer Curl','hammer-curl.gif','hammer-curl.png'],
     ['Wrist Curl','wrist-curl.png'],
     ['Reverse Wrist Curl','reverse-wrist-curl.png'],
     ['Rope Triceps Pushdown','rope-triceps-pushdown.png'],
@@ -676,7 +681,7 @@ test('Tuesday illustrations follow the dated exercise order and open matching st
     for(const key of ['load','sets','rest','transition']) assert(stats.includes(exercises[index][key]));
     page.document.getElementById('exercise-dialog').close();
   }
-  const date=page.document.getElementById('workout-date');date.value='2026-12-08';date.listeners.change();
+  openWorkoutDate(page,'2026-12-08');
   const reference=page.document.getElementById('workout-exercises').children;
   assert.equal(reference[3].querySelector('img').attributes.src,'icons/standing-calf-raise.png');
   assert.equal(reference[4].querySelector('img').attributes.src,'icons/seated-leg-press.png');
@@ -695,7 +700,7 @@ test('Thursday illustrations follow each plan order and open the matching prescr
   };
   const gym=routine.sections.flatMap(s=>s.items).find(i=>i.workoutPlans);
   for(const [date,exercises] of [['2026-12-24',gym.workoutPlans[0].workouts.thursday.exercises],['2026-12-10',gym.workouts.thursday.exercises]]){
-    const picker=page.document.getElementById('workout-date');picker.value=date;picker.listeners.change();
+    openWorkoutDate(page,date);
     const rows=page.document.getElementById('workout-exercises').children;
     assert.equal(rows.length,7);
     for(let i=0;i<exercises.length;i++){
@@ -731,7 +736,7 @@ test('Friday artwork follows the updated leg curl plan and preserves older cable
   const gym=routine.sections.flatMap(s=>s.items).find(i=>i.workoutPlans);
   const plans=[['2027-01-01',gym.workoutPlans.find(p=>p.startDate==='2026-12-28').workouts.friday],['2026-12-25',gym.workoutPlans.find(p=>p.startDate==='2026-12-21').workouts.friday],['2026-12-11',gym.workouts.friday]];
   for(const [date,workout] of plans){
-    const picker=page.document.getElementById('workout-date');picker.value=date;picker.listeners.change();
+    openWorkoutDate(page,date);
     const rows=page.document.getElementById('workout-exercises').children;
     assert.equal(rows.length,workout.exercises.length);
     for(let i=0;i<workout.exercises.length;i++){
@@ -755,8 +760,8 @@ test('the supplied week selects exact dated loads, order, sets and both rest per
   const byId=id=>page.document.getElementById(id);
   const rows=()=>byId('workout-exercises').children;
   const cell=(index,key)=>rows()[index].querySelector(`.${key} .value`).textContent;
-  const pick=iso=>{byId('workout-date').value=iso;byId('workout-date').listeners.change();};
-  assert.equal(byId('workout-date').value,'2026-12-21');
+  const pick=iso=>{openWorkoutDate(page,iso);};
+  assert.equal(shownWorkoutDate(page),'2026-12-21');
   assert.equal(byId('workout-muscle').textContent,'Arms & Forearms');
   assert(byId('workout-plan-status').textContent.includes('2026-12-21 to 2026-12-27'));
   assert.equal(cell(0,'load'),'10 kg/side');
@@ -805,9 +810,9 @@ function withoutOngoingPlan() {
 test('dated navigation preserves references and never carries a supplied week into a missing week',async()=>{
   const page=createPage(withoutOngoingPlan());page.window.location.hash='#workout/activity-gym/2026-12-21';await page.context.loadRoutine();
   const byId=id=>page.document.getElementById(id);
-  const pick=iso=>{byId('workout-date').value=iso;byId('workout-date').listeners.change();};
-  byId('workout-day').value='friday';byId('workout-day').listeners.change();
-  assert.equal(byId('workout-date').value,'2026-12-25');
+  const pick=iso=>{openWorkoutDate(page,iso);};
+  chooseWorkoutDay(page,'friday');
+  assert.equal(shownWorkoutDate(page),'2026-12-25');
   assert.equal(page.window.location.hash,'#workout/activity-gym/2026-12-25');
   pick('2026-12-23');
   assert.equal(byId('workout-table').hidden,true);
@@ -820,8 +825,7 @@ test('dated navigation preserves references and never carries a supplied week in
   assert.equal(byId('workout-exercises').children.length,0);
   assert(byId('workout-plan-status').textContent.includes('No weekly plan supplied'));
   pick('2026-02-30');
-  assert.equal(byId('workout-date').value,'2027-01-04');
-  assert.equal(byId('workout-plan-status').textContent,'Choose a valid workout date.');
+  assert.equal(shownWorkoutDate(page),'2027-01-04');
   pick('2026-12-21');
   assert.equal(byId('workout-exercises').children[0].querySelector('.load .value').textContent,'10 kg/side');
 });
@@ -834,7 +838,7 @@ test('Routine 2 continues every week from 4 January with no end date',async()=>{
   const page=createPage();page.window.location.hash='#workout/activity-gym/2027-01-04';await page.context.loadRoutine();
   const byId=id=>page.document.getElementById(id);
   for(const [date,day] of [['2027-01-04','monday'],['2027-01-05','tuesday'],['2027-01-07','thursday'],['2027-01-08','friday'],['2027-06-14','monday'],['2028-02-29','tuesday']]){
-    byId('workout-date').value=date;byId('workout-date').listeners.change();
+    openWorkoutDate(page,date);
     assert.deepEqual(byId('workout-exercises').children.map(row=>row.querySelector('.name strong').textContent),current.workouts[day].exercises.map(e=>e.name));
     assert(byId('workout-plan-status').textContent.includes('THE OPERATIVE · from 2027-01-04'));
     assert(!byId('workout-notes').textContent.includes('30 December'),'one-week notes are not carried forward');
@@ -862,11 +866,10 @@ test('adding another supplied week preserves previous weeks and exports their da
   const next=structuredClone(gym.workoutPlans[0]);next.startDate='2027-01-04';next.endDate='2027-01-10';next.workouts.monday.exercises[0].load='12.5 kg/side';
   gym.workoutPlans.push(next);
   const page=createPage(data);page.window.location.hash='#workout/activity-gym/2026-12-21';await page.context.loadRoutine();
-  const date=page.document.getElementById('workout-date');
   const load=()=>page.document.getElementById('workout-exercises').children[0].querySelector('.load .value').textContent;
   assert.equal(load(),'10 kg/side');
-  date.value='2027-01-04';date.listeners.change();assert.equal(load(),'12.5 kg/side');
-  date.value='2026-12-21';date.listeners.change();assert.equal(load(),'10 kg/side');
+  openWorkoutDate(page,'2027-01-04');assert.equal(load(),'12.5 kg/side');
+  openWorkoutDate(page,'2026-12-21');assert.equal(load(),'10 kg/side');
   const text=page.context.buildRoutineText(sandbox.normalizeRoutine(data));
   assert(text.includes('Monday 2026-12-21: Arms & Forearms'));
   assert(text.includes('Monday 2027-01-04: Arms & Forearms'));
@@ -936,7 +939,7 @@ test('the supplied weekly plan preserves workout names and exercise order',async
   assert.equal(page.document.getElementById('workout-total').textContent,'7 exercises · 20 working sets');
   page.context.openWorkout(gym,new Date('2026-12-11T06:54:00+07:00'));
   assert.equal(page.document.getElementById('workout-total').textContent,'7 exercises · 18 working sets');
-  assert.equal(page.document.getElementById('workout-day').children.length,4);
+  assert.equal(page.document.getElementById('workout-days').children.length,4);
   page.context.updateActivity(new Date('2026-12-08T06:54:00+07:00'));
   assert.equal(page.document.getElementById('activity-gym').querySelector('.workout-summary').textContent,'Tuesday · Legs + Core');
 });
@@ -951,11 +954,9 @@ test('browsing workouts changes the preview badge independently of the live work
   assert.equal(badge('now-icon'),'#icon-squat');
   const gym=sandbox.normalizeRoutine(routine).sections[0].items[2];
   page.context.openWorkout(gym,date);
-  const picker=page.document.getElementById('workout-day');
   const maps={flex:'muscles-arms.png',squat:'muscles-legs-core.png',press:'muscles-chest-shoulders.png',pulldown:'muscles-back-biceps.png'};
   for(const [day,session] of Object.entries(gym.workouts)){
-    picker.value=day;
-    picker.listeners.change();
+    chooseWorkoutDay(page,day);
     const map=page.document.getElementById('workout-muscle').querySelector('img');
     assert.equal(map.attributes.src,'icons/'+maps[session.icon]);
     assert(map.attributes.alt.includes('highlighted in red'));
@@ -969,7 +970,7 @@ test('Wednesday has no gym session and the overview skips it',async()=>{
   assert.equal(gym.workouts.wednesday,undefined);
   const date=new Date('2026-12-09T07:15:00+07:00');
   page.context.openWorkout(gym,date);
-  assert(!page.document.getElementById('workout-day').children.some(item=>item.value==='wednesday'));
+  assert(!page.document.getElementById('workout-days').children.some(item=>item.value==='wednesday'));
   page.context.updateActivity(date);
   assert.equal(page.document.getElementById('activity-gym').querySelector('.workout-summary').textContent,'Next: Thursday · Upper Push');
   assert.equal(page.document.getElementById('now-activity').href,'#activity-muay-lao-wednesday');
@@ -1213,7 +1214,7 @@ test('day controls browse across weeks and years while live activity follows tod
   assert.equal(days[0].attributes['aria-pressed'],'true');
   assert(!byId('activity-gym').hidden);
   byId('activity-gym').querySelector('button').click();
-  assert.equal(byId('workout-day').value,'monday');
+  assert.equal(pressedWorkoutDay(page),'monday');
   page.context.updateActivity(new Date('2026-12-08T07:32:00+07:00'));
   assert.equal(byId('now-activity').href,'#activity-protein-shake');
   assert(!byId('activity-protein-shake').classList.contains('is-current'));
@@ -1393,10 +1394,10 @@ test('books stay out of tracked files: books.js and books/ are git-ignored and n
   const tracked=require('child_process').execFileSync('git',['ls-files'],{cwd:root,encoding:'utf8'});
   assert(!/\.pdf$/im.test(tracked));
 });
-test('the evening runs screens off, packing, and shower straight into sleep',()=>{
+test('the evening runs packing, screens off, and shower straight into sleep',()=>{
   for(const day of ['2026-12-08','2026-12-09']){
-    assert.equal(id(state(day,'20:45').current),'activity-shutdown');
-    assert.equal(id(state(day,'20:55').current),'activity-prepare');
+    assert.equal(id(state(day,'20:45').current),'activity-prepare');
+    assert.equal(id(state(day,'21:05').current),'activity-shutdown');
     assert.equal(id(state(day,'21:15').current),'activity-care');
     assert.equal(id(state(day,'21:30').current),'activity-sleep');
   }
@@ -1431,12 +1432,12 @@ test('Saturday teaching shows Daily Conversation in room 410, then room 403',asy
   }
 });
 test('Friday evening runs 30 minutes later into a 10 PM bedtime and a 7:00 Saturday alarm',()=>{
-  assert.equal(id(state('2026-12-11','21:15').current),'activity-friday-shutdown');
-  assert.equal(id(state('2026-12-11','21:25').current),'activity-friday-prepare');
+  assert.equal(id(state('2026-12-11','21:15').current),'activity-friday-prepare');
+  assert.equal(id(state('2026-12-11','21:35').current),'activity-friday-shutdown');
   assert.equal(id(state('2026-12-11','21:45').current),'activity-friday-care');
   assert.equal(id(state('2026-12-11','22:00').current),'activity-weekend-sleep');
   assert.equal(state('2026-12-11','20:50').current,null);
-  assert.equal(id(state('2026-12-12','20:50').current),'activity-shutdown');
+  assert.equal(id(state('2026-12-12','20:50').current),'activity-prepare');
   assert.equal(id(state('2026-12-12','07:30').current),'activity-saturday-breakfast');
   assert.equal(state('2026-12-12','08:10').current,null);
   assert.equal(id(state('2026-12-12','08:20').current),'activity-saturday-shower');
@@ -1450,7 +1451,7 @@ test('workout log starts from targets, saves what was done, and survives reloads
   const byId=id=>page.document.getElementById(id);
   const button=label=>byId('workout-log-tools').children.find(child=>child.textContent===label);
   const edit=(field,value)=>{field.value=value;field.listeners.input();};
-  const pick=iso=>{byId('workout-date').value=iso;byId('workout-date').listeners.change();};
+  const pick=iso=>{openWorkoutDate(page,iso);};
   assert.equal(byId('workout-log').hidden,false);
   assert.match(byId('workout-log-status').textContent,/Not logged yet\. 0 sessions/);
   assert.equal(button('Download log backup').disabled,true);
@@ -1502,7 +1503,7 @@ test('rating an exercise marks it done and offers the next increase',async()=>{
   page.context.Date=class extends Date { constructor(...args) { super(...(args.length ? args : [instant])); } static now() { return instant; } };
   page.window.location.hash='#workout/activity-gym/2027-01-04';await page.context.loadRoutine();
   const byId=id=>page.document.getElementById(id);
-  const pick=iso=>{byId('workout-date').value=iso;byId('workout-date').listeners.change();};
+  const pick=iso=>{openWorkoutDate(page,iso);};
   const row=index=>byId('workout-exercises').children[index];
   const tap=(index,choice)=>row(index).querySelector('.effort-'+choice).click();
   const pressed=(index,choice)=>row(index).querySelector('.effort-'+choice).attributes['aria-pressed'];
@@ -1626,7 +1627,7 @@ test('a Muay Lao class can be marked done from the schedule',async()=>{
   page.context.chooseDay('2027-01-06');button().click();
   assert.equal(button().textContent,'Mark done');assert(report().includes('CLASSES: 0 of 2 done'));
 });
-test('the daily check logs food, screens and weekend weight without counting as a gym session',async()=>{
+test('the daily check logs food, screens and body weight without counting as a gym session',async()=>{
   const saved=new Map();
   const page=createPage();const storage=page.window.localStorage={getItem:key=>saved.get(key)||null,setItem:(key,value)=>saved.set(key,value)};
   const instant=Date.parse('2027-01-16T09:00:00+07:00');
@@ -1635,14 +1636,15 @@ test('the daily check logs food, screens and weekend weight without counting as 
   const byId=id=>page.document.getElementById(id);
   const weigh=value=>{byId('daily-weight').value=value;byId('daily-weight-form').listeners.submit({preventDefault(){}});};
   const stored=()=>JSON.parse(saved.get('maxon-workout-log-v1'));
-  assert.equal(byId('daily-check').hidden,false);assert.equal(byId('daily-weight-form').hidden,false);
+  assert.equal(byId('daily-check').hidden,false);
+  assert(!byId('weight-dialog').open);byId('weight-help').click();assert.equal(byId('weight-dialog').open,true);byId('weight-dialog').close();
   byId('daily-food').click();byId('daily-screens').click();
   assert.equal(byId('daily-food').textContent,'✓ Food on target');assert.equal(byId('daily-screens').attributes['aria-pressed'],'true');
   assert.deepEqual(stored()['2027-01-16'].daily,{food:true});assert.deepEqual(stored()['2027-01-15'].daily,{screens:true});
   weigh('abc');assert.match(byId('daily-status').textContent,/Enter your weight/);
   weigh('79,64');assert.equal(stored()['2027-01-16'].daily.weight,79.6);assert.equal(byId('daily-status').textContent,'Weight saved.');
   page.context.chooseDay('2027-01-09');weigh('80');
-  page.context.chooseDay('2027-01-11');assert.equal(byId('daily-weight-form').hidden,true);byId('daily-food').click();
+  page.context.chooseDay('2027-01-11');assert.equal(byId('daily-check').hidden,false);assert(!byId('daily-weight-form').hidden);byId('daily-food').click();
   page.context.chooseDay('2027-01-17');assert.equal(byId('daily-check').hidden,true);
   const report=vm.runInContext("buildFitnessReport(loadedRoutine,'2027-01-11')",page.context);
   for(const line of ['Body weight: 79.6 kg (−0.4 kg since Jan 9, 2027)','Food on target: 2 of 6 days','Screens off on time: 1 of 5 nights','Gym sessions logged: 0 of 4']) assert(report.includes(line),line+'\n'+report);
@@ -1658,6 +1660,20 @@ test('the daily check logs food, screens and weekend weight without counting as 
   storage.setItem=()=>{throw Error('Storage blocked');};byId('daily-food').click();
   assert.match(byId('daily-status').textContent,/Could not save/);assert.equal(byId('daily-food').attributes['aria-pressed'],'false');
 });
+test('workout day buttons show one week of training days and stay in it',async()=>{
+  const page=createPage();page.window.location.hash='#workout/activity-gym/2027-01-07';await page.context.loadRoutine();
+  const buttons=page.document.getElementById('workout-days').children;
+  assert.deepEqual([...buttons].map(button=>button.textContent),['MonJan 4','TueJan 5','ThuJan 7','FriJan 8']);
+  assert.equal(pressedWorkoutDay(page),'thursday');assert.equal(buttons[2].attributes['aria-label'],'Thursday, Jan 7');
+  for(const [index,date] of [[0,'2027-01-04'],[3,'2027-01-08'],[1,'2027-01-05']]){
+    buttons[index].click();assert.equal(shownWorkoutDate(page),date);
+    assert.equal(page.window.location.hash,'#workout/activity-gym/'+date);
+    assert.deepEqual([...buttons].map(button=>button.attributes['aria-pressed']==='true'),[0,1,2,3].map(i=>i===index));
+  }
+  // A day without a session presses none, and the buttons follow the week of the link.
+  openWorkoutDate(page,'2027-01-13');assert.equal(pressedWorkoutDay(page),undefined);
+  assert.equal(page.document.getElementById('workout-days').children[0].textContent,'MonJan 11');
+});
 test('workout-log.js entries load, and a later "updated" beats an older browser save',async()=>{
   const saved=new Map([['maxon-workout-log-v1',JSON.stringify({'2026-12-21':{savedAt:Date.parse('2026-12-21T12:00:00Z'),exercises:{'Hammer Curl':{reps:'browser'}}}})]]);
   const page=createPage();page.window.localStorage={getItem:key=>saved.get(key)||null,setItem:(key,value)=>saved.set(key,value)};
@@ -1669,9 +1685,9 @@ test('workout-log.js entries load, and a later "updated" beats an older browser 
   const done=index=>page.document.getElementById('workout-exercises').children[index].querySelector('.done .value').textContent;
   assert.equal(done(2),'browser');
   page.window.routineWorkoutLog['2026-12-21'].updated='2026-12-22';
-  page.document.getElementById('workout-date').listeners.change();
+  page.context.renderWorkoutOverview();
   assert.equal(done(2),'file');
-  const date=page.document.getElementById('workout-date');date.value='2026-12-22';date.listeners.change();
+  openWorkoutDate(page,'2026-12-22');
   assert.equal(done(0),'15 kg/side · 5, 5, 5, 4');
   assert.equal(page.document.getElementById('workout-log-note').textContent,'From file');
 });

@@ -586,8 +586,8 @@ function selectWorkout(item, weekday, iso) {
 }
 let openWorkoutItem = null;
 const workoutPage = document.getElementById("workout-page");
-const workoutDay = document.getElementById("workout-day");
-const workoutDateInput = document.getElementById("workout-date");
+const workoutDays = document.getElementById("workout-days");
+const workoutLabelDate = new Intl.DateTimeFormat("en-US", {timeZone: "UTC", month: "short", day: "numeric"});
 let workoutDate = null;
 const muscleGroupArt = {
   flex: {src: "icons/muscles-arms.png", alt: "Front and back views with biceps, triceps and forearms highlighted in red"},
@@ -689,8 +689,9 @@ const exerciseArt = {
     alt: "Avatar holding a straight-body plank supported on his forearms and toes"
   },
   "EZ-Bar Biceps Curl": {
-    src: "icons/ez-bar-biceps-curl.png",
-    alt: "Avatar curling a zigzag EZ bar with an underhand grip"
+    src: "icons/ez-bar-biceps-curl.gif",
+    still: "icons/ez-bar-biceps-curl.png",
+    alt: "Avatar performing a standing EZ-bar biceps curl with both arms and an underhand grip"
   },
   "Alternating Incline Dumbbell Curl": {
     src: "icons/incline-dumbbell-curl.gif",
@@ -698,8 +699,9 @@ const exerciseArt = {
     alt: "Avatar reclining on an incline bench, alternating palms-up dumbbell curls one arm at a time"
   },
   "Hammer Curl": {
-    src: "icons/hammer-curl.png",
-    alt: "Avatar performing a dumbbell hammer curl with palms facing inward and thumbs up"
+    src: "icons/hammer-curl.gif",
+    still: "icons/hammer-curl.png",
+    alt: "Avatar alternating standing dumbbell hammer curls with palms facing inward and thumbs up"
   },
   "Wrist Curl": {
     src: "icons/wrist-curl.png",
@@ -735,9 +737,14 @@ const exerciseArt = {
 function renderWorkoutOverview() {
   const selected = workoutForDate(openWorkoutItem, workoutDate);
   const workout = progressWorkout(openWorkoutItem, selected) || {muscleGroup: "No gym session", exercises: []};
-  workoutDateInput.value = workoutDate;
-  workoutDay.value = selected.workout ? selected.day : "";
   document.getElementById("workout-title").textContent = `${dayTitle(selected.day)} workout`;
+  // One button per training day of the shown week.
+  for (const button of workoutDays.children) {
+    const iso = shiftDay(mondayOf(workoutDate), (weekdays.indexOf(button.value) + 6) % 7);
+    button.replaceChildren(makeElement("span", "", dayTitle(button.value).slice(0, 3)), makeElement("strong", "", workoutLabelDate.format(new Date(iso))));
+    button.setAttribute("aria-label", weekTextDate.format(new Date(iso)));
+    button.setAttribute("aria-pressed", String(iso === workoutDate));
+  }
   const status = selected.plan ? `${selected.plan.title} · ${planDates(selected.plan)}` : selected.status === "missing" ? "No weekly plan supplied for this date. New targets are not carried forward." : "Reference routine · these targets have no saved training date.";
   document.getElementById("workout-plan-status").textContent = `${selected.workout && closedOnDate(openWorkoutItem, workoutDate) ? `${openWorkoutItem.title} closed on this date. ` : ""}${status}`;
   const notes = [workout.warmup && `Warm-up: ${workout.warmup}`, workout.duration && `Estimated duration: ${workout.duration}`, workout.priority, ...(selected.plan?.notes || [])].filter(Boolean);
@@ -863,9 +870,15 @@ function openWorkout(item, date, requestedDay, navigate = true) {
     workoutReturnFocus = document.activeElement;
   }
   openWorkoutItem = item;
-  workoutDay.replaceChildren(...[1, 2, 3, 4, 5, 6, 0].map(index => weekdays[index])
+  workoutDays.replaceChildren(...[1, 2, 3, 4, 5, 6, 0].map(index => weekdays[index])
     .filter(day => item.workouts[day])
-    .map(day => { const option = makeElement("option", "", `${dayTitle(day)}${item.workouts[day].optional ? " (optional)" : ""}`); option.value = day; return option; }));
+    .map(day => {
+      const button = makeElement("button", "text-button");
+      button.type = "button";
+      button.value = day;
+      button.addEventListener("click", () => chooseWorkoutDay(day));
+      return button;
+    }));
   const baseDate = date ? localCalendarDay(date).iso : displayedDay || localCalendarDay(new Date()).iso;
   if (/^\d{4}-\d{2}-\d{2}$/.test(requestedDay || "")) {
     validateClassDate(requestedDay);
@@ -898,26 +911,15 @@ function followWorkoutRoute() {
   if (dated) try { validateClassDate(route[2]); } catch { valid = false; }
   const item = valid && schedule.find(entry => entry.id === route[1] && entry.workouts && (dated || entry.workouts[route[2]]));
   if (item) {
-    if (workoutPage.hidden || openWorkoutItem?.id !== item.id || (dated ? workoutDate !== route[2] : workoutDay.value !== route[2])) openWorkout(item, null, route[2], false);
+    if (workoutPage.hidden || openWorkoutItem?.id !== item.id || (dated ? workoutDate !== route[2] : weekdays[new Date(workoutDate).getUTCDay()] !== route[2])) openWorkout(item, null, route[2], false);
   } else if (!workoutPage.hidden) closeWorkout();
 }
-workoutDay.addEventListener("change", () => {
-  const monday = shiftDay(workoutDate, -((new Date(workoutDate).getUTCDay()+6)%7));
-  workoutDate = shiftDay(monday, (weekdays.indexOf(workoutDay.value)+6)%7);
+function chooseWorkoutDay(day) {
+  workoutDate = shiftDay(mondayOf(workoutDate), (weekdays.indexOf(day) + 6) % 7);
   renderWorkoutOverview();
   // Day browsing stays within one workout history entry.
   window.history?.replaceState(null, "", `#workout/${openWorkoutItem.id}/${workoutDate}`);
-});
-workoutDateInput.addEventListener("change", () => {
-  try { validateClassDate(workoutDateInput.value); } catch {
-    workoutDateInput.value = workoutDate;
-    document.getElementById("workout-plan-status").textContent = "Choose a valid workout date.";
-    return;
-  }
-  workoutDate = workoutDateInput.value;
-  renderWorkoutOverview();
-  window.history?.replaceState(null, "", `#workout/${openWorkoutItem.id}/${workoutDate}`);
-});
+}
 document.getElementById("workout-back").addEventListener("click", () => {
   if (window.location.hash.startsWith("#workout/")) window.location.hash = workoutReturnHash.startsWith("#workout/") ? "" : workoutReturnHash;
   closeWorkout();
@@ -959,7 +961,7 @@ function saveLogPart(iso, part, key, value) {
 function trainingDone(item, iso, log = workoutLog()) { return !!log[iso]?.training?.[item.id]; }
 function markTraining(item, iso) { saveLogPart(iso, "training", item.id, !trainingDone(item, iso)); }
 // Daily check: food on target for the shown day, screens off the night before (marked the next
-// morning, saved under that night's date), and body weight at the weekend.
+// morning, saved under that night's date), and body weight.
 const dailyFood = document.getElementById("daily-food"), dailyScreens = document.getElementById("daily-screens");
 const dailyWeight = document.getElementById("daily-weight"), dailyStatus = document.getElementById("daily-status");
 function renderDailyCheck(message = "") {
@@ -970,7 +972,6 @@ function renderDailyCheck(message = "") {
     button.setAttribute("aria-pressed", String(!!done));
   }
   const weight = log[iso]?.daily?.weight;
-  document.getElementById("daily-weight-form").hidden = ![6, 0].includes(new Date(iso).getUTCDay()) && !weight;
   dailyWeight.value = weight ? String(weight) : "";
   dailyStatus.textContent = message;
 }
@@ -983,6 +984,7 @@ dailyScreens.addEventListener("click", () => {
   const night = shiftDay(displayedDay, -1);
   saveDaily(night, "screens", !workoutLog()[night]?.daily?.screens);
 });
+document.getElementById("weight-help").addEventListener("click", () => document.getElementById("weight-dialog").showModal());
 document.getElementById("daily-weight-form").addEventListener("submit", event => {
   event.preventDefault();
   const text = dailyWeight.value.trim().replace(",", ".");

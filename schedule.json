@@ -1996,42 +1996,13 @@
           "note": "180–200 g grilled chicken or fish, 150 g cooked brown rice, and 300 g vegetables. Water."
         },
         {
-          "id": "activity-shutdown",
-          "title": "Screens off",
-          "start": "20:45",
-          "end": "20:55",
-          "icon": "screens-off",
-          "color": "lavender",
-          "note": "Stop work, coding and games. Do Not Disturb on, lights down.",
-          "days": [
-            "sunday",
-            "monday",
-            "tuesday",
-            "wednesday",
-            "thursday",
-            "saturday"
-          ]
-        },
-        {
-          "id": "activity-friday-shutdown",
-          "title": "Screens off",
-          "start": "21:15",
-          "end": "21:25",
-          "icon": "screens-off",
-          "color": "lavender",
-          "note": "Stop work, coding and games. Do Not Disturb on, lights down.",
-          "days": [
-            "friday"
-          ]
-        },
-        {
           "id": "activity-prepare",
           "title": "Prepare for tomorrow",
-          "start": "20:55",
-          "end": "21:15",
+          "start": "20:45",
+          "end": "21:05",
           "icon": "bag",
           "color": "blue",
-          "note": "Pack breakfast and lunch, gym clothes out, check tomorrow.",
+          "note": "Stop work, coding and games. Pack breakfast and lunch, gym clothes out, check tomorrow.",
           "days": [
             "sunday",
             "monday",
@@ -2044,11 +2015,40 @@
         {
           "id": "activity-friday-prepare",
           "title": "Prepare for tomorrow",
-          "start": "21:25",
-          "end": "21:45",
+          "start": "21:15",
+          "end": "21:35",
           "icon": "bag",
           "color": "blue",
-          "note": "Pack breakfast and lunch, gym clothes out, check tomorrow.",
+          "note": "Stop work, coding and games. Pack breakfast and lunch, gym clothes out, check tomorrow.",
+          "days": [
+            "friday"
+          ]
+        },
+        {
+          "id": "activity-shutdown",
+          "title": "Screens off",
+          "start": "21:05",
+          "end": "21:15",
+          "icon": "screens-off",
+          "color": "lavender",
+          "note": "Do Not Disturb on, lights down.",
+          "days": [
+            "sunday",
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "saturday"
+          ]
+        },
+        {
+          "id": "activity-friday-shutdown",
+          "title": "Screens off",
+          "start": "21:35",
+          "end": "21:45",
+          "icon": "screens-off",
+          "color": "lavender",
+          "note": "Do Not Disturb on, lights down.",
           "days": [
             "friday"
           ]

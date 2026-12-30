@@ -98,9 +98,8 @@
 [data-theme="lock-in"] .workout-empty{color:var(--ink)}
 
 /* Form fields: a lighter edge so they stand out from the panels. */
-[data-theme="lock-in"] :is(.student-input,.week-text-output),[data-theme="lock-in"] :is(#workout-date,#workout-day){color:var(--ink);box-shadow:inset 0 0 0 1px var(--muted)}
+[data-theme="lock-in"] :is(.student-input,.week-text-output){color:var(--ink);box-shadow:inset 0 0 0 1px var(--muted)}
 [data-theme="lock-in"] .student-input::placeholder{color:var(--muted);opacity:1}
-[data-theme="lock-in"] #workout-day,[data-theme="lock-in"] #workout-day:active{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='40'%3E%3Cpath d='M7 17h12l-6 6z' fill='%23d6d8d2'/%3E%3C/svg%3E") right 6px center/26px 40px no-repeat,var(--field)}
 [data-theme="lock-in"] .week-text-filter input{accent-color:var(--select)}
 /* Errors invert to a light box and a thick light edge, so they do not depend on red. */
 [data-theme="lock-in"] .students-save-status.is-error{background:var(--ink);color:var(--header)}
@@ -181,8 +180,6 @@
 @media (max-width:960px){
   [data-theme="lock-in"] .workout-intro{padding:16px 16px 8px}
   [data-theme="lock-in"] .workout-session{margin-top:12px}
-  [data-theme="lock-in"] .workout-date-controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  [data-theme="lock-in"] :is(#workout-date,#workout-day){font-size:16px}
   [data-theme="lock-in"] .workout-table{background:none}
   [data-theme="lock-in"] .workout-table tbody tr{grid-template-columns:92px minmax(0,5fr) minmax(0,4fr);grid-template-rows:auto auto 1fr;gap:10px 12px;margin-bottom:10px;padding:14px;background:var(--face);box-shadow:none}
   [data-theme="lock-in"] .workout-table td.num{grid-area:1 / 1;z-index:1;justify-self:start;align-self:start;pointer-events:none}
@@ -209,7 +206,7 @@
 [data-theme="lock-in"] :is(.top,.now-card,#day-picker,.rules,.workout-page-header,.workout-intro,.workout-log,.exercise-dialog,.audio-deck,.theme-picker){border-radius:var(--round-panel)}
 /* The timeline's edge is a 5px ring around it, which adds to its own radius. */
 [data-theme="lock-in"] .timeline{border-radius:3px}
-[data-theme="lock-in"] :is(.text-button,.week-arrows button,#back-today,#week-days button,.done-toggle,.workout-overview,.workout-close,.class-book,.class-audio,.class-students,.audio-track,.audio-control,.student-input,.week-text-output,#workout-date,#workout-day,.workout-muscle-map,.exercise-preview,.exercise-detail-art,.students-table,.students-save-status,.theme-option,.next-row){border-radius:var(--round)}
+[data-theme="lock-in"] :is(.text-button,.week-arrows button,#back-today,#week-days button,.done-toggle,.workout-overview,.workout-close,.class-book,.class-audio,.class-students,.audio-track,.audio-control,.student-input,.week-text-output,.workout-muscle-map,.exercise-preview,.exercise-detail-art,.students-table,.students-save-status,.theme-option,.next-row){border-radius:var(--round)}
 [data-theme="lock-in"] :is(.next-chip,.workout-table .change,.toggle-icon,.theme-swatch,.now-progress,.audio-seek,.audio-thumb){border-radius:var(--round-tag)}
 [data-theme="lock-in"] .item.is-current b::after{border-radius:var(--round-tag)}
 [data-theme="lock-in"] :is(.rules summary,.exercise-dialog-header){border-radius:5px}
@@ -230,7 +227,7 @@
 [data-theme="lock-in"] .students-table .student-input.is-invalid{background:#fff}
 
 /* The chosen workout rating stays marked, also on hover. */
-[data-theme="lock-in"] #workout-exercises :is(.effort-buttons,.increase) .text-button[aria-pressed="true"]:not(:disabled){background:var(--select);color:var(--select-ink)}
+[data-theme="lock-in"] #workout-page :is(.effort-buttons,.increase,.workout-days) .text-button[aria-pressed="true"]:not(:disabled){background:var(--select);color:var(--select-ink)}
 
 /* Narrow desktops: tighter cells make room for the rating column. */
 @media (min-width:961px) and (max-width:1180px){[data-theme="lock-in"] .workout-table :is(th,td){padding-left:8px;padding-right:8px}}

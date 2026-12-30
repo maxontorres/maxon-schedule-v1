@@ -83,8 +83,8 @@
 <div id="week-days" role="group" aria-label="Select schedule day"></div>
 </section>
 <section id="daily-check" class="daily-check" aria-label="Daily check" hidden>
+<form id="daily-weight-form" class="daily-weight"><label for="daily-weight">Body weight (kg)</label><button id="weight-help" class="text-button weight-help" type="button" aria-label="How to log your weight" title="How to log your weight" aria-haspopup="dialog" aria-controls="weight-dialog"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M8 0a8 8 0 1 0 0 16A8 8 0 0 0 8 0zM7 3h2v2H7zM6 6h3v5h1v2H6v-2h1V8H6z"/></svg></button><input id="daily-weight" class="student-input" type="text" inputmode="decimal" autocomplete="off" placeholder="80.0"><button class="text-button" type="submit">Save</button></form>
 <div class="daily-buttons"><button id="daily-food" class="text-button" type="button"></button><button id="daily-screens" class="text-button" type="button"></button></div>
-<form id="daily-weight-form" class="daily-weight" hidden><label for="daily-weight">Weight this week (kg)</label><input id="daily-weight" class="student-input" type="text" inputmode="decimal" autocomplete="off" placeholder="80.0"><button class="text-button" type="submit">Save</button></form>
 <p id="daily-status" class="daily-status" role="status"></p>
 </section>
 <button id="toggle-done" class="done-toggle" type="button" aria-expanded="false" hidden></button>
@@ -97,13 +97,10 @@
 <section class="workout-intro">
 <p class="workout-eyebrow">Training plan</p>
 <h1 id="workout-title" tabindex="-1">Workout</h1>
+<div id="workout-days" class="workout-days" role="group" aria-label="Training days this week"></div>
 <h2 id="workout-muscle"></h2>
 <p id="workout-total" class="workout-total"></p>
 <p id="workout-duration" class="workout-duration"></p>
-<div class="workout-date-controls">
-<div><label for="workout-date">Workout date</label><input id="workout-date" type="date" required></div>
-<div><label for="workout-day">Training day</label><select id="workout-day"></select></div>
-</div>
 <p id="workout-plan-status" class="workout-plan-status" role="status"></p>
 <details id="workout-more" class="workout-more" open>
 <summary>Session notes</summary>
@@ -170,6 +167,29 @@
 <textarea id="week-text-output" class="week-text-output" readonly spellcheck="false" aria-label="This week as plain text"></textarea>
 <div class="students-tools"><button id="week-text-copy" class="text-button" type="button">Copy</button><button id="week-text-download" class="text-button" type="button">Download week</button><button id="week-text-report" class="text-button" type="button">Fitness report</button><button id="week-text-full" class="text-button" type="button">Download full routine</button></div>
 <p id="week-text-status" class="students-save-status" role="status"></p>
+</div>
+</dialog>
+<dialog id="weight-dialog" class="exercise-dialog weight-dialog" aria-labelledby="weight-title">
+<header class="exercise-dialog-header"><h2 id="weight-title">Logging your weight</h2><form method="dialog"><button class="workout-close" type="submit">Close</button></form></header>
+<div class="weight-help-body">
+<h3>Weigh yourself</h3>
+<ul>
+<li>In the morning, after the toilet and before food or coffee.</li>
+<li>Same scale, similar clothing.</li>
+<li>At least 3 or 4 mornings a week. Missing a day is fine.</li>
+</ul>
+<h3>Log it</h3>
+<ul>
+<li>Type your weight in kg, for example 80.5, and tap Save.</li>
+<li>It saves to the day you are viewing. Go back a day to fill in one you missed.</li>
+<li>To remove a weight, clear the field and tap Save.</li>
+</ul>
+<h3>Read it</h3>
+<ul>
+<li>Ignore single-day jumps. Water, salt and a late dinner can move you by a kilo.</li>
+<li>Judge the trend over 2 to 3 weeks.</li>
+<li>The Fitness report compares your latest weight of the week with the last one before that week.</li>
+</ul>
 </div>
 </dialog>
 <dialog id="settings-dialog" class="exercise-dialog settings-dialog" aria-labelledby="settings-title">
@@ -2183,42 +2203,13 @@
           "note": "180–200 g grilled chicken or fish, 150 g cooked brown rice, and 300 g vegetables. Water."
         },
         {
-          "id": "activity-shutdown",
-          "title": "Screens off",
-          "start": "20:45",
-          "end": "20:55",
-          "icon": "screens-off",
-          "color": "lavender",
-          "note": "Stop work, coding and games. Do Not Disturb on, lights down.",
-          "days": [
-            "sunday",
-            "monday",
-            "tuesday",
-            "wednesday",
-            "thursday",
-            "saturday"
-          ]
-        },
-        {
-          "id": "activity-friday-shutdown",
-          "title": "Screens off",
-          "start": "21:15",
-          "end": "21:25",
-          "icon": "screens-off",
-          "color": "lavender",
-          "note": "Stop work, coding and games. Do Not Disturb on, lights down.",
-          "days": [
-            "friday"
-          ]
-        },
-        {
           "id": "activity-prepare",
           "title": "Prepare for tomorrow",
-          "start": "20:55",
-          "end": "21:15",
+          "start": "20:45",
+          "end": "21:05",
           "icon": "bag",
           "color": "blue",
-          "note": "Pack breakfast and lunch, gym clothes out, check tomorrow.",
+          "note": "Stop work, coding and games. Pack breakfast and lunch, gym clothes out, check tomorrow.",
           "days": [
             "sunday",
             "monday",
@@ -2231,11 +2222,40 @@
         {
           "id": "activity-friday-prepare",
           "title": "Prepare for tomorrow",
-          "start": "21:25",
-          "end": "21:45",
+          "start": "21:15",
+          "end": "21:35",
           "icon": "bag",
           "color": "blue",
-          "note": "Pack breakfast and lunch, gym clothes out, check tomorrow.",
+          "note": "Stop work, coding and games. Pack breakfast and lunch, gym clothes out, check tomorrow.",
+          "days": [
+            "friday"
+          ]
+        },
+        {
+          "id": "activity-shutdown",
+          "title": "Screens off",
+          "start": "21:05",
+          "end": "21:15",
+          "icon": "screens-off",
+          "color": "lavender",
+          "note": "Do Not Disturb on, lights down.",
+          "days": [
+            "sunday",
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "saturday"
+          ]
+        },
+        {
+          "id": "activity-friday-shutdown",
+          "title": "Screens off",
+          "start": "21:35",
+          "end": "21:45",
+          "icon": "screens-off",
+          "color": "lavender",
+          "note": "Do Not Disturb on, lights down.",
           "days": [
             "friday"
           ]
