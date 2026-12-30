@@ -74,12 +74,18 @@
 <div class="day">
 <section id="day-picker" aria-labelledby="schedule-date" hidden>
 <div class="date-header">
-<h2 id="schedule-date" aria-live="polite"></h2>
+<div class="date-title"><h2 id="schedule-date" aria-live="polite"></h2><p id="week-number" aria-live="polite"></p></div>
 <button id="back-today" type="button" title="Back to today (T)" hidden>Back to today</button>
-<span class="week-arrows"><button type="button" id="previous-day" aria-label="Previous day" title="Previous day (←)">‹</button><button type="button" id="next-day" aria-label="Next day" title="Next day (→)">›</button></span>
+<span class="week-arrows"><button type="button" id="previous-week" aria-label="Previous week" title="Previous week (←)">‹</button><button type="button" id="next-week" aria-label="Next week" title="Next week (→)">›</button></span>
 </div>
+<p id="holiday-day" class="maid-day" hidden></p>
 <p id="maid-day" class="maid-day" hidden><span class="glyph glyph--maid" aria-hidden="true">🧹 </span>Maid comes</p>
 <div id="week-days" role="group" aria-label="Select schedule day"></div>
+</section>
+<section id="daily-check" class="daily-check" aria-label="Daily check" hidden>
+<div class="daily-buttons"><button id="daily-food" class="text-button" type="button"></button><button id="daily-screens" class="text-button" type="button"></button></div>
+<form id="daily-weight-form" class="daily-weight" hidden><label for="daily-weight">Weight this week (kg)</label><input id="daily-weight" class="student-input" type="text" inputmode="decimal" autocomplete="off" placeholder="80.0"><button class="text-button" type="submit">Save</button></form>
+<p id="daily-status" class="daily-status" role="status"></p>
 </section>
 <button id="toggle-done" class="done-toggle" type="button" aria-expanded="false" hidden></button>
 <div class="timeline" aria-busy="true"><p class="schedule-message" role="status">Loading schedule…</p><noscript>Enable JavaScript to view the schedule.</noscript></div>
@@ -102,7 +108,7 @@
 <details id="workout-more" class="workout-more" open>
 <summary>Session notes</summary>
 <div id="workout-notes" class="workout-notes"></div>
-<p class="workout-week-actions"><button id="workout-week-text" class="text-button" type="button" aria-haspopup="dialog" aria-controls="week-text-dialog">View or download this week as text</button></p>
+<p class="workout-week-actions"><button id="workout-week-text" class="text-button" type="button" aria-haspopup="dialog" aria-controls="week-text-dialog">View or download this week as text</button> <button id="workout-report" class="text-button" type="button" aria-haspopup="dialog" aria-controls="week-text-dialog">Fitness report</button></p>
 </details>
 </section>
 <section class="workout-session" aria-label="Exercises in order">
@@ -160,9 +166,9 @@
 <header class="exercise-dialog-header"><h2 id="week-text-title">Week as text</h2><form method="dialog"><button class="workout-close" type="submit">Close</button></form></header>
 <div class="week-text-body">
 <div class="week-text-nav"><button id="week-text-previous" class="text-button" type="button" aria-label="Previous week">←</button><strong id="week-text-range" aria-live="polite"></strong><button id="week-text-next" class="text-button" type="button" aria-label="Next week">→</button></div>
-<label class="week-text-filter"><input id="week-text-training" type="checkbox"> Training only (gym and Muay Lao)</label>
+<label id="week-text-filter" class="week-text-filter"><input id="week-text-training" type="checkbox"> Training only (gym and Muay Lao)</label>
 <textarea id="week-text-output" class="week-text-output" readonly spellcheck="false" aria-label="This week as plain text"></textarea>
-<div class="students-tools"><button id="week-text-copy" class="text-button" type="button">Copy</button><button id="week-text-download" class="text-button" type="button">Download week</button><button id="week-text-full" class="text-button" type="button">Download full routine</button></div>
+<div class="students-tools"><button id="week-text-copy" class="text-button" type="button">Copy</button><button id="week-text-download" class="text-button" type="button">Download week</button><button id="week-text-report" class="text-button" type="button">Fitness report</button><button id="week-text-full" class="text-button" type="button">Download full routine</button></div>
 <p id="week-text-status" class="students-save-status" role="status"></p>
 </div>
 </dialog>
@@ -195,6 +201,48 @@
     "2027-01-24",
     "2027-01-27",
     "2027-01-29"
+  ],
+  "holidays": [
+    {
+      "date": "2026-12-31",
+      "name": "New Year's Eve"
+    },
+    {
+      "date": "2027-01-01",
+      "name": "International New Year's Day"
+    },
+    {
+      "date": "2027-03-08",
+      "name": "International Women's Day"
+    },
+    {
+      "date": "2027-04-14",
+      "name": "Lao New Year"
+    },
+    {
+      "date": "2027-04-15",
+      "name": "Lao New Year"
+    },
+    {
+      "date": "2027-04-16",
+      "name": "Lao New Year"
+    },
+    {
+      "date": "2027-05-01",
+      "name": "Labour Day"
+    },
+    {
+      "date": "2027-05-03",
+      "name": "Labour Day (substitute day)"
+    },
+    {
+      "date": "2027-07-20",
+      "name": "Lao Women's Union Day (day off for women only)"
+    },
+    {
+      "date": "2027-12-02",
+      "name": "Lao National Day"
+    }
   ],
   "plates": [
     {
@@ -1831,7 +1879,8 @@
           "place": "college",
           "classDaysOnly": true,
           "closedDates": [
-            "2027-01-02"
+            "2027-01-02",
+            "2027-05-01"
           ]
         },
         {
@@ -1859,7 +1908,8 @@
           "place": "college",
           "classDaysOnly": true,
           "closedDates": [
-            "2027-01-02"
+            "2027-01-02",
+            "2027-05-01"
           ]
         },
         {
@@ -1906,7 +1956,17 @@
           ],
           "icon": "briefcase",
           "color": "blue",
-          "place": "office"
+          "place": "office",
+          "closedDates": [
+            "2026-12-31",
+            "2027-01-01",
+            "2027-03-08",
+            "2027-04-14",
+            "2027-04-15",
+            "2027-04-16",
+            "2027-05-03",
+            "2027-12-02"
+          ]
         },
         {
           "id": "activity-breakfast",
@@ -2076,7 +2136,12 @@
           ],
           "place": "college",
           "closedDates": [
-            "2026-12-31"
+            "2026-12-31",
+            "2027-03-08",
+            "2027-04-14",
+            "2027-04-15",
+            "2027-05-03",
+            "2027-12-02"
           ]
         },
         {
@@ -2094,7 +2159,12 @@
           "icon": "finish",
           "color": "blue",
           "closedDates": [
-            "2026-12-31"
+            "2026-12-31",
+            "2027-03-08",
+            "2027-04-14",
+            "2027-04-15",
+            "2027-05-03",
+            "2027-12-02"
           ]
         }
       ]

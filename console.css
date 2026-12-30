@@ -104,7 +104,9 @@ time,#now-time,#week-days strong{font-variant-numeric:tabular-nums}
 /* Day picker */
 #day-picker{position:sticky;top:0;z-index:5;margin:0 0 12px;padding:8px;background:var(--face);box-shadow:var(--raised),0 2px 0 #00000040}
 .date-header{display:flex;align-items:center;gap:6px;margin-bottom:8px}
-#schedule-date{font-size:18px;font-weight:700;margin-right:auto}
+.date-title{margin-right:auto}
+#schedule-date{font-size:18px;font-weight:700}
+#week-number{margin:0;font-size:14px;color:var(--muted)}
 .week-arrows{display:flex;gap:4px}
 .week-arrows button{width:44px;height:44px;font-size:24px;line-height:1}
 #back-today{height:44px;white-space:nowrap;padding:0 12px;font-size:14px}
@@ -114,6 +116,11 @@ time,#now-time,#week-days strong{font-variant-numeric:tabular-nums}
 #week-days button span{font-size:12px;color:var(--muted)}
 #week-days button strong{font-size:17px;font-weight:700}
 #week-days button.is-today span{text-decoration:underline}
+/* Holidays get a star in the corner and a red date. */
+#week-days button.is-holiday{position:relative}
+#week-days button.is-holiday strong,#week-days button.is-holiday::before{color:var(--holiday,#a00000)}
+#week-days button.is-holiday::before{content:"★";position:absolute;top:1px;right:1px;font-size:10px;line-height:1}
+#week-days button.is-holiday[aria-pressed="true"]::before{color:var(--select-ink)}
 #week-days button[aria-pressed="true"]{box-shadow:var(--pressed);background:var(--select)}
 #week-days button[aria-pressed="true"] span,#week-days button[aria-pressed="true"] strong{color:var(--select-ink)}
 
@@ -141,6 +148,17 @@ time,#now-time,#week-days strong{font-variant-numeric:tabular-nums}
 .item.is-current{background:var(--select);color:var(--select-ink);border-bottom-color:transparent;padding-left:10px;padding-right:10px;margin:4px -6px;outline:1px dotted #fff;outline-offset:-3px}
 .item.is-current time,.item.is-current .item-details,.item.is-current .optional-label,.item.is-current .class-card h4,.item.is-current .class-upcoming,.item.is-current .icon{color:var(--select-ink)}
 .item.is-current b::after{content:"Now";margin-left:8px;padding:0 6px;background:#ffff00;color:#000;font-size:12px;font-weight:700;vertical-align:1px}
+.daily-check{margin:0 0 12px;padding:8px;background:var(--face);color:var(--ink);box-shadow:var(--raised)}
+.daily-check[hidden],.daily-weight[hidden],.daily-status:empty{display:none}
+.daily-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.daily-check .text-button{min-height:44px;padding:4px 8px;font-size:14px}
+.daily-check .text-button[aria-pressed="true"]{font-weight:700}
+.daily-weight{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.daily-weight label{flex:1 1 150px;font-size:14px}
+.daily-weight .student-input{width:90px;min-width:0}
+.daily-status{margin:8px 0 0;font-size:14px}
+.training-done{margin-top:8px}
+.training-done[aria-pressed="true"]{font-weight:700}
 .workout-overview{display:inline-flex!important;align-items:center;min-height:44px;padding:0 16px;font-size:14px}
 .class-card h4{font-size:14px;font-weight:700;color:var(--ink)}
 .class-card p,.class-empty{font-size:13px}
@@ -285,6 +303,8 @@ time,#now-time,#week-days strong{font-variant-numeric:tabular-nums}
 .workout-page-header>span{font-size:14px;padding-right:8px}
 .workout-week-actions{margin-top:20px}
 .week-text-filter{display:flex;align-items:center;gap:8px;min-height:44px;margin-bottom:8px;font-size:15px;cursor:pointer}
+.week-text-output.is-report{white-space:pre-wrap}
+.week-text-filter[hidden]{display:none}
 .week-text-filter input{width:20px;height:20px}
 .workout-close{min-height:44px;padding:0 16px;font-size:16px}
 .workout-intro{padding:28px 24px 24px;margin-top:16px;background:var(--face);box-shadow:var(--raised)}
@@ -347,7 +367,28 @@ time,#now-time,#week-days strong{font-variant-numeric:tabular-nums}
 .workout-log .students-save-status{font-size:15px}
 .workout-log-note p{max-width:80ch;font-size:16px;line-height:1.6;margin-bottom:12px}
 .workout-log-note .student-input{max-width:640px}
-.workout-table td.done{font-weight:700;min-width:110px}
+.workout-table td.effort{min-width:250px}
+.effort-title{display:none}
+.last-load{display:block;margin-top:6px;font-size:14px;font-weight:400;color:var(--muted)}
+.increase{margin-bottom:14px;padding:10px;background:var(--face);color:var(--ink);box-shadow:var(--raised);font-size:15px;line-height:1.5}
+.increase-title{display:block;font-size:17px}
+.increase p{margin:2px 0 8px}
+.increase-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.increase .text-button{min-height:44px;padding:4px 6px;font-size:15px}
+.increase .is-suggested{font-weight:700;outline:2px solid var(--select);outline-offset:-5px}
+.increase .text-button[aria-pressed="true"]{background:var(--select);color:var(--select-ink);box-shadow:var(--pressed);font-weight:700}
+.increase-custom{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:6px}
+.increase-custom .student-input{min-width:0;width:100%}
+.increase-custom .text-button{min-width:64px}
+.effort-buttons{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.effort-buttons .text-button{min-height:44px;padding:4px 6px;font-size:15px}
+.effort-buttons .text-button:disabled{opacity:.6}
+.effort-buttons .effort-done{grid-column:1 / -1}
+.effort-buttons .text-button[aria-pressed="true"]{background:var(--select);color:var(--select-ink);box-shadow:var(--pressed);font-weight:700}
+.workout-table .done{margin-top:10px;font-weight:700}
+@media(min-width:961px) and (max-width:1180px){.workout-table td,.workout-table th{padding-left:8px;padding-right:8px}.workout-table td.name{min-width:120px}.workout-table td.effort{min-width:220px}.workout-table td:is(.load,.sets,.rest){min-width:80px}}
+.effort-next,.effort-error{display:block;margin-top:6px;font-size:15px;line-height:1.5}
+.effort-error{color:var(--holiday,#a00000);font-weight:700}
 .workout-table td.log-load,.workout-table td.log-reps,.workout-table td.log-note{min-width:120px;padding-top:18px}
 .workout-empty{color:var(--muted)}
 /* Only the Lock In theme folds the session notes and shows the duration beside the total. */
@@ -374,7 +415,8 @@ time,#now-time,#week-days strong{font-variant-numeric:tabular-nums}
   .workout-table td.sets{grid-column:6 / 10}
   .workout-table td.rest{grid-column:10 / -1}
   .workout-table td.transition{grid-row:3;grid-column:2 / -1;font-size:16px;font-weight:700;min-width:0}
-  .workout-table td.done{grid-row:4;grid-column:2 / -1;font-size:17px;min-width:0}
+  .effort-title{display:block;margin:0 0 6px;font-size:13px;font-weight:400;color:var(--muted)}
+  .workout-table td.effort{grid-row:4;grid-column:1 / -1;font-size:17px;min-width:0}
   .workout-table td.log-load,.workout-table td.log-reps,.workout-table td.log-note{grid-row:4;min-width:0;padding:0}
   .workout-table td.log-load{grid-column:2 / 7}
   .workout-table td.log-reps{grid-column:7 / -1}
@@ -440,7 +482,9 @@ main{display:flex;flex-direction:column}
 @media (prefers-reduced-motion:reduce){#now-bar,.toggle-icon::after{transition:none}}
 @media print{
   *{color:#000!important;background:#fff!important;box-shadow:none!important}
-  .top button,.now-card,#day-picker,.workout-overview{display:none!important}
+  .top button,.now-card,#day-picker,.daily-check,.workout-overview{display:none!important}
   .done-toggle{display:none!important}.timeline .item.is-past{display:grid!important;opacity:1}.phase.all-done{display:block!important}.item.is-past b{text-decoration:none}
   .rules{border:0}.rules>*{display:block}.plate-diagram,.plate-swatch,.plates-hint{display:none}
 }
+/* The chosen workout rating stays marked, also on hover. */
+:is(.effort-buttons,.increase) .text-button[aria-pressed="true"]:not(:disabled):hover{background:var(--select);color:var(--select-ink)}

@@ -5,7 +5,7 @@
   --title:linear-gradient(180deg,#2d55b8 0,#1f3c8c 55%,#152a66 100%);
   --select:#1f3c8c;--select-ink:#fbe7a1;--optional:#8b2c12;
   --plate-veg:#1f4d2b;--plate-protein:#a8432a;--plate-fat:#7d93c4;--plate-grain:#e0b84c;
-  --gold:#c9a227;--gold-light:#f2cf5b;--gold-dark:#5a420c;
+  --gold:#c9a227;--gold-light:#f2cf5b;--holiday:#961a10;--gold-dark:#5a420c;
   --raised:inset -1px -1px #4a3408,inset 1px 1px #fff4d2,inset -2px -2px #9a7a35,inset 2px 2px #ecd9a8;
   --pressed:inset -1px -1px #fff4d2,inset 1px 1px #4a3408,inset -2px -2px #ecd9a8,inset 2px 2px #9a7a35;
   --sunken:inset -1px -1px #fff4d2,inset 1px 1px #9a7a35,inset -2px -2px #ecd9a8,inset 2px 2px #4a3408;
@@ -91,3 +91,6 @@
 
 /* Settings window */
 [data-theme="kingdom"] .theme-option:has(input:checked){background:var(--title)}
+
+/* The chosen workout rating stays marked, also on hover. */
+[data-theme="kingdom"] #workout-exercises :is(.effort-buttons,.increase) .text-button[aria-pressed="true"]:not(:disabled){background:var(--title);color:var(--select-ink)}

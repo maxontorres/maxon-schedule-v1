@@ -6,7 +6,7 @@ A personal daily schedule built with HTML, CSS, and JavaScript. The app is brand
 
 - "Now" card: current activity, time left, progress bar, and what's next.
 - One-column day list: today shows only what is left (tap "Show done" to see finished items); the current one is highlighted.
-- Day bar stays at the top while scrolling; swipe left/right on the list to change day.
+- Day bar stays at the top while scrolling; the arrows (and ← → keys) change week, the day buttons pick a day, and swiping left/right on the list changes day. Weeks are numbered from Monday (ISO), so January 4, 2027 starts week 1.
 - Built for phones: large tap targets, a dedicated responsive workout page, works with notches.
 - Add to your home screen to open it like an app (needs the folder served over http/https).
 - Gym workouts, teaching classes with final-exam dates, and nutrition rules.
@@ -30,15 +30,38 @@ Add `"closedDates": ["2026-12-31"]` to an activity for one-off closures. It disa
 
 List the dates the maid comes in the top-level `"maidDays"`. Those days show "Maid comes" under the date and in the text downloads.
 
+List public holidays in the top-level `"holidays"`, each with a `date` and `name`. The day gets a star and a red date in the day bar, and the name shows under the date and in the text downloads. It is only a label: add the date to an activity's `closedDates` to take that activity off. The 2027 dates come from the Lao Prime Minister's Office notice No. 1782 of 23 December 2026.
+
 Weekday meals (breakfast at 8:30 AM, lunch, and snack) sit with Office in the Work section; weekend lunch, snacks, and Saturday Muay Lao sit in Daytime. A section with nothing on the shown day is hidden.
 
 Activities can name a place with `"place": "<id>"` (for example `gym`, `office`, `college`). The place names live in `places.js`, which git ignores so locations never reach this public repository. Copy `places.example.js` to `places.js` and fill it in. Where `places.js` exists, rows and the Now card show a 📍 place name; without it (as on the public site) no place tags appear.
 
 The Gym item's `workouts` object is the undated reference routine, keyed by weekday. Actual supplied weeks live in its `workoutPlans` array: each has `title`, `startDate`, `endDate`, and a complete `workouts` object for that date range. Append a new plan for each week instead of overwriting earlier plans; overlapping ranges are rejected. Leave out `endDate` for a plan that keeps going: it runs every week until the next plan starts. Each session has a `name` and ordered `exercises`, plus optional `warmup`, `duration` and `priority` notes. Exercises can specify `load`, `change`, `sets`, `rest` (between sets), and `transition` (before the next exercise). The supplied THE OPERATIVE targets for 21–27 December 2026 and 28 December 2026 – 3 January 2027 are included, and the second routine continues from 4 January 2027 with no end date. Without an ongoing plan, no loads are inferred or carried into a later week. Dates before the first supplied week show the old routine clearly labeled as an undated reference.
 
+### Mark done and rate
+
+On a supplied week's workout page, each exercise has **Mark done** plus **Easy** and **Moderate**. One tap saves it at the target weight; a rating also marks it done, and tapping again undoes it. On future sessions the buttons show but stay off until the day. The rating never changes the weight by itself. For the same exercise on the same weekday next week:
+
+- **Easy**, or two **Moderates** in a row at the same weight: the exercise shows **Time to increase**, with the last weight, three steps (the suggested one outlined) and a box for any other weight. The pick becomes that session's load; tap it again to undo. Without a pick the load stays as it was.
+- One Moderate, or done without a rating: same weight.
+
+Suggested steps follow the load's unit: 2 for `kg/hand`, 2.5 for `kg/side`, 5 for `kg total`, 1.25 for plain `kg` (cables) and 5 for a machine setting. If the weight was too heavy and you used a lighter one, change it with **Edit log**; the next session starts from the weight you logged. An exercise without a load takes the first weight you log. Bodyweight exercises keep their target. A new plan with a different load or sets for an exercise starts it over. Ratings are part of the workout log below, so they live in one browser until you move the backup; a picked weight joins the log when the exercise is marked done.
+
+### Mark a class done
+
+Activities with `"training": true` (Muay Lao) have a **Mark done** button on the schedule; tap again to undo. Today's class stays visible after it ends until it is marked. The mark is saved in the workout log under that date, so it is part of the backup.
+
+### Daily check
+
+The box above the schedule has **Food on target** for the shown day, **Screens off last night** (marked the next morning, saved under the night before), and on Saturday and Sunday a field for body weight in kg. Tap a button again to undo; save an empty weight to remove it. These are saved in the workout log, so they are part of the backup and never reach this repository, and the Fitness report sums them up. Go back a day to fill in one you forgot.
+
+### Fitness report
+
+**Fitness report** (on the workout page, and in the Week as text window) sums up one week as text: sessions and exercises logged against the plan and the week before, what was missed or not logged, weight changes, what is due for an increase, and every session with loads, ratings and notes. Closed gym days are not counted as missed. Muay Lao classes are listed as done or not marked. The arrows change the week; Copy and Download report work as in Week as text.
+
 ### Workout log
 
-On a supplied week's workout page, **Log this session** adds a column to each exercise for what you actually did: load, reps and a note, plus a note for the whole session. A new log starts filled in with the day's targets, so you only change what was different. Logs save in the browser, appear in a **Done** column next to the targets, and are listed under each day in the text download. Future dates can't be logged until the day comes, and saving with every field empty removes that day's log. **Download log backup** writes `workout-log.js`, which git ignores so your history never reaches this public repository; keep it in the project folder to load the history on any browser (see `workout-log.example.js`). A browser save wins over the file unless the file's entry has a later `updated` date.
+On a supplied week's workout page, **Log this session** adds a column to each exercise for what you actually did: load, reps and a note, plus a note for the whole session. A new log starts filled in with the day's targets, so you only change what was different. Logs save in the browser, appear under the rating buttons next to the targets, and are listed under each day in the text download. Future dates can't be logged until the day comes, and saving with every field empty removes that day's log. **Download log backup** writes `workout-log.js`, which git ignores so your history never reaches this public repository; keep it in the project folder to load the history on any browser (see `workout-log.example.js`). A browser save wins over the file unless the file's entry has a later `updated` date.
 
 View workout opens a full page with columns ordered Number, Image, Exercise, Load, Sets × reps, Rest, and Before next when supplied. Pick an actual workout date; changing the training-day selector stays within that calendar week. Wide screens use a roomy table; phones and tablets use exercise cards. Dated sessions have shareable links such as `#workout/activity-gym/2026-12-21`; old weekday links still work. Back to schedule restores your position; browser Back also returns to the schedule. The neutral-grip dead hang uses the detailed avatar illustration in `icons/dead-hang.png`. Clicking an exercise image opens the matching enlarged illustration, prescribed load, sets, both rest periods and technique notes. Close or Escape returns to the workout page. Text downloads include all supplied plans with their date ranges and dated sessions. Weekly plan imports update the gym exercise prescription; daily agenda times are configured separately.
 

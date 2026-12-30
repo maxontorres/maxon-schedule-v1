@@ -7,7 +7,7 @@
 [data-theme="lock-in"]{
   color-scheme:dark;
   --desk:#333735;--face:#1d201f;--field:#282c2a;--header:#101211;--hover:#404643;
-  --ink:#d6d8d2;--muted:#a0a49e;--line:#555a56;
+  --holiday:#ff9b8a;--ink:#d6d8d2;--muted:#a0a49e;--line:#555a56;
   --title:var(--header);
   --select:#52758f;--select-ink:#fff;--optional:var(--ink);
   --raised:inset 0 0 0 1px var(--line);
@@ -198,7 +198,7 @@
   [data-theme="lock-in"] .workout-table td:is(.rest,.transition){font-size:16px;font-weight:600}
   [data-theme="lock-in"] .workout-table :is(td.load,td.sets) .value{font-size:24px}
   [data-theme="lock-in"] .workout-table td[data-label]::before{margin-bottom:0}
-  [data-theme="lock-in"] .workout-table td.done{grid-area:4 / 1 / auto / -1;padding-top:10px;border-top:1px solid var(--line)}
+  [data-theme="lock-in"] .workout-table td.effort{grid-area:4 / 1 / auto / -1;padding-top:10px;border-top:1px solid var(--line)}
   [data-theme="lock-in"] .workout-table td.log-load{grid-area:4 / 1 / auto / 3}
   [data-theme="lock-in"] .workout-table td.log-reps{grid-area:4 / 3}
   [data-theme="lock-in"] .workout-table td.log-note{grid-area:5 / 1 / auto / -1}
@@ -228,3 +228,9 @@
 }
 [data-theme="lock-in"] .students-table .student-input{background:#fff}
 [data-theme="lock-in"] .students-table .student-input.is-invalid{background:#fff}
+
+/* The chosen workout rating stays marked, also on hover. */
+[data-theme="lock-in"] #workout-exercises :is(.effort-buttons,.increase) .text-button[aria-pressed="true"]:not(:disabled){background:var(--select);color:var(--select-ink)}
+
+/* Narrow desktops: tighter cells make room for the rating column. */
+@media (min-width:961px) and (max-width:1180px){[data-theme="lock-in"] .workout-table :is(th,td){padding-left:8px;padding-right:8px}}

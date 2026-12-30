@@ -166,7 +166,7 @@ class Element {
 }
 function createPage(data=routine, status=200) {
   const root=new Element(), errors=[];
-  for (const id of ['agenda-page','workout-page','workout-back','toggle-done','nutrition','nutrition-toggle','nutrition-details','food-dialog','food-title','food-note','food-list','previous-day','next-day','back-today','day-picker','schedule-date','week-days','maid-day','now','now-label','now-also','now-place','now-activity','next-activity','now-icon','now-time','now-until','now-track','now-from','now-to','next-icon','next-time','download-schedule','workout-day','workout-title','workout-muscle','workout-exercises','workout-empty','workout-head','workout-table','workout-total',...html.matchAll(/<symbol id="([^"]+)"/g)].map(value=>typeof value==='string'?value:value[1])) {
+  for (const id of ['agenda-page','daily-check','daily-food','daily-screens','daily-weight-form','daily-weight','daily-status','holiday-day','workout-page','workout-back','toggle-done','nutrition','nutrition-toggle','nutrition-details','food-dialog','food-title','food-note','food-list','previous-week','next-week','week-number','back-today','day-picker','schedule-date','week-days','maid-day','now','now-label','now-also','now-place','now-activity','next-activity','now-icon','now-time','now-until','now-track','now-from','now-to','next-icon','next-time','download-schedule','workout-day','workout-title','workout-muscle','workout-exercises','workout-empty','workout-head','workout-table','workout-total',...html.matchAll(/<symbol id="([^"]+)"/g)].map(value=>typeof value==='string'?value:value[1])) {
     const element=new Element();element.id=id;root.appendChild(element);
   }
   for(const name of ['now-zone','timeline',]) {const element=new Element();element.className=name;root.appendChild(element);}
@@ -175,7 +175,7 @@ function createPage(data=routine, status=200) {
   for (const id of ['workout-date','workout-plan-status','workout-notes','workout-log','workout-log-status','workout-log-tools','workout-log-note']) {
     const element=new Element();element.id=id;root.appendChild(element);
   }
-  for (const id of ['workout-week-text','week-text-training','week-text-dialog','week-text-range','week-text-output','week-text-previous','week-text-next','week-text-copy','week-text-download','week-text-full','week-text-status','students-dialog','students-title','students-head','students-rows','students-empty','students-summary','students-tools','students-save-status','exercise-dialog','exercise-title','exercise-detail-image','exercise-detail-still','exercise-position','exercise-detail-stats','exercise-detail-tip']) {
+  for (const id of ['workout-week-text','workout-report','week-text-report','week-text-filter','week-text-title','week-text-training','week-text-dialog','week-text-range','week-text-output','week-text-previous','week-text-next','week-text-copy','week-text-download','week-text-full','week-text-status','students-dialog','students-title','students-head','students-rows','students-empty','students-summary','students-tools','students-save-status','exercise-dialog','exercise-title','exercise-detail-image','exercise-detail-still','exercise-position','exercise-detail-stats','exercise-detail-tip']) {
     const element=new Element();element.id=id;root.appendChild(element);
   }
   const window={scrollY:0,innerHeight:800,location:{hash:''},listeners:{},addEventListener(name,listener){this.listeners[name]=listener;},requestAnimationFrame(){},scrollTo(x,y){this.scrollY=y;}};
@@ -611,13 +611,13 @@ test('lat pulldown GIF and reduced-motion still open with the matching exercise 
   assert.equal(page.document.getElementById('exercise-detail-image').attributes.src,'icons/dead-hang.png');
   assert.equal(page.document.getElementById('exercise-detail-still').attributes.srcset,'icons/dead-hang.png');
 });
-test('Monday illustrations open the matching details, with animation for exercise seven only',async()=>{
+test('Monday illustrations open the matching details, with animations for exercises two and seven',async()=>{
   const page=createPage();
   page.window.location.hash='#workout/activity-gym/2026-12-07';
   await page.context.loadRoutine();
   const expected=[
     ['EZ-Bar Biceps Curl','ez-bar-biceps-curl.png'],
-    ['Alternating Incline Dumbbell Curl','incline-dumbbell-curl.png'],
+    ['Alternating Incline Dumbbell Curl','incline-dumbbell-curl.gif','incline-dumbbell-curl.png'],
     ['Hammer Curl','hammer-curl.png'],
     ['Wrist Curl','wrist-curl.png'],
     ['Reverse Wrist Curl','reverse-wrist-curl.png'],
@@ -1204,7 +1204,11 @@ test('day controls browse across weeks and years while live activity follows tod
   assert.equal(byId('now-label').textContent,'Now · Today');
   assert(byId('activity-gym').hidden);
   assert(!byId('activity-sunday-breakfast').hidden);
-  byId('next-day').click();
+  assert.equal(byId('week-number').textContent,'Week 50');
+  byId('next-week').click();
+  assert.equal(byId('schedule-date').textContent,'Sunday, December 20');
+  assert.equal(byId('week-number').textContent,'Week 51');
+  days[0].click();
   assert.equal(days[0].value,'2026-12-14');
   assert.equal(days[0].attributes['aria-pressed'],'true');
   assert(!byId('activity-gym').hidden);
@@ -1215,9 +1219,11 @@ test('day controls browse across weeks and years while live activity follows tod
   assert(!byId('activity-protein-shake').classList.contains('is-current'));
   assert.equal(byId('schedule-date').textContent,'Monday, December 14');
   page.context.chooseDay('2026-12-31');
-  byId('next-day').click();
-  assert.equal(byId('schedule-date').textContent,'Friday, January 1, 2027');
-  byId('previous-day').click();
+  assert.equal(byId('week-number').textContent,'Week 53');
+  byId('next-week').click();
+  assert.equal(byId('schedule-date').textContent,'Thursday, January 7, 2027');
+  assert.equal(byId('week-number').textContent,'Week 1');
+  byId('previous-week').click();
   assert.equal(days[3].value,'2026-12-31');
   byId('back-today').click();
   assert.equal(byId('now-label').textContent,'Now');
@@ -1239,7 +1245,7 @@ test('today hides finished activities behind a Show done toggle; other days show
   assert(document.querySelector('.timeline').classList.contains('show-done'));
   assert(!byId('phase-0').classList.contains('all-done'));
   toggle.click();
-  byId('next-day').click();
+  byId('next-week').click();
   assert.equal(toggle.hidden,true);
   assert(document.querySelectorAll('.item').every(row=>!row.classList.contains('is-past')));
 });
@@ -1488,6 +1494,170 @@ test('workout log starts from targets, saves what was done, and survives reloads
   assert.equal(byId('workout-exercises').children[0].querySelector('.done'),null);
   assert(button('Log this session'));
 });
+test('rating an exercise marks it done and offers the next increase',async()=>{
+  const saved=new Map();
+  const page=createPage();
+  const storage=page.window.localStorage={getItem:key=>saved.get(key)||null,setItem:(key,value)=>saved.set(key,value)};
+  const instant=Date.parse('2027-02-28T12:00:00Z');
+  page.context.Date=class extends Date { constructor(...args) { super(...(args.length ? args : [instant])); } static now() { return instant; } };
+  page.window.location.hash='#workout/activity-gym/2027-01-04';await page.context.loadRoutine();
+  const byId=id=>page.document.getElementById(id);
+  const pick=iso=>{byId('workout-date').value=iso;byId('workout-date').listeners.change();};
+  const row=index=>byId('workout-exercises').children[index];
+  const tap=(index,choice)=>row(index).querySelector('.effort-'+choice).click();
+  const pressed=(index,choice)=>row(index).querySelector('.effort-'+choice).attributes['aria-pressed'];
+  const load=index=>row(index).querySelector('.load').querySelector('.value').textContent;
+  const next=index=>row(index).querySelector('.effort-next').textContent;
+  const entries=iso=>JSON.parse(saved.get('maxon-workout-log-v1'))[iso].exercises;
+  tap(0,'easy');tap(1,'moderate');tap(2,'done');tap(3,'done');tap(5,'easy');
+  assert.deepEqual(entries('2027-01-04')['EZ-Bar Biceps Curl'],{load:'10 kg/side',reps:'3 × 8',effort:'easy'});
+  assert.equal(pressed(0,'done'),'true');assert.equal(pressed(0,'easy'),'true');assert.equal(pressed(0,'moderate'),'false');assert.equal(row(0).querySelector('.effort-hard'),null);
+  assert.equal(pressed(4,'done'),'false');
+  assert.match(byId('workout-log-status').textContent,/^5 of 8 exercises done/);
+  assert.equal(next(0),'Next time: time to increase. Try 12.5 kg/side.');
+  assert.equal(next(1),"Next time: 10 kg/hand. One more Moderate and it's time to increase.");
+  assert.equal(next(2),'Next time: 10 kg/hand');
+  pick('2027-01-11');
+  // The weight waits for a choice: last weight, three steps and a custom box.
+  const panel=index=>row(index).querySelector('.increase');
+  const steps=index=>panel(index).querySelector('.increase-steps').children;
+  assert.deepEqual([0,1,2,3,4,5].map(load),['10 kg/side','10 kg/hand','10 kg/hand','10 kg/hand','4 kg/hand','32.5 kg']);
+  assert.deepEqual([0,1,2,3,4,5].map(index=>!!panel(index)),[true,false,false,false,false,true]);
+  assert.match(panel(0).textContent,/Time to increase.*Last time: 10 kg\/side \(Easy\)\. Try 12\.5 kg\/side\./);
+  assert.deepEqual([...steps(0)].map(button=>button.textContent),['+1.25 kg','+2.5 kg','+5 kg']);
+  steps(0)[1].click();
+  assert.equal(load(0),'12.5 kg/side');assert.equal(steps(0)[1].attributes['aria-pressed'],'true');
+  assert.equal(row(0).querySelector('.last-load').textContent,'Last: 10 kg/side');
+  steps(0)[1].click();assert.equal(load(0),'10 kg/side');
+  const custom=(index,value)=>{const area=panel(index).querySelector('.increase-custom').children;area[0].value=value;area[1].click();};
+  custom(5,'heavy');assert.match(panel(5).querySelector('.effort-error').textContent,/Enter a weight/);assert.equal(load(5),'32.5 kg');
+  custom(5,'34,5');assert.equal(load(5),'34.5 kg');assert.equal(row(5).querySelector('.change').textContent,'+2 kg');
+  steps(0)[1].click();
+  assert.equal(row(0).querySelector('.change').textContent,'+2.5 kg');
+  tap(0,'done');tap(1,'moderate');
+  pick('2027-01-18');
+  assert.deepEqual([load(0),load(1)],['12.5 kg/side','10 kg/hand']);
+  assert.equal(panel(0),null);assert.match(panel(1).textContent,/\(Moderate\)\. Try 12 kg\/hand/);
+  assert.equal(row(0).querySelector('.change'),null);
+  const week=vm.runInContext("buildWeekText(loadedRoutine,'2027-01-11')",page.context);
+  assert(week.includes('12.5 kg/side'));assert(week.includes('· Moderate'));
+  // Undo removes the mark and the increase; a second tap on a rating only clears the rating.
+  pick('2027-01-04');tap(0,'done');
+  assert.equal(entries('2027-01-04')['EZ-Bar Biceps Curl'],undefined);
+  tap(5,'easy');assert.equal(pressed(5,'done'),'true');assert.equal(pressed(5,'easy'),'false');
+  // A logged weight becomes the new base, and editing the text keeps the rating.
+  tap(2,'easy');
+  const tool=label=>byId('workout-log-tools').children.find(child=>child.textContent===label);
+  tool('Edit log').click();
+  const field=byId('workout-exercises').querySelectorAll('input')[2*3];field.value='14';field.listeners.input();
+  tool('Save log').click();
+  assert.equal(entries('2027-01-04')['Hammer Curl'].effort,'easy');
+  pick('2027-01-11');assert.equal(load(2),'14 kg/hand');assert.match(panel(2).textContent,/Try 16 kg/);
+  // Dropping to a lighter weight brings the next target down with it.
+  pick('2027-01-11');tap(3,'done');tool('Edit log').click();
+  const lighter=byId('workout-exercises').querySelectorAll('input')[3*3];lighter.value='8 kg/hand';lighter.listeners.input();
+  tool('Save log').click();pick('2027-01-18');assert.equal(load(3),'8 kg/hand');
+  // Leg Curl has no load until one is logged; bodyweight targets stay put.
+  pick('2027-01-08');tap(4,'easy');tap(6,'easy');
+  assert.equal(next(4),'Tap Edit log to add the weight you used.');assert.equal(next(6),'Next time: same target.');
+  tool('Edit log').click();
+  const curl=byId('workout-exercises').querySelectorAll('input')[4*3];curl.value='30 kg';curl.listeners.input();
+  tool('Save log').click();
+  pick('2027-01-15');assert.equal(load(4),'30 kg');assert.match(panel(4).textContent,/Try 31\.25 kg/);assert.equal(load(6),'Bodyweight');
+  // An unchanged target carries a rating over from the previous supplied plan.
+  pick('2026-12-29');tap(1,'easy');pick('2027-01-05');assert.match(panel(1).textContent,/Try 50 kg total/);
+  // A failed save says so next to the exercise, and future sessions cannot be marked.
+  storage.setItem=()=>{throw Error('Storage blocked');};tap(0,'easy');
+  assert.match(row(0).querySelector('.effort-error').textContent,/Could not save/);assert.equal(pressed(0,'done'),'false');
+  pick('2027-03-01');assert.equal(row(0).querySelector('.effort-easy').disabled,true);
+  assert.match(row(0).querySelector('.effort-title').textContent,/opens Mar 1, 2027/);
+  pick('2027-02-22');assert.equal(row(0).querySelector('.effort-easy').disabled,false);
+});
+test('the fitness report sums up a week from the log',async()=>{
+  const session=(names,extra={})=>({exercises:Object.fromEntries(names.map(name=>[name,{load:'10 kg/hand',reps:'3 × 8',...extra}]))});
+  const first=session([]);first.exercises={'EZ-Bar Biceps Curl':{load:'10 kg/side',reps:'3 × 8',effort:'easy'}};
+  const second=session(['Hammer Curl'],{reps:'2 × 10/arm',effort:'moderate'});
+  second.exercises['EZ-Bar Biceps Curl']={load:'12.5 kg/side',reps:'8, 8, 6',effort:'easy',note:'Last set slow'};second.note='Good energy';
+  const saved=new Map([['maxon-workout-log-v1',JSON.stringify({'2027-01-04':first,'2027-01-11':second})]]);
+  const page=createPage();page.window.localStorage={getItem:key=>saved.get(key)||null,setItem:(key,value)=>saved.set(key,value)};
+  // Sunday evening: the workout page has moved on to Monday, the report has not.
+  const instant=Date.parse('2027-01-17T12:00:00Z');
+  page.context.Date=class extends Date { constructor(...args) { super(...(args.length ? args : [instant])); } static now() { return instant; } };
+  page.window.location.hash='#workout/activity-gym/2027-01-18';await page.context.loadRoutine();
+  const byId=id=>page.document.getElementById(id);
+  byId('workout-report').click();
+  const text=byId('week-text-output').value;
+  assert.equal(byId('week-text-title').textContent,'Fitness report');assert.equal(byId('week-text-filter').hidden,true);
+  assert(text.startsWith('FITNESS REPORT · WEEK 2\r\nJan 11, 2027 – Jan 17, 2027'));
+  for(const line of ['Gym sessions logged: 1 of 4','Exercises logged: 2 of 29','Ratings: 1 Easy, 1 Moderate, 0 not rated','Week before: 1 of 4 sessions, 1 of 29 exercises',
+    '- Tuesday, Jan 12: Legs & Core (whole session)','- EZ-Bar Biceps Curl (Mon): 10 kg/side to 12.5 kg/side (+2.5 kg)','- EZ-Bar Biceps Curl (Mon): 12.5 kg/side, try 15 kg/side',
+    'MONDAY, JAN 11 · Arms & Shoulders · 2 of 8 done','  1. EZ-Bar Biceps Curl: 12.5 kg/side · 8, 8, 6 · Easy','     Note: Last set slow','  Session note: Good energy','CLASSES: 0 of 2 done','- Saturday, Jan 16: Muay Lao class · missed or not marked']) assert(text.includes(line),line+'\n'+text);
+  assert.match(text,/- Monday, Jan 11: Alternating Incline Dumbbell Curl, Wrist Curl/);
+  // The current week does not call later sessions missed, and closed days are not counted.
+  const build=(monday,today)=>vm.runInContext(`buildFitnessReport(loadedRoutine,'${monday}','${today}')`,page.context);
+  const running=build('2027-01-18','2027-01-19');
+  assert(running.includes('Week in progress'));assert(running.includes('coming up'));assert(running.includes('today, not logged yet'));
+  assert(running.includes('- Monday, Jan 18: Arms & Shoulders'));assert(!running.includes('- Thursday, Jan 21'));
+  const closed=build('2026-12-28','2027-01-03');
+  assert(closed.includes('Gym sessions logged: 0 of 2'));assert(closed.includes('gym closed'));assert(!closed.includes('- Thursday, Dec 31'));
+  assert(build('2026-11-30','2027-01-03').includes('No gym plan for this week.'));
+  byId('week-text-report').click();
+  assert.equal(byId('week-text-title').textContent,'Week as text');assert(byId('week-text-output').value.startsWith('MAXON AGENDA'));
+});
+test('a Muay Lao class can be marked done from the schedule',async()=>{
+  const saved=new Map();
+  const page=createPage();const storage=page.window.localStorage={getItem:key=>saved.get(key)||null,setItem:(key,value)=>saved.set(key,value)};
+  const instant=Date.parse('2027-01-06T15:00:00+07:00');
+  page.context.Date=class extends Date { constructor(...args) { super(...(args.length ? args : [instant])); } static now() { return instant; } };
+  await page.context.loadRoutine();
+  const row=page.document.getElementById('activity-muay-lao-wednesday'),button=()=>row.querySelector('.training-done');
+  // Hours after class it still waits for its mark, then joins the finished items.
+  assert.equal(button().textContent,'Mark done');assert(!row.classList.contains('is-past'));
+  storage.setItem=()=>{throw Error('Storage blocked');};button().click();
+  assert.match(row.querySelector('.effort-error').textContent,/Could not save/);assert.equal(button().textContent,'Mark done');
+  storage.setItem=(key,value)=>saved.set(key,value);button().click();
+  assert.equal(button().textContent,'✓ Done');assert.equal(button().attributes['aria-pressed'],'true');assert(row.classList.contains('is-past'));
+  const report=()=>vm.runInContext("buildFitnessReport(loadedRoutine,'2027-01-04')",page.context);
+  assert(report().includes('CLASSES: 1 of 2 done'));
+  assert(report().includes('- Wednesday, Jan 6: Muay Lao class · done'));assert(report().includes('- Saturday, Jan 9: Muay Lao class · coming up'));
+  // Other weeks are separate, and a future class waits for its day.
+  page.context.chooseDay('2027-01-13');assert.equal(button().textContent,'Mark done');assert.equal(button().disabled,true);
+  page.context.chooseDay('2026-12-30');assert.equal(button().disabled,false);
+  page.context.chooseDay('2027-01-06');button().click();
+  assert.equal(button().textContent,'Mark done');assert(report().includes('CLASSES: 0 of 2 done'));
+});
+test('the daily check logs food, screens and weekend weight without counting as a gym session',async()=>{
+  const saved=new Map();
+  const page=createPage();const storage=page.window.localStorage={getItem:key=>saved.get(key)||null,setItem:(key,value)=>saved.set(key,value)};
+  const instant=Date.parse('2027-01-16T09:00:00+07:00');
+  page.context.Date=class extends Date { constructor(...args) { super(...(args.length ? args : [instant])); } static now() { return instant; } };
+  await page.context.loadRoutine();
+  const byId=id=>page.document.getElementById(id);
+  const weigh=value=>{byId('daily-weight').value=value;byId('daily-weight-form').listeners.submit({preventDefault(){}});};
+  const stored=()=>JSON.parse(saved.get('maxon-workout-log-v1'));
+  assert.equal(byId('daily-check').hidden,false);assert.equal(byId('daily-weight-form').hidden,false);
+  byId('daily-food').click();byId('daily-screens').click();
+  assert.equal(byId('daily-food').textContent,'✓ Food on target');assert.equal(byId('daily-screens').attributes['aria-pressed'],'true');
+  assert.deepEqual(stored()['2027-01-16'].daily,{food:true});assert.deepEqual(stored()['2027-01-15'].daily,{screens:true});
+  weigh('abc');assert.match(byId('daily-status').textContent,/Enter your weight/);
+  weigh('79,64');assert.equal(stored()['2027-01-16'].daily.weight,79.6);assert.equal(byId('daily-status').textContent,'Weight saved.');
+  page.context.chooseDay('2027-01-09');weigh('80');
+  page.context.chooseDay('2027-01-11');assert.equal(byId('daily-weight-form').hidden,true);byId('daily-food').click();
+  page.context.chooseDay('2027-01-17');assert.equal(byId('daily-check').hidden,true);
+  const report=vm.runInContext("buildFitnessReport(loadedRoutine,'2027-01-11')",page.context);
+  for(const line of ['Body weight: 79.6 kg (−0.4 kg since Jan 9, 2027)','Food on target: 2 of 6 days','Screens off on time: 1 of 5 nights','Gym sessions logged: 0 of 4']) assert(report.includes(line),line+'\n'+report);
+  // The gym log for that Monday still starts from its targets, and saving it keeps the check.
+  page.window.location.hash='#workout/activity-gym/2027-01-11';page.context.followWorkoutRoute();
+  assert.match(byId('workout-log-status').textContent,/^Not logged yet\. 0 sessions/);
+  const tool=label=>byId('workout-log-tools').children.find(child=>child.textContent===label);
+  assert.equal(tool('Download log backup').disabled,false);
+  tool('Log this session').click();tool('Save log').click();
+  assert.equal(stored()['2027-01-11'].daily.food,true);assert.equal(stored()['2027-01-11'].exercises['EZ-Bar Biceps Curl'].load,'10 kg/side');
+  // Undo, and a failed save changes nothing.
+  page.context.chooseDay('2027-01-16');byId('daily-food').click();assert.equal(byId('daily-food').textContent,'Food on target');
+  storage.setItem=()=>{throw Error('Storage blocked');};byId('daily-food').click();
+  assert.match(byId('daily-status').textContent,/Could not save/);assert.equal(byId('daily-food').attributes['aria-pressed'],'false');
+});
 test('workout-log.js entries load, and a later "updated" beats an older browser save',async()=>{
   const saved=new Map([['maxon-workout-log-v1',JSON.stringify({'2026-12-21':{savedAt:Date.parse('2026-12-21T12:00:00Z'),exercises:{'Hammer Curl':{reps:'browser'}}}})]]);
   const page=createPage();page.window.localStorage={getItem:key=>saved.get(key)||null,setItem:(key,value)=>saved.set(key,value)};
@@ -1607,6 +1777,30 @@ test('maid days show under the date and in the week text', async () => {
   assert.equal(week(false).split('Maid comes').length,5);
   assert(!week(true).includes('Maid comes'));
   assert.throws(()=>sandbox.normalizeRoutine({...routine,maidDays:['2027-02-30']}));
+});
+test('official 2027 holidays are labeled and close the office and college', async () => {
+  const page=createPage();await page.context.loadRoutine();
+  const label=page.document.getElementById('holiday-day'),office=page.document.getElementById('activity-office'),teaching=page.document.getElementById('activity-teaching');
+  for (const day of ['2026-12-31','2027-01-01','2027-03-08','2027-04-14','2027-04-15','2027-04-16','2027-05-03','2027-12-02']) {
+    page.context.chooseDay(day);
+    assert.equal(label.hidden,false,day);assert.match(label.textContent,/^Holiday: /);
+    assert.equal(office.hidden,true,day);assert.equal(teaching.hidden,true,day);
+    assert.equal(state(day,'19:10').current,null,day);
+  }
+  page.context.chooseDay('2027-04-13');
+  const boxes=page.document.getElementById('week-days').children;
+  assert.deepEqual([0,1,2,3,4,5,6].filter(i=>boxes[i].classList.contains('is-holiday')),[2,3,4]);
+  assert.match(boxes[2].attributes['aria-label'],/, holiday: Lao New Year$/);
+  // The Women's Union day is only a label: the day off is for women.
+  page.context.chooseDay('2027-07-20');
+  assert.equal(label.hidden,false);assert.equal(office.hidden,false);
+  page.context.chooseDay('2027-04-19');
+  assert.equal(label.hidden,true);assert.equal(office.hidden,false);assert.equal(teaching.hidden,false);
+  const week=training=>vm.runInContext(`buildWeekText(loadedRoutine,'2027-04-12',${training})`,page.context);
+  assert.equal(week(false).split('Holiday: Lao New Year').length,4);
+  assert.equal(week(false).split('Office closed').length,4);
+  assert(!week(true).includes('Holiday:'));
+  for (const bad of [[{date:'2027-02-30',name:'x'}],[{date:'2027-01-01'}]]) assert.throws(()=>sandbox.normalizeRoutine({...routine,holidays:bad}));
 });
 test('plates show their parts, open swap lists and appear in the download',async()=>{
   const page=createPage();await page.context.loadRoutine();

@@ -56,6 +56,10 @@ function normalizeRoutine(routine) {
     if (!Array.isArray(routine.maidDays)) throw new Error("Maid days need a list of dates.");
     routine.maidDays.forEach(validateClassDate);
   }
+  if (routine.holidays !== undefined) {
+    if (!Array.isArray(routine.holidays) || routine.holidays.some(holiday => !holiday || !filled(holiday.name))) throw new Error("Holidays need a list of dates with names.");
+    for (const holiday of routine.holidays) validateClassDate(holiday.date);
+  }
   if (routine.places !== undefined && (!Array.isArray(routine.places) || routine.places.some(place =>
     !place || typeof place.id !== "string" || !/^[a-z0-9-]+$/.test(place.id) || typeof place.name !== "string" || !place.name.trim()
   ))) throw new Error("Places need an id and a name.");
@@ -181,8 +185,15 @@ function shiftDay(iso, offset) {
   date.setUTCDate(date.getUTCDate() + offset);
   return date.toISOString().slice(0, 10);
 }
+// ISO week number: weeks start on Monday, and week 1 holds the year's first Thursday.
+function weekNumber(iso) {
+  const thursday = shiftDay(iso, 3 - (new Date(iso).getUTCDay() + 6) % 7);
+  return Math.floor((new Date(thursday) - new Date(`${thursday.slice(0, 4)}-01-01`)) / 604800000) + 1;
+}
 // closedDates are one-off closures, such as the gym over New Year.
 function closedOnDate(entry, iso) { return !!entry.closedDates?.includes(iso); }
+// holidays only label a date; closedDates decide what is off.
+function holidayName(routine, iso) { return routine?.holidays?.find(holiday => holiday.date === iso)?.name || ""; }
 // classDaysOnly blocks (like weekend teaching) only exist on dates with a running class.
 function offOnDate(entry, iso, weekday) {
   return closedOnDate(entry, iso) || !!entry.classDaysOnly && !(entry.classes || []).some(course => course.startDate <= iso && !(course.finalExamDate < iso) && course.days.includes(weekday));
@@ -237,8 +248,9 @@ function chooseDay(iso) {
   chosenDay = iso === localCalendarDay(now).iso ? null : iso;
   updateActivity(now);
 }
-document.getElementById("previous-day").addEventListener("click", () => chooseDay(shiftDay(displayedDay, -1)));
-document.getElementById("next-day").addEventListener("click", () => chooseDay(shiftDay(displayedDay, 1)));
+// The arrows change week and keep the weekday; the day buttons pick a day.
+document.getElementById("previous-week").addEventListener("click", () => chooseDay(shiftDay(displayedDay, -7)));
+document.getElementById("next-week").addEventListener("click", () => chooseDay(shiftDay(displayedDay, 7)));
 // Swipe left or right on the schedule to change day.
 const swipeArea = document.querySelector(".timeline");
 let swipeStart = null;
@@ -253,12 +265,12 @@ swipeArea.addEventListener("touchend", event => {
   swipeStart = null;
   if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 2) chooseDay(shiftDay(displayedDay, dx < 0 ? 1 : -1));
 }, {passive: true});
-// Keyboard: ← and → change day, T goes back to today.
+// Keyboard: ← and → change week, T goes back to today.
 document.addEventListener("keydown", event => {
   if (!document.getElementById("workout-page").hidden) return;
   if (!displayedDay || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   if (event.target.closest?.("input, select, textarea, dialog, [contenteditable]")) return;
-  const step = {ArrowLeft: -1, ArrowRight: 1}[event.key];
+  const step = {ArrowLeft: -7, ArrowRight: 7}[event.key];
   if (step) chooseDay(shiftDay(displayedDay, step));
   else if (event.key.toLowerCase() === "t" && !document.getElementById("back-today").hidden) chooseDay(null);
   else return;
@@ -279,6 +291,7 @@ function showDay(iso, today) {
   // Show the year only when browsing outside the current year.
   const dateStyle = iso.slice(0, 4) === today.slice(0, 4) ? shortDate : fullDate;
   document.getElementById("schedule-date").textContent = dateStyle.format(new Date(iso));
+  document.getElementById("week-number").textContent = `Week ${weekNumber(iso)}`;
   for (let i = 0; i < 7; i++) {
     const day = shiftDay(monday, i);
     let button = weekDays.children[i];
@@ -291,10 +304,16 @@ function showDay(iso, today) {
     button.value = day;
     button.replaceChildren(makeElement("span", "", dayTitle(weekdays[(i + 1) % 7]).slice(0, 3)), makeElement("strong", "", Number(day.slice(-2))));
     button.classList.toggle("is-today", day === today);
-    button.setAttribute("aria-label", fullDate.format(new Date(day)) + (day === today ? ", today" : ""));
+    const dayHoliday = holidayName(loadedRoutine, day);
+    button.classList.toggle("is-holiday", !!dayHoliday);
+    button.title = dayHoliday;
+    button.setAttribute("aria-label", fullDate.format(new Date(day)) + (day === today ? ", today" : "") + (dayHoliday ? `, holiday: ${dayHoliday}` : ""));
     button.setAttribute("aria-pressed", String(day === iso));
   }
   document.getElementById("back-today").hidden = iso === today;
+  const holiday = holidayName(loadedRoutine, iso), holidayLabel = document.getElementById("holiday-day");
+  holidayLabel.textContent = holiday ? `Holiday: ${holiday}` : "";
+  holidayLabel.hidden = !holiday;
   document.getElementById("maid-day").hidden = !loadedRoutine?.maidDays?.includes(iso);
   document.getElementById("day-picker").hidden = false;
   // nowOnly activities appear in the Now card but never in the timeline.
@@ -304,6 +323,7 @@ function showDay(iso, today) {
   }
   for (const view of workoutViews) view.update(weekday, iso);
   for (const view of classViews) view.update(iso);
+  renderDailyCheck();
 }
 function updateActivity(date) {
   const today = localCalendarDay(date).iso;
@@ -366,7 +386,7 @@ function updateActivity(date) {
   for (const entry of schedule) {
     const selected = displayedDay === today && entry.row === current?.row;
     entry.row.classList.toggle("is-current", selected);
-    entry.row.classList.toggle("is-past", displayedDay === today && !selected && entry.end <= minute && entry.end < 1440);
+    entry.row.classList.toggle("is-past", displayedDay === today && !selected && entry.end <= minute && entry.end < 1440 && !(entry.training && !trainingDone(entry, today)));
     if (selected) entry.row.setAttribute("aria-current", "true"); else entry.row.removeAttribute("aria-current");
   }
   updateDoneToggle();
@@ -478,6 +498,81 @@ function workoutForDate(item, iso) {
   const base = item.workouts?.[day];
   if (item.workoutPlans?.length && iso >= item.workoutPlans[0].startDate) return {day, date: iso, status: "missing", workout: base && {...base, exercises: []}};
   return {day, date: iso, status: "reference", workout: base};
+}
+// Weight progression: a rating never changes the weight by itself. After an Easy, or two Moderates
+// in a row, the next session says "Time to increase" and offers steps from the last weight used.
+const effortLabels = {easy: "Easy", moderate: "Moderate"};
+function parseLoad(text) {
+  const match = /^(setting\s+)?(\d+(?:\.\d+)?)\s*(kg(?:\/(?:side|hand)| total)?)?$/i.exec((text || "").trim());
+  return match && {prefix: match[1] ? "Setting " : "", value: Number(match[2]), unit: (match[3] || "").toLowerCase()};
+}
+function formatLoad(load) { return `${load.prefix}${Math.round(load.value * 100) / 100}${load.unit && ` ${load.unit}`}`; }
+// Offered steps by unit; the middle or marked one matches the jumps in the supplied plans.
+const loadSteps = {"kg/hand": [[1, 2, 4], 2], "kg/side": [[1.25, 2.5, 5], 2.5], "kg total": [[2.5, 5, 10], 5], "kg": [[1.25, 2.5, 5], 1.25]};
+function stepsFor(load) { return loadSteps[load.unit] || [[1, 5, 10], 5]; }
+function raiseLoad(load, step) { return formatLoad({...load, value: load.value + step}); }
+function stepText(load, step) { return `${step < 0 ? "−" : "+"}${Math.round(Math.abs(step) * 100) / 100}${load.unit && " kg"}`; }
+// Weights picked under "Time to increase", keyed by date and exercise. Once done, the weight is in the log.
+const workoutTargetKey = "maxon-workout-targets-v1";
+function workoutTargets() {
+  try { return JSON.parse(window.localStorage?.getItem(workoutTargetKey) || "{}") || {}; } catch { return {}; }
+}
+function progressExercise(item, iso, exercise, log = workoutLog(), targets = workoutTargets()) {
+  const day = weekdays[new Date(`${iso}T00:00:00Z`).getUTCDay()];
+  const plans = item.workoutPlans || [];
+  let index = plans.findIndex(plan => plan.startDate <= iso && (!plan.endDate || iso <= plan.endDate));
+  if (index < 0) return {load: exercise.load, change: exercise.change};
+  // A new target in a supplied plan starts over; an unchanged one carries on from the week before.
+  while (index > 0) {
+    const before = plans[index - 1].workouts[day]?.exercises.find(entry => entry.name === exercise.name);
+    if (plans[index - 1].endDate !== shiftDay(plans[index].startDate, -1) || !before || before.load !== exercise.load || before.sets !== exercise.sets) break;
+    index--;
+  }
+  let load = parseLoad(exercise.load), moderates = 0, due = false, last = null;
+  const fixed = exercise.load && !load;
+  for (const date of Object.keys(log).sort()) {
+    if (date < plans[index].startDate || date >= iso || weekdays[new Date(`${date}T00:00:00Z`).getUTCDay()] !== day) continue;
+    const done = log[date].exercises?.[exercise.name];
+    if (fixed || !done || !(done.load || done.reps)) continue;
+    // The weight actually used is the new starting point. A bare number keeps the target's unit.
+    const used = parseLoad(done.load);
+    if (used) {
+      if (load && !used.unit && !used.prefix) Object.assign(used, {prefix: load.prefix, unit: load.unit});
+      if (load && formatLoad(used) !== formatLoad(load)) moderates = 0;
+      load = used;
+    }
+    moderates = done.effort === "moderate" ? moderates + 1 : 0;
+    due = done.effort === "easy" || moderates >= 2;
+    last = {date, load: load ? formatLoad(load) : "", effort: done.effort};
+  }
+  if (!load) return {load: exercise.load, change: exercise.change, moderates, last};
+  const base = last ? formatLoad(load) : exercise.load;
+  const picked = parseLoad(targets[iso]?.[exercise.name]);
+  const result = {load: base, change: last ? undefined : exercise.change, moderates, last, increase: due ? load : null};
+  if (due && picked) {
+    result.picked = formatLoad(picked);
+    result.load = result.picked;
+    if (picked.value !== load.value) result.change = stepText(load, picked.value - load.value);
+  }
+  return result;
+}
+function progressWorkout(item, selected) {
+  if (selected.status !== "dated" || !selected.workout) return selected.workout;
+  const log = workoutLog(), targets = workoutTargets();
+  return {...selected.workout, exercises: selected.workout.exercises.map(exercise => {
+    return {...exercise, ...progressExercise(item, selected.date, exercise, log, targets)};
+  })};
+}
+function nextTargetText(item, iso, name, done) {
+  const next = shiftDay(iso, 7);
+  const exercise = workoutForDate(item, next).workout?.exercises.find(entry => entry.name === name);
+  if (!exercise) return "";
+  const {load, moderates, increase} = progressExercise(item, next, exercise, workoutLog(), {});
+  if (!load) return "Tap Edit log to add the weight you used.";
+  if (!parseLoad(load)) return "Next time: same target.";
+  if (increase) return `Next time: time to increase. Try ${raiseLoad(increase, stepsFor(increase)[1])}.`;
+  if (done.effort === "moderate" && moderates === 1) return `Next time: ${load}. One more Moderate and it's time to increase.`;
+  return `Next time: ${load}`;
 }
 function selectWorkout(item, weekday, iso) {
   for (let offset = 0; offset < 7; offset++) {
@@ -598,8 +693,9 @@ const exerciseArt = {
     alt: "Avatar curling a zigzag EZ bar with an underhand grip"
   },
   "Alternating Incline Dumbbell Curl": {
-    src: "icons/incline-dumbbell-curl.png",
-    alt: "Avatar reclining on an incline bench, curling one dumbbell while the other arm hangs down"
+    src: "icons/incline-dumbbell-curl.gif",
+    still: "icons/incline-dumbbell-curl.png",
+    alt: "Avatar reclining on an incline bench, alternating palms-up dumbbell curls one arm at a time"
   },
   "Hammer Curl": {
     src: "icons/hammer-curl.png",
@@ -638,7 +734,7 @@ const exerciseArt = {
 };
 function renderWorkoutOverview() {
   const selected = workoutForDate(openWorkoutItem, workoutDate);
-  const workout = selected.workout || {muscleGroup: "No gym session", exercises: []};
+  const workout = progressWorkout(openWorkoutItem, selected) || {muscleGroup: "No gym session", exercises: []};
   workoutDateInput.value = workoutDate;
   workoutDay.value = selected.workout ? selected.day : "";
   document.getElementById("workout-title").textContent = `${dayTitle(selected.day)} workout`;
@@ -655,8 +751,13 @@ function renderWorkoutOverview() {
   // Logging is only for supplied weeks: what was actually done sits beside the targets.
   const loggable = selected.status === "dated" && workout.exercises.length > 0;
   if (workoutLogDraft && (workoutLogDraft.date !== workoutDate || !loggable)) workoutLogDraft = null;
-  const logged = loggable ? workoutLog()[workoutDate] : undefined;
-  const logColumns = workoutLogDraft ? [["log-load", "Done: load", "load"], ["log-reps", "Done: reps", "reps"], ["log-note", "Note", "note"]] : logged ? [["done", "Done"]] : [];
+  const saved = loggable ? workoutLog()[workoutDate] : undefined;
+  const logged = hasGymLog(saved) ? saved : undefined;
+  // Future sessions show the buttons too, switched off until the day comes.
+  const early = loggable && workoutDate > localCalendarDay(new Date()).iso;
+  const effortTitle = early ? `How was it? (opens ${formatClassDate(workoutDate)})` : "How was it?";
+  const logColumns = workoutLogDraft ? [["log-load", "Done: load", "load"], ["log-reps", "Done: reps", "reps"], ["log-note", "Note", "note"]] : loggable ? [["effort", effortTitle]] : [];
+  const buttons = new Map();
   const head = makeElement("tr");
   for (const [className, label] of [["num", "#"], ["illustration", "Image"], ["name", "Exercise"], ...columns, ...logColumns]) head.appendChild(makeElement("th", className, label));
   document.getElementById("workout-head").replaceChildren(head);
@@ -697,6 +798,7 @@ function renderWorkoutOverview() {
       cell.setAttribute("data-label", label);
       cell.appendChild(makeElement("span", "value", exercise[key] || "—"));
       if (key === "load" && exercise.change) cell.appendChild(makeElement("span", "change", exercise.change));
+      if (key === "load" && exercise.last?.load) cell.appendChild(makeElement("span", "last-load", `Last: ${exercise.last.load}`));
       row.appendChild(cell);
     }
     if (workoutLogDraft) {
@@ -712,17 +814,41 @@ function renderWorkoutOverview() {
         cell.appendChild(box);
         row.appendChild(cell);
       }
-    } else if (logged) {
-      const done = logged.exercises?.[exercise.name];
-      const cell = makeElement("td", "done");
-      cell.setAttribute("data-label", "Done");
-      cell.appendChild(makeElement("span", "value", (done && [done.load, done.reps].filter(Boolean).join(" · ")) || "—"));
-      if (done?.note) cell.appendChild(makeElement("span", "tip", done.note));
+    } else if (logColumns.length) {
+      const entry = logged?.exercises?.[exercise.name];
+      const finished = !!(entry?.load || entry?.reps);
+      const cell = makeElement("td", "effort");
+      if (exercise.increase && !finished) cell.appendChild(makeIncreasePanel(exercise));
+      cell.appendChild(makeElement("p", "effort-title", effortTitle));
+      const choices = makeElement("div", "effort-buttons");
+      for (const [choice, label] of [["done", finished ? "✓ Done" : "Mark done"], ...Object.entries(effortLabels)]) {
+        const button = makeElement("button", `text-button effort-${choice}`, label);
+        button.type = "button";
+        button.setAttribute("aria-pressed", String(choice === "done" ? finished : finished && entry.effort === choice));
+        button.setAttribute("aria-label", `${exercise.name}: ${choice === "done" ? "done" : label}`);
+        button.disabled = early;
+        button.addEventListener("click", () => markExercise(exercise, choice));
+        buttons.set(`${exercise.name}|${choice}`, button);
+        choices.appendChild(button);
+      }
+      cell.appendChild(choices);
+      if (workoutMark?.error && workoutMark.name === exercise.name) cell.appendChild(makeElement("span", "effort-error", "Could not save. Allow browser storage and try again."));
+      if (entry) {
+        const done = makeElement("div", "done");
+        done.appendChild(makeElement("span", "value", [entry.load, entry.reps].filter(Boolean).join(" · ") || "—"));
+        if (entry.note) done.appendChild(makeElement("span", "tip", entry.note));
+        cell.appendChild(done);
+        const next = finished && nextTargetText(openWorkoutItem, workoutDate, exercise.name, entry);
+        if (next) cell.appendChild(makeElement("span", "effort-next", next));
+      }
       row.appendChild(cell);
     }
     return row;
   }));
   renderWorkoutLog(selected, workout, loggable, logged);
+  // Redrawing replaced the button that was tapped, so give it focus back.
+  if (workoutMark) buttons.get(`${workoutMark.name}|${workoutMark.choice}`)?.focus({preventScroll: true});
+  workoutMark = null;
   const count = workout.exercises.length;
   const sets = workout.exercises.map(exercise => parseInt(exercise.sets, 10));
   const setTotal = sets.every(Number.isFinite) ? ` · ${sets.reduce((sum, value) => sum + value, 0)} working sets` : "";
@@ -801,7 +927,7 @@ window.addEventListener("hashchange", followWorkoutRoute);
 // The workout log: what was actually done, keyed by date and then exercise name.
 // Sessions save in this browser; workout-log.js (git-ignored) holds a downloaded backup.
 const workoutLogStorageKey = "maxon-workout-log-v1";
-let workoutLogDraft = null, workoutLogMessage = null;
+let workoutLogDraft = null, workoutLogMessage = null, workoutMark = null;
 function readSavedWorkoutLog() {
   const text = window.localStorage?.getItem(workoutLogStorageKey);
   return text ? JSON.parse(text) : {};
@@ -816,8 +942,55 @@ function workoutLog() {
     if (!file[date] || (entry?.savedAt || 0) >= (Date.parse(file[date].updated) || 0)) merged[date] = entry;
   }
   // A session saved with every field empty counts as removed.
-  return Object.fromEntries(Object.entries(merged).filter(([, entry]) => entry && (entry.note || Object.keys(entry.exercises || {}).length)));
+  return Object.fromEntries(Object.entries(merged).filter(([, entry]) => entry && (entry.note || Object.keys(entry.exercises || {}).length || Object.keys(entry.training || {}).length || Object.keys(entry.daily || {}).length)));
 }
+// A date can hold only a class or a daily check; a gym session needs exercises or a note.
+function hasGymLog(entry) { return !!entry && !!(entry.note || Object.keys(entry.exercises || {}).length); }
+// Changes one part of a date's log and keeps the rest.
+function saveLogPart(iso, part, key, value) {
+  const {updated, ...session} = workoutLog()[iso] || {};
+  const values = {...session[part]};
+  if (value) values[key] = value; else delete values[key];
+  const saved = readSavedWorkoutLog();
+  saved[iso] = {...session, [part]: values, savedAt: Date.now()};
+  window.localStorage.setItem(workoutLogStorageKey, JSON.stringify(saved));
+}
+// Classes such as Muay Lao have no exercises, so a day's log only holds that they were done.
+function trainingDone(item, iso, log = workoutLog()) { return !!log[iso]?.training?.[item.id]; }
+function markTraining(item, iso) { saveLogPart(iso, "training", item.id, !trainingDone(item, iso)); }
+// Daily check: food on target for the shown day, screens off the night before (marked the next
+// morning, saved under that night's date), and body weight at the weekend.
+const dailyFood = document.getElementById("daily-food"), dailyScreens = document.getElementById("daily-screens");
+const dailyWeight = document.getElementById("daily-weight"), dailyStatus = document.getElementById("daily-status");
+function renderDailyCheck(message = "") {
+  const log = workoutLog(), iso = displayedDay, night = shiftDay(iso, -1);
+  document.getElementById("daily-check").hidden = iso > liveDay;
+  for (const [button, label, done] of [[dailyFood, "Food on target", log[iso]?.daily?.food], [dailyScreens, "Screens off last night", log[night]?.daily?.screens]]) {
+    button.textContent = `${done ? "✓ " : ""}${label}`;
+    button.setAttribute("aria-pressed", String(!!done));
+  }
+  const weight = log[iso]?.daily?.weight;
+  document.getElementById("daily-weight-form").hidden = ![6, 0].includes(new Date(iso).getUTCDay()) && !weight;
+  dailyWeight.value = weight ? String(weight) : "";
+  dailyStatus.textContent = message;
+}
+function saveDaily(iso, key, value, message) {
+  try { saveLogPart(iso, "daily", key, value); } catch { dailyStatus.textContent = "Could not save. Allow browser storage and try again."; return; }
+  renderDailyCheck(message);
+}
+dailyFood.addEventListener("click", () => saveDaily(displayedDay, "food", !workoutLog()[displayedDay]?.daily?.food));
+dailyScreens.addEventListener("click", () => {
+  const night = shiftDay(displayedDay, -1);
+  saveDaily(night, "screens", !workoutLog()[night]?.daily?.screens);
+});
+document.getElementById("daily-weight-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const text = dailyWeight.value.trim().replace(",", ".");
+  if (!text) { saveDaily(displayedDay, "weight", 0, "Weight removed."); return; }
+  const value = Number(text);
+  if (!/^\d+(\.\d+)?$/.test(text) || value < 30 || value > 300) { dailyStatus.textContent = "Enter your weight in kg, for example 80.5."; return; }
+  saveDaily(displayedDay, "weight", Math.round(value * 10) / 10, "Weight saved.");
+});
 function renderWorkoutLog(selected, workout, loggable, logged) {
   const section = document.getElementById("workout-log");
   section.hidden = !loggable;
@@ -834,10 +1007,11 @@ function renderWorkoutLog(selected, workout, loggable, logged) {
     tools.appendChild(button);
     return button;
   };
-  const sessions = Object.keys(workoutLog()).length;
+  const entries = Object.values(workoutLog()), sessions = entries.filter(hasGymLog).length;
   const total = `${sessions} session${sessions === 1 ? "" : "s"} logged in total.`;
   const future = workoutDate > localCalendarDay(new Date()).iso;
-  let message = logged ? `Logged. Saved in this browser; download a backup to keep a copy. ${total}` : future ? `This session is on ${formatClassDate(workoutDate)}. You can log it on the day. ${total}` : `Not logged yet. ${total}`;
+  const finished = workout.exercises.filter(({name}) => logged?.exercises?.[name]?.load || logged?.exercises?.[name]?.reps).length;
+  let message = logged ? `${finished} of ${workout.exercises.length} exercises done. Saved in this browser; download a backup to keep a copy. ${total}` : future ? `This session is on ${formatClassDate(workoutDate)}. You can log it on the day. ${total}` : `Not logged yet. ${total}`;
   if (workoutLogDraft) message = "Targets are filled in. Change what was different, then click Save log.";
   status.textContent = workoutLogMessage?.text || message;
   status.classList.toggle("is-error", !!workoutLogMessage?.error);
@@ -865,15 +1039,96 @@ function renderWorkoutLog(selected, workout, loggable, logged) {
   });
   start.disabled = future && !logged;
   const backup = action("Download log backup", downloadWorkoutLog);
-  backup.disabled = sessions === 0;
+  backup.disabled = entries.length === 0;
+}
+// "Time to increase": last weight, suggested steps and a custom weight. The pick becomes this session's load.
+function makeIncreasePanel(exercise) {
+  const {increase, last, picked} = exercise;
+  const [steps, best] = stepsFor(increase);
+  const panel = makeElement("div", "increase");
+  panel.appendChild(makeElement("strong", "increase-title", "Time to increase"));
+  panel.appendChild(makeElement("p", "", `Last time: ${last.load} (${effortLabels[last.effort]}). Try ${raiseLoad(increase, best)}.`));
+  const choices = makeElement("div", "increase-steps");
+  for (const step of steps) {
+    const load = raiseLoad(increase, step);
+    const button = makeElement("button", `text-button${step === best ? " is-suggested" : ""}`, stepText(increase, step));
+    button.type = "button";
+    button.setAttribute("aria-pressed", String(picked === load));
+    button.setAttribute("aria-label", `${exercise.name}: ${load}${step === best ? ", suggested" : ""}`);
+    button.addEventListener("click", () => pickLoad(exercise, picked === load ? "" : load));
+    choices.appendChild(button);
+  }
+  panel.appendChild(choices);
+  const custom = makeElement("div", "increase-custom");
+  const box = makeElement("input", "student-input");
+  box.type = "text";
+  box.setAttribute("inputmode", "decimal");
+  box.placeholder = `Other ${increase.unit || "setting"}`;
+  box.value = picked && !steps.some(step => raiseLoad(increase, step) === picked) ? String(parseLoad(picked).value) : "";
+  box.setAttribute("aria-label", `${exercise.name}: other weight`);
+  const error = makeElement("span", "effort-error", workoutMark?.targetError && workoutMark.name === exercise.name ? "Could not save. Allow browser storage and try again." : "");
+  error.setAttribute("role", "alert");
+  const set = makeElement("button", "text-button", "Set");
+  set.type = "button";
+  set.setAttribute("aria-label", `${exercise.name}: set other weight`);
+  const apply = () => {
+    const value = box.value.trim().replace(",", ".");
+    if (!/^\d+(\.\d+)?$/.test(value) || !(Number(value) > 0)) { error.textContent = "Enter a weight, for example 12.5."; return; }
+    pickLoad(exercise, formatLoad({...increase, value: Number(value)}));
+  };
+  set.addEventListener("click", apply);
+  box.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); apply(); } });
+  custom.appendChild(box);
+  custom.appendChild(set);
+  panel.appendChild(custom);
+  panel.appendChild(error);
+  return panel;
+}
+function pickLoad(exercise, load) {
+  try {
+    const targets = workoutTargets(), day = {...targets[workoutDate]};
+    if (load) day[exercise.name] = load; else delete day[exercise.name];
+    window.localStorage.setItem(workoutTargetKey, JSON.stringify({...targets, [workoutDate]: day}));
+  } catch { workoutMark = {name: exercise.name, choice: "done", targetError: true}; }
+  workoutMark ??= {name: exercise.name, choice: "done"};
+  renderWorkoutOverview();
+}
+// One tap marks an exercise done at its target; a rating also marks it done. Tapping again undoes it.
+function markExercise(exercise, choice) {
+  const current = workoutLog()[workoutDate];
+  const {updated, ...session} = current || {};
+  const exercises = {...session.exercises};
+  const {load, reps, effort, ...rest} = exercises[exercise.name] || {};
+  const finished = !!(load || reps);
+  workoutMark = {name: exercise.name, choice};
+  if (choice === "done" && finished) {
+    if (rest.note) exercises[exercise.name] = rest; else delete exercises[exercise.name];
+  } else {
+    const entry = {...rest, ...(finished ? {load, reps} : {load: exercise.load, reps: exercise.sets || "Done"})};
+    if (choice !== "done" && effort !== choice) entry.effort = choice;
+    exercises[exercise.name] = Object.fromEntries(Object.entries(entry).filter(([, value]) => value));
+  }
+  try {
+    const saved = readSavedWorkoutLog();
+    saved[workoutDate] = {...session, exercises, savedAt: Date.now()};
+    window.localStorage.setItem(workoutLogStorageKey, JSON.stringify(saved));
+  } catch { workoutMark.error = true; }
+  renderWorkoutOverview();
 }
 function saveWorkoutLog() {
   const exercises = {};
   for (const [name, values] of Object.entries(workoutLogDraft.exercises)) {
     const kept = Object.fromEntries(["load", "reps", "note"].map(field => [field, values[field].trim()]).filter(([, value]) => value));
+    // The rating stays with a finished exercise, though its text was edited here.
+    const effort = workoutLog()[workoutLogDraft.date]?.exercises?.[name]?.effort;
+    if (effort && (kept.load || kept.reps)) kept.effort = effort;
     if (Object.keys(kept).length) exercises[name] = kept;
   }
   const entry = {exercises, savedAt: Date.now()};
+  const training = workoutLog()[workoutLogDraft.date]?.training;
+  if (training) entry.training = training;
+  const daily = workoutLog()[workoutLogDraft.date]?.daily;
+  if (daily) entry.daily = daily;
   if (workoutLogDraft.note.trim()) entry.note = workoutLogDraft.note.trim();
   try {
     const saved = readSavedWorkoutLog();
@@ -1545,6 +1800,30 @@ function renderRoutine(routine) {
           summary.textContent = `${selected.today ? "" : "Next: "}${dayTitle(selected.day)} · ${selected.workout.muscleGroup || "Workout not set"}${selected.workout.optional ? " (optional)" : ""}`;
         }});
       }
+      if (item.training) {
+        const button = makeElement("button", "text-button training-done");
+        button.type = "button";
+        const error = makeElement("span", "effort-error");
+        error.setAttribute("role", "alert");
+        let shown = null;
+        const update = iso => {
+          shown = iso;
+          const done = trainingDone(item, iso);
+          button.textContent = done ? "✓ Done" : "Mark done";
+          button.disabled = iso > liveDay && !done;
+          button.setAttribute("aria-pressed", String(done));
+          button.setAttribute("aria-label", `${item.title}: done`);
+          error.textContent = "";
+        };
+        button.addEventListener("click", () => {
+          try { markTraining(item, shown); } catch { error.textContent = "Could not save. Allow browser storage and try again."; return; }
+          update(shown);
+          updateActivity(new Date());
+        });
+        description.appendChild(button);
+        description.appendChild(error);
+        classViews.push({update});
+      }
       if (item.classes) {
         const details = makeElement("div", "class-details");
         description.appendChild(details);
@@ -1578,6 +1857,7 @@ async function readRoutine() {
 }
 function buildRoutineText(routine, baseline = []) {
   const lines = ["MAXON AGENDA", "Daily schedule", `Timezone: ${routine.timezoneLabel} (${routine.timezone})`, ""];
+  if (routine.holidays?.length) lines.push("Holidays:", ...routine.holidays.map(holiday => `  ${formatClassDate(holiday.date)}: ${holiday.name}`), "");
   if (routine.maidDays?.length) lines.push(`Maid comes: ${routine.maidDays.map(formatClassDate).join("; ")}`, "");
   for (const section of routine.sections) {
     lines.push(section.title.toUpperCase(), "-".repeat(section.title.length), "");
@@ -1604,11 +1884,11 @@ function buildRoutineText(routine, baseline = []) {
         lines.push(`  ${plan.title}: ${planDates(plan)}`);
         const addLog = (iso, workout, heading) => {
           const done = log[iso];
-          if (!done) return;
+          if (!hasGymLog(done)) return;
           lines.push(`      ${heading}:`);
           for (const exercise of workout.exercises) {
             const result = done.exercises?.[exercise.name];
-            if (result) lines.push(`        ${exercise.name}: ${[result.load, result.reps, result.note].filter(Boolean).join(" · ")}`);
+            if (result) lines.push(`        ${exercise.name}: ${[result.load, result.reps, effortLabels[result.effort], result.note].filter(Boolean).join(" · ")}`);
           }
           if (done.note) lines.push(`        Note: ${done.note}`);
         };
@@ -1682,6 +1962,7 @@ function buildWeekText(routine, monday, trainingOnly = false) {
   for (let offset = 0; offset < 7; offset++) {
     const iso = shiftDay(monday, offset), weekday = new Date(`${iso}T00:00:00Z`).getUTCDay();
     lines.push(weekTextDate.format(new Date(`${iso}T00:00:00Z`)).toUpperCase());
+    if (!trainingOnly && holidayName(routine, iso)) lines.push(`Holiday: ${holidayName(routine, iso)}`);
     if (!trainingOnly && routine.maidDays?.includes(iso)) lines.push("Maid comes");
     const start = lines.length;
     for (const item of items) {
@@ -1689,18 +1970,19 @@ function buildWeekText(routine, monday, trainingOnly = false) {
       if (closedOnDate(item, iso)) { lines.push(`${item.title} closed`); continue; }
       if (offOnDate(item, iso, weekday)) continue;
       const selected = item.workouts && workoutForDate(item, iso);
-      const workout = selected?.workout;
+      const workout = selected && progressWorkout(item, selected);
       const courses = (item.classes || []).filter(course => course.startDate <= iso && !(course.finalExamDate < iso) && course.days.includes(weekday));
       const extra = workout ? ` · ${workout.muscleGroup}` : courses.length ? ` · ${courses.map(course => course.room ? `${course.name} (${course.room})` : course.name).join(", ")}` : "";
       lines.push(`${routineTimeLabel(item)}  ${item.title}${extra}${item.optional || workout?.optional ? " (optional)" : ""}`);
       if (item.note) lines.push(`    ${item.note}`);
+      if (item.training && trainingDone(item, iso, log)) lines.push("    Done");
       for (const course of courses) for (const lesson of course.lessons || []) if (lesson.date === iso) lines.push(`    Activity: ${lesson.title}`);
       if (selected?.status === "missing") lines.push("    No plan supplied for this week yet.");
       const done = selected?.status === "dated" && log[iso];
       workout?.exercises.forEach((exercise, index) => {
         lines.push(`    ${index + 1}. ${exercise.name}${[exercise.load, exercise.sets].some(Boolean) ? ` — ${[exercise.load, exercise.sets].filter(Boolean).join(" · ")}` : ""}`);
         const result = done && done.exercises?.[exercise.name];
-        if (result) lines.push(`       Done: ${[result.load, result.reps, result.note].filter(Boolean).join(" · ")}`);
+        if (result) lines.push(`       Done: ${[result.load, result.reps, effortLabels[result.effort], result.note].filter(Boolean).join(" · ")}`);
       });
       if (done?.note) lines.push(`    Session note: ${done.note}`);
     }
@@ -1709,18 +1991,123 @@ function buildWeekText(routine, monday, trainingOnly = false) {
   }
   return lines.join("\r\n");
 }
-let weekTextMonday = null;
+// The fitness report: what was logged in a week against its plan. Classes such as Muay Lao are listed as done or not marked.
+function fitnessSessions(routine, monday, today, log = workoutLog()) {
+  const sessions = [];
+  for (const item of routine.sections.flatMap(section => section.items).filter(item => item.workouts)) {
+    for (let offset = 0; offset < 7; offset++) {
+      const iso = shiftDay(monday, offset);
+      if (!item.days.includes(new Date(iso).getUTCDay())) continue;
+      const selected = workoutForDate(item, iso);
+      if (selected.status !== "dated" || !selected.workout) continue;
+      const entry = log[iso], workout = progressWorkout(item, selected);
+      const exercises = workout.exercises.map(exercise => {
+        const result = entry?.exercises?.[exercise.name];
+        return {exercise, result, done: !!(result?.load || result?.reps)};
+      });
+      const done = exercises.filter(row => row.done).length;
+      const status = done ? "logged" : closedOnDate(item, iso) ? "closed" : iso > today ? "upcoming" : iso === today ? "today" : "missed";
+      sessions.push({item, iso, name: workout.muscleGroup, exercises, done, status, note: entry?.note});
+    }
+  }
+  return sessions.sort((a, b) => a.iso.localeCompare(b.iso));
+}
+function fitnessTotals(sessions) {
+  const open = sessions.filter(session => session.status !== "closed"), sum = (list, value) => list.reduce((total, entry) => total + value(entry), 0);
+  return {sessions: open.length, logged: open.filter(session => session.done).length, exercises: sum(open, session => session.exercises.length), done: sum(open, session => session.done)};
+}
+function buildFitnessReport(routine, monday, today = localCalendarDay(new Date()).iso) {
+  const log = workoutLog(), sunday = shiftDay(monday, 6), dayLabel = iso => weekTextDate.format(new Date(iso));
+  const sessions = fitnessSessions(routine, monday, today, log), totals = fitnessTotals(sessions);
+  const lines = [`FITNESS REPORT · WEEK ${weekNumber(monday)}`, `${formatClassDate(monday)} – ${formatClassDate(sunday)}`];
+  if (monday > today) lines.push("This week has not started yet.");
+  else if (today <= sunday) lines.push(`Week in progress, as of ${dayLabel(today)}.`);
+  lines.push("");
+  const block = (title, rows) => { if (rows.length) lines.push(title, ...rows, ""); };
+  if (!sessions.length) lines.push("No gym plan for this week.", "");
+  else {
+    const rows = sessions.flatMap(session => session.exercises), rated = effort => rows.filter(row => row.done && row.result.effort === effort).length;
+    const summary = [`Gym sessions logged: ${totals.logged} of ${totals.sessions}`, `Exercises logged: ${totals.done} of ${totals.exercises}`];
+    if (totals.done) summary.push(`Ratings: ${rated("easy")} Easy, ${rated("moderate")} Moderate, ${rows.filter(row => row.done && !effortLabels[row.result.effort]).length} not rated`);
+    const before = fitnessTotals(fitnessSessions(routine, shiftDay(monday, -7), today, log));
+    if (before.sessions) summary.push(`Week before: ${before.logged} of ${before.sessions} sessions, ${before.done} of ${before.exercises} exercises`);
+    block("SUMMARY", summary);
+    block("MISSED OR NOT LOGGED", sessions.flatMap(session => {
+      if (session.status === "missed") return [`- ${dayLabel(session.iso)}: ${session.name} (whole session)`];
+      const skipped = session.status === "logged" && session.iso < today ? session.exercises.filter(row => !row.done).map(row => row.exercise.name) : [];
+      return skipped.length ? [`- ${dayLabel(session.iso)}: ${skipped.join(", ")}`] : [];
+    }));
+    const changes = [], increases = [];
+    for (const session of sessions) for (const {exercise, result, done} of session.exercises) {
+      if (!done) continue;
+      const name = `${exercise.name} (${dayTitle(weekdays[new Date(session.iso).getUTCDay()]).slice(0, 3)})`;
+      const last = parseLoad(exercise.last?.load), used = parseLoad(result.load);
+      if (last && used) {
+        if (!used.unit && !used.prefix) Object.assign(used, {prefix: last.prefix, unit: last.unit});
+        if (used.unit === last.unit && used.prefix === last.prefix && used.value !== last.value) changes.push(`- ${name}: ${formatLoad(last)} to ${formatLoad(used)} (${stepText(last, used.value - last.value)})`);
+      }
+      const next = shiftDay(session.iso, 7), planned = workoutForDate(session.item, next).workout?.exercises.find(entry => entry.name === exercise.name);
+      const increase = planned && progressExercise(session.item, next, planned, log, {}).increase;
+      if (increase) increases.push(`- ${name}: ${formatLoad(increase)}, try ${raiseLoad(increase, stepsFor(increase)[1])}`);
+    }
+    block("WEIGHT CHANGES", changes);
+    block("TIME TO INCREASE NEXT WEEK", increases);
+    lines.push("SESSIONS", "");
+    const states = {closed: "gym closed", upcoming: "coming up", today: "today, not logged yet", missed: "not logged"};
+    for (const session of sessions) {
+      lines.push(`${dayLabel(session.iso).toUpperCase()} · ${session.name} · ${states[session.status] || `${session.done} of ${session.exercises.length} done`}`);
+      if (session.status === "logged") session.exercises.forEach(({exercise, result, done}, index) => {
+        const target = [exercise.load, exercise.sets].filter(Boolean).join(" · ");
+        const actual = done && [result.load, result.reps].filter(Boolean).join(" · ");
+        lines.push(`  ${index + 1}. ${exercise.name}: ${done ? [actual, effortLabels[result.effort]].filter(Boolean).join(" · ") : "not done"}${target && actual !== target ? ` (target ${target})` : ""}`);
+        if (result?.note) lines.push(`     Note: ${result.note}`);
+      });
+      if (session.note) lines.push(`  Session note: ${session.note}`);
+      lines.push("");
+    }
+  }
+  // Today counts only once it is marked; last night's screens are marked the morning after.
+  const week = [0, 1, 2, 3, 4, 5, 6].map(offset => shiftDay(monday, offset));
+  const marked = key => {
+    const days = week.filter(iso => iso < today || log[iso]?.daily?.[key]);
+    return days.length ? `${days.filter(iso => log[iso]?.daily?.[key]).length} of ${days.length} ${key === "food" ? "days" : "nights"}` : "nothing to count yet";
+  };
+  if (monday <= today) {
+    const weighed = Object.keys(log).filter(iso => iso <= sunday && log[iso].daily?.weight).sort();
+    const latest = weighed.findLast(iso => iso >= monday), earlier = weighed.findLast(iso => iso < monday);
+    const change = latest && earlier ? Math.round((log[latest].daily.weight - log[earlier].daily.weight) * 10) / 10 : null;
+    block("DAILY CHECK", [
+      `Body weight: ${latest ? `${log[latest].daily.weight} kg` : "not logged"}${change === null ? "" : change ? ` (${change > 0 ? "+" : "−"}${Math.abs(change)} kg since ${formatClassDate(earlier)})` : ` (same as ${formatClassDate(earlier)})`}`,
+      `Food on target: ${marked("food")}`,
+      `Screens off on time: ${marked("screens")}`
+    ]);
+  }
+  const classes = routine.sections.flatMap(section => section.items).filter(item => item.training).flatMap(item => [0, 1, 2, 3, 4, 5, 6].map(offset => shiftDay(monday, offset))
+    .filter(iso => item.days.includes(new Date(iso).getUTCDay()) && !closedOnDate(item, iso)).map(iso => ({iso, title: item.title, done: trainingDone(item, iso, log)}))).sort((a, b) => a.iso.localeCompare(b.iso));
+  block(`CLASSES: ${classes.filter(entry => entry.done).length} of ${classes.length} done`, classes.map(entry => `- ${dayLabel(entry.iso)}: ${entry.title} · ${entry.done ? "done" : entry.iso > today ? "coming up" : entry.iso === today ? "today, not marked yet" : "missed or not marked"}`));
+  return lines.join("\r\n").trimEnd();
+}
+let weekTextMonday = null, weekTextReport = false;
 function mondayOf(iso) { return shiftDay(iso, -((new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7)); }
 function renderWeekText() {
   document.getElementById("week-text-range").textContent = `${formatClassDate(weekTextMonday)} – ${formatClassDate(shiftDay(weekTextMonday, 6))}`;
-  document.getElementById("week-text-output").value = buildWeekText(loadedRoutine, weekTextMonday, document.getElementById("week-text-training").checked);
+  document.getElementById("week-text-title").textContent = weekTextReport ? "Fitness report" : "Week as text";
+  document.getElementById("week-text-filter").hidden = weekTextReport;
+  document.getElementById("week-text-output").classList.toggle("is-report", weekTextReport);
+  document.getElementById("week-text-report").textContent = weekTextReport ? "Week as text" : "Fitness report";
+  document.getElementById("week-text-download").textContent = weekTextReport ? "Download report" : "Download week";
+  document.getElementById("week-text-output").value = weekTextReport ? buildFitnessReport(loadedRoutine, weekTextMonday) : buildWeekText(loadedRoutine, weekTextMonday, document.getElementById("week-text-training").checked);
   document.getElementById("week-text-status").textContent = "";
 }
 // From the workout page the week follows the workout date and starts with training only.
-function openWeekText(fromWorkout = false) {
+function openWeekText(fromWorkout = false, report = false) {
   if (!scheduleReady || !loadedRoutine) return;
   weekTextMonday = mondayOf((fromWorkout && workoutDate) || displayedDay || localCalendarDay(new Date()).iso);
   document.getElementById("week-text-training").checked = fromWorkout;
+  weekTextReport = report;
+  // On a Sunday the workout page is already on next Monday; the report is about the week that is ending.
+  const thisWeek = mondayOf(localCalendarDay(new Date()).iso);
+  if (report && weekTextMonday > thisWeek) weekTextMonday = thisWeek;
   renderWeekText();
   document.getElementById("week-text-dialog").showModal();
 }
@@ -1736,6 +2123,8 @@ function downloadText(text, filename) {
 }
 downloadButton.addEventListener("click", () => openWeekText());
 document.getElementById("workout-week-text").addEventListener("click", () => openWeekText(true));
+document.getElementById("workout-report").addEventListener("click", () => openWeekText(true, true));
+document.getElementById("week-text-report").addEventListener("click", () => { weekTextReport = !weekTextReport; renderWeekText(); });
 document.getElementById("week-text-training").addEventListener("change", renderWeekText);
 document.getElementById("week-text-previous").addEventListener("click", () => { weekTextMonday = shiftDay(weekTextMonday, -7); renderWeekText(); });
 document.getElementById("week-text-next").addEventListener("click", () => { weekTextMonday = shiftDay(weekTextMonday, 7); renderWeekText(); });
@@ -1751,7 +2140,7 @@ document.getElementById("week-text-copy").addEventListener("click", async () => 
     status.textContent = "Text selected. Press Ctrl+C (or tap Copy) to copy it.";
   }
 });
-document.getElementById("week-text-download").addEventListener("click", () => downloadText(document.getElementById("week-text-output").value, `maxon-${document.getElementById("week-text-training").checked ? "training" : "week"}-${weekTextMonday}.txt`));
+document.getElementById("week-text-download").addEventListener("click", () => downloadText(document.getElementById("week-text-output").value, `maxon-${weekTextReport ? "fitness-report" : document.getElementById("week-text-training").checked ? "training" : "week"}-${weekTextMonday}.txt`));
 document.getElementById("week-text-full").addEventListener("click", downloadRoutine);
 
 async function loadRoutine() {
