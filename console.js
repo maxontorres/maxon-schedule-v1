@@ -38,6 +38,20 @@ function normalizeRoutine(routine) {
   if (routine.nutrition !== undefined && (!Array.isArray(routine.nutrition) || routine.nutrition.some(group =>
     !group || typeof group.title !== "string" || !Array.isArray(group.items) || group.items.some(line => typeof line !== "string")
   ))) throw new Error("Nutrition groups need a title and a list of text entries.");
+  // Plates show what a meal is made of; a part's "swaps" names the food group that can replace it.
+  const filled = value => typeof value === "string" && !!value.trim();
+  const foodGroups = routine.foodGroups ?? [];
+  if (!Array.isArray(foodGroups) || foodGroups.some(group =>
+    !group || !filled(group.id) || !filled(group.title) || (group.note !== undefined && !filled(group.note)) || !Array.isArray(group.items) || !group.items.length ||
+    group.items.some(food => !food || !filled(food.name) || ["amount", "kcal", "protein", "note"].some(key => food[key] !== undefined && !filled(food[key])))
+  )) throw new Error("Food groups need an id, a title and a list of named foods.");
+  const foodGroupIds = new Set(foodGroups.map(group => group.id));
+  if (foodGroupIds.size !== foodGroups.length) throw new Error("Food group IDs must be unique.");
+  if (routine.plates !== undefined && (!Array.isArray(routine.plates) || routine.plates.some(plate =>
+    !plate || !filled(plate.title) || (plate.total !== undefined && !filled(plate.total)) || !Array.isArray(plate.parts) || !plate.parts.length ||
+    plate.parts.some(part => !part || !filled(part.name) || !filled(part.amount) || !(Number.isFinite(part.grams) && part.grams > 0) ||
+      !["veg", "grain", "protein", "fat"].includes(part.color) || (part.swaps !== undefined && !foodGroupIds.has(part.swaps)))
+  ))) throw new Error("Plates need a title and parts with a name, amount, grams, color and a known swap list.");
   if (routine.maidDays !== undefined) {
     if (!Array.isArray(routine.maidDays)) throw new Error("Maid days need a list of dates.");
     routine.maidDays.forEach(validateClassDate);
@@ -1404,10 +1418,89 @@ function makeRoutineTime(item) {
   }
   return time;
 }
+function foodFacts(food) {
+  return [food.kcal && `${food.kcal} kcal`, food.protein && `${food.protein} protein`, food.note].filter(Boolean).join(" · ");
+}
+function openFoodGroup(group) {
+  document.getElementById("food-title").textContent = group.title;
+  const note = document.getElementById("food-note");
+  note.textContent = group.note || "";
+  note.hidden = !group.note;
+  const list = document.getElementById("food-list");
+  // Foods without an amount, such as vegetables, fit in short columns.
+  list.className = group.items.some(food => food.amount) ? "food-list" : "food-list food-list--names";
+  list.replaceChildren(...group.items.map(food => {
+    const row = makeElement("li");
+    row.appendChild(makeElement("strong", "", food.name));
+    if (food.amount) row.appendChild(makeElement("span", "food-amount", food.amount));
+    const facts = foodFacts(food);
+    if (facts) row.appendChild(makeElement("small", "", facts));
+    return row;
+  }));
+  const dialog = document.getElementById("food-dialog");
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
+}
+// The slices follow food weight, with a thin gap between them. Color never stands alone: the list beside it names each part.
+function plateGradient(parts) {
+  const total = parts.reduce((sum, part) => sum + part.grams, 0);
+  let angle = 0;
+  const stops = parts.flatMap(part => {
+    const start = angle;
+    angle += part.grams / total * 360;
+    const edge = (angle - 3).toFixed(1), end = angle.toFixed(1);
+    return [`var(--plate-${part.color}) ${start.toFixed(1)}deg ${edge}deg`, `var(--field) ${edge}deg ${end}deg`];
+  });
+  return `conic-gradient(${stops.join(",")})`;
+}
+function makePlates(routine) {
+  const section = makeElement("section", "plates");
+  section.appendChild(makeElement("h3", "", "Plates"));
+  section.appendChild(makeElement("p", "plates-hint", "Tap a part to see what can replace it. Weights are cooked."));
+  for (const plate of routine.plates) {
+    const card = makeElement("section", "plate");
+    const heading = makeElement("div", "plate-heading");
+    heading.appendChild(makeElement("h4", "", plate.title));
+    if (plate.total) heading.appendChild(makeElement("p", "", plate.total));
+    const diagram = makeElement("div", "plate-diagram");
+    diagram.setAttribute("aria-hidden", "true");
+    diagram.setAttribute("style", `background-image:${plateGradient(plate.parts)}`);
+    const list = makeElement("ul", "plate-parts");
+    for (const part of plate.parts) {
+      const row = makeElement("li");
+      const group = routine.foodGroups?.find(group => group.id === part.swaps);
+      const box = makeElement(group ? "button" : "div", group ? "text-button plate-part" : "plate-part");
+      const swatch = makeElement("span", `plate-swatch plate-swatch--${part.color}`);
+      swatch.setAttribute("aria-hidden", "true");
+      box.appendChild(swatch);
+      const label = makeElement("span", "plate-label");
+      label.appendChild(makeElement("strong", "", part.name));
+      label.appendChild(document.createTextNode(" "));
+      label.appendChild(makeElement("small", "", part.amount));
+      box.appendChild(label);
+      box.appendChild(document.createTextNode(" "));
+      box.appendChild(makeElement("span", "plate-swaps", group ? "Swaps" : "Fixed"));
+      if (group) {
+        box.type = "button";
+        box.setAttribute("aria-haspopup", "dialog");
+        box.setAttribute("aria-controls", "food-dialog");
+        box.addEventListener("click", () => openFoodGroup(group));
+      }
+      row.appendChild(box);
+      list.appendChild(row);
+    }
+    card.appendChild(heading);
+    card.appendChild(diagram);
+    card.appendChild(list);
+    section.appendChild(card);
+  }
+  return section;
+}
 function renderRoutine(routine) {
   const nutrition = routine.nutrition || [];
-  document.getElementById("nutrition").hidden = !nutrition.length;
-  document.getElementById("nutrition-details").replaceChildren(...nutrition.map(group => {
+  const hasPlates = !!routine.plates?.length;
+  document.getElementById("nutrition").hidden = !nutrition.length && !hasPlates;
+  document.getElementById("nutrition-details").replaceChildren(...(hasPlates ? [makePlates(routine)] : []), ...nutrition.map(group => {
     const section = makeElement("section");
     section.appendChild(makeElement("h3", "", group.title));
     const list = makeElement("ul");
@@ -1546,6 +1639,18 @@ function buildRoutineText(routine, baseline = []) {
       }
       lines.push("");
     }
+  }
+  if (routine.plates?.length) {
+    lines.push("PLATES (cooked weights)");
+    for (const plate of routine.plates) {
+      lines.push(`${plate.title}${plate.total ? ` (${plate.total})` : ""}`, ...plate.parts.map(part => `- ${part.name}: ${part.amount}`));
+    }
+    lines.push("");
+  }
+  for (const group of routine.foodGroups || []) {
+    lines.push(`SWAPS: ${group.title.toUpperCase()}`);
+    if (group.note) lines.push(group.note);
+    lines.push(...group.items.map(food => `- ${[food.name, food.amount, foodFacts(food)].filter(Boolean).join(" · ")}`), "");
   }
   for (const group of routine.nutrition || []) {
     lines.push(group.title.toUpperCase(), ...group.items.map(line => `- ${line}`), "");

@@ -15,7 +15,402 @@
     "2027-01-27",
     "2027-01-29"
   ],
+  "plates": [
+    {
+      "title": "Breakfast",
+      "total": "About 505 kcal · 25 g protein",
+      "parts": [
+        {
+          "name": "Protein",
+          "amount": "3 eggs",
+          "grams": 150,
+          "color": "protein",
+          "swaps": "breakfast-protein"
+        },
+        {
+          "name": "Brown rice",
+          "amount": "150 g cooked",
+          "grams": 150,
+          "color": "grain"
+        },
+        {
+          "name": "Healthy fat",
+          "amount": "Half an avocado",
+          "grams": 70,
+          "color": "fat",
+          "swaps": "breakfast-fat"
+        }
+      ]
+    },
+    {
+      "title": "Lunch and dinner",
+      "total": "Each about 580 kcal · 65 g protein with chicken",
+      "parts": [
+        {
+          "name": "Vegetables",
+          "amount": "300 g",
+          "grams": 300,
+          "color": "veg",
+          "swaps": "vegetables"
+        },
+        {
+          "name": "Brown rice",
+          "amount": "150 g cooked",
+          "grams": 150,
+          "color": "grain"
+        },
+        {
+          "name": "Protein",
+          "amount": "180–200 g chicken or fish",
+          "grams": 190,
+          "color": "protein",
+          "swaps": "main-protein"
+        }
+      ]
+    },
+    {
+      "title": "Snack (optional)",
+      "total": "About 235 kcal · 18 g protein",
+      "parts": [
+        {
+          "name": "Yoghurt",
+          "amount": "150–200 g Greek, unsweetened",
+          "grams": 175,
+          "color": "protein",
+          "swaps": "snack-base"
+        },
+        {
+          "name": "Fruit",
+          "amount": "1 serving",
+          "grams": 125,
+          "color": "veg",
+          "swaps": "snack-fruit"
+        }
+      ]
+    }
+  ],
+  "foodGroups": [
+    {
+      "id": "main-protein",
+      "title": "Lunch and dinner protein",
+      "note": "Each week: about 2 plates of oily fish and at most 3 of red meat. The rest is poultry, white fish, shrimp, tofu or eggs.",
+      "items": [
+        {
+          "name": "Chicken breast, no skin",
+          "amount": "180–200 g",
+          "kcal": "300–330",
+          "protein": "56–62 g",
+          "note": "Default"
+        },
+        {
+          "name": "Turkey breast, no skin",
+          "amount": "180–200 g",
+          "kcal": "265–295",
+          "protein": "54–60 g"
+        },
+        {
+          "name": "Tilapia",
+          "amount": "200 g",
+          "kcal": "255",
+          "protein": "52 g"
+        },
+        {
+          "name": "Snapper or sea bass",
+          "amount": "200 g",
+          "kcal": "255",
+          "protein": "50 g"
+        },
+        {
+          "name": "Shrimp",
+          "amount": "200 g",
+          "kcal": "200",
+          "protein": "48 g"
+        },
+        {
+          "name": "Canned tuna in water, drained",
+          "amount": "180 g",
+          "kcal": "210",
+          "protein": "46 g",
+          "note": "Max 2 plates a week"
+        },
+        {
+          "name": "Pork tenderloin",
+          "amount": "180 g",
+          "kcal": "255",
+          "protein": "47 g",
+          "note": "Red meat"
+        },
+        {
+          "name": "Lean pork loin, fat trimmed",
+          "amount": "160 g",
+          "kcal": "305",
+          "protein": "45 g",
+          "note": "Red meat"
+        },
+        {
+          "name": "Lean beef, sirloin or round",
+          "amount": "160 g",
+          "kcal": "290",
+          "protein": "46 g",
+          "note": "Red meat"
+        },
+        {
+          "name": "Lean minced beef, 95%",
+          "amount": "170 g",
+          "kcal": "290",
+          "protein": "44 g",
+          "note": "Red meat"
+        },
+        {
+          "name": "Chicken thigh, no skin",
+          "amount": "160 g",
+          "kcal": "300",
+          "protein": "40 g"
+        },
+        {
+          "name": "Salmon",
+          "amount": "160 g",
+          "kcal": "330",
+          "protein": "35 g",
+          "note": "Oily fish"
+        },
+        {
+          "name": "Mackerel",
+          "amount": "150 g",
+          "kcal": "300–390",
+          "protein": "36–39 g",
+          "note": "Oily fish"
+        },
+        {
+          "name": "Extra-firm tofu",
+          "amount": "250 g",
+          "kcal": "360",
+          "protein": "43 g",
+          "note": "Check the label, brands vary"
+        },
+        {
+          "name": "2 eggs + 250 g egg whites",
+          "amount": "1 plate",
+          "kcal": "275",
+          "protein": "40 g"
+        }
+      ]
+    },
+    {
+      "id": "vegetables",
+      "title": "Vegetables",
+      "note": "Any mix that adds up to 300 g. Use at least two kinds, one of them leafy.",
+      "items": [
+        {
+          "name": "Morning glory"
+        },
+        {
+          "name": "Chinese kale"
+        },
+        {
+          "name": "Bok choy"
+        },
+        {
+          "name": "Cabbage"
+        },
+        {
+          "name": "Broccoli"
+        },
+        {
+          "name": "Cauliflower"
+        },
+        {
+          "name": "Green or long beans"
+        },
+        {
+          "name": "Okra"
+        },
+        {
+          "name": "Eggplant"
+        },
+        {
+          "name": "Mushrooms"
+        },
+        {
+          "name": "Bell pepper"
+        },
+        {
+          "name": "Carrot"
+        },
+        {
+          "name": "Tomato"
+        },
+        {
+          "name": "Cucumber"
+        },
+        {
+          "name": "Zucchini"
+        },
+        {
+          "name": "Bean sprouts"
+        },
+        {
+          "name": "Asparagus"
+        }
+      ]
+    },
+    {
+      "id": "breakfast-protein",
+      "title": "Breakfast protein",
+      "note": "Pick one.",
+      "items": [
+        {
+          "name": "3 eggs",
+          "amount": "1 plate",
+          "kcal": "215",
+          "protein": "19 g",
+          "note": "Default"
+        },
+        {
+          "name": "2 eggs + 100 g egg whites",
+          "amount": "1 plate",
+          "kcal": "195",
+          "protein": "23 g"
+        },
+        {
+          "name": "Low-fat Greek yoghurt, unsweetened",
+          "amount": "250 g",
+          "kcal": "180",
+          "protein": "25 g"
+        },
+        {
+          "name": "Extra-firm tofu",
+          "amount": "150 g",
+          "kcal": "215",
+          "protein": "26 g"
+        },
+        {
+          "name": "Chicken breast, no skin",
+          "amount": "100 g",
+          "kcal": "165",
+          "protein": "31 g"
+        }
+      ]
+    },
+    {
+      "id": "breakfast-fat",
+      "title": "Breakfast fat",
+      "note": "Pick one. Each is about 110–120 kcal.",
+      "items": [
+        {
+          "name": "Avocado",
+          "amount": "Half",
+          "note": "Default"
+        },
+        {
+          "name": "Almonds",
+          "amount": "20 g"
+        },
+        {
+          "name": "Cashews",
+          "amount": "20 g"
+        },
+        {
+          "name": "Peanuts",
+          "amount": "20 g"
+        },
+        {
+          "name": "Peanut butter, unsweetened",
+          "amount": "20 g"
+        }
+      ]
+    },
+    {
+      "id": "snack-base",
+      "title": "Snack base",
+      "note": "Pick one, always unsweetened.",
+      "items": [
+        {
+          "name": "Greek yoghurt",
+          "amount": "150–200 g",
+          "note": "Default"
+        },
+        {
+          "name": "Skyr",
+          "amount": "150–200 g"
+        },
+        {
+          "name": "Low-fat cottage cheese",
+          "amount": "150 g"
+        }
+      ]
+    },
+    {
+      "id": "snack-fruit",
+      "title": "Snack fruit",
+      "note": "Pick one.",
+      "items": [
+        {
+          "name": "Banana",
+          "amount": "1"
+        },
+        {
+          "name": "Berries",
+          "amount": "150 g"
+        },
+        {
+          "name": "Papaya",
+          "amount": "200 g"
+        },
+        {
+          "name": "Guava",
+          "amount": "100 g",
+          "note": "Highest fiber"
+        },
+        {
+          "name": "Dragon fruit",
+          "amount": "150 g"
+        },
+        {
+          "name": "Apple",
+          "amount": "1"
+        },
+        {
+          "name": "Orange",
+          "amount": "1"
+        },
+        {
+          "name": "Mango",
+          "amount": "100 g"
+        },
+        {
+          "name": "Pineapple",
+          "amount": "150 g"
+        },
+        {
+          "name": "Watermelon",
+          "amount": "250 g"
+        }
+      ]
+    }
+  ],
   "nutrition": [
+    {
+      "title": "Limit",
+      "items": [
+        "Corn, potato, pumpkin and peas: these are starch, so they don’t count toward the 300 g of vegetables.",
+        "Oil: 1 tablespoon a day (about 120 kcal).",
+        "Coconut milk dishes.",
+        "Creamy or sweet sauces."
+      ]
+    },
+    {
+      "title": "Skip while losing fat",
+      "items": [
+        "Sausage, bacon, ham and other processed meat.",
+        "Pork belly and crispy pork.",
+        "Chicken skin.",
+        "Deep-fried food.",
+        "Instant noodles.",
+        "Sweetened yoghurt.",
+        "Sweets and pastries."
+      ]
+    },
     {
       "title": "Daily targets",
       "items": [
@@ -1356,7 +1751,7 @@
           "end": "12:30",
           "icon": "lunch",
           "color": "amber",
-          "note": "180–200 g grilled chicken breast or fish, 150 g cooked brown rice, and 200 g vegetables. Water.",
+          "note": "180–200 g grilled chicken breast or fish, 150 g cooked brown rice, and 300 g vegetables. Water.",
           "days": [
             "monday",
             "tuesday",
@@ -1397,7 +1792,7 @@
           "end": "12:30",
           "icon": "lunch",
           "color": "amber",
-          "note": "180–200 g grilled chicken breast or fish, 150 g cooked brown rice, and 200 g vegetables. Water.",
+          "note": "180–200 g grilled chicken breast or fish, 150 g cooked brown rice, and 300 g vegetables. Water.",
           "days": [
             "saturday",
             "sunday"
@@ -1534,7 +1929,7 @@
           "end": "20:00",
           "icon": "dinner",
           "color": "amber",
-          "note": "180–200 g grilled chicken or fish, 150 g cooked brown rice, and 200 g vegetables. Water."
+          "note": "180–200 g grilled chicken or fish, 150 g cooked brown rice, and 300 g vegetables. Water."
         },
         {
           "id": "activity-shutdown",

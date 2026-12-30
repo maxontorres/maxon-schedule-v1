@@ -15,6 +15,7 @@
   --sunken:inset 0 0 0 1px var(--line);
   --amber:var(--select);--mint:var(--select);--blue:var(--select);--lavender:var(--select);
   --tile:inset 0 0 0 1px var(--line);
+  --plate-veg:#4b6a5a;--plate-protein:#a0705c;--plate-fat:#8fa9bd;--plate-grain:#d6cfb4;
   --body-font:Barlow,Tahoma,Verdana,"Segoe UI",sans-serif;
   --heading-font:"Barlow Condensed",Barlow,Tahoma,Verdana,"Segoe UI",sans-serif
 }

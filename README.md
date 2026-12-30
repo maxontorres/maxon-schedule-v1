@@ -54,6 +54,8 @@ Class rosters live in `students.js`, which git ignores so student names never re
 
 Class books live in `books/` and are listed in `books.js`; git ignores both, so the files never reach this public repository. Copy `books.example.js` to `books.js` and add one entry per book with `class` (the class name exactly as in `schedule.json`), an optional `room` to narrow it to one room, and `file` (a relative path such as `books/daily-conversation.pdf`). A matching class card shows a 📖 Open book link that opens the file in a new tab; without `books.js` no book links appear.
 
+The Nutrition section opens with `plates`. Each plate has a `title`, an optional `total`, and `parts` with a `name`, `amount`, `grams` (sets the slice size) and `color` (`veg`, `grain`, `protein` or `fat`). Add `"swaps": "<id>"` to a part to make it a button that lists the foods in the matching `foodGroups` entry; without it the part shows as Fixed. Each food needs a `name`, with optional `amount`, `kcal`, `protein` and `note` text. To drop a food, delete its line. Plates and swaps also appear in the text download.
+
 Sunday is a rest day: no alarm (Saturday sleep runs to 7:30 at the latest), a slow unscheduled morning, and nothing after lunch except meals and the usual evening.
 
 After editing, refresh the embedded copy used by direct-file and restricted previews:

@@ -166,7 +166,7 @@ class Element {
 }
 function createPage(data=routine, status=200) {
   const root=new Element(), errors=[];
-  for (const id of ['agenda-page','workout-page','workout-back','toggle-done','nutrition','nutrition-toggle','nutrition-details','previous-day','next-day','back-today','day-picker','schedule-date','week-days','maid-day','now','now-label','now-also','now-place','now-activity','next-activity','now-icon','now-time','now-until','now-track','now-from','now-to','next-icon','next-time','download-schedule','workout-day','workout-title','workout-muscle','workout-exercises','workout-empty','workout-head','workout-table','workout-total',...html.matchAll(/<symbol id="([^"]+)"/g)].map(value=>typeof value==='string'?value:value[1])) {
+  for (const id of ['agenda-page','workout-page','workout-back','toggle-done','nutrition','nutrition-toggle','nutrition-details','food-dialog','food-title','food-note','food-list','previous-day','next-day','back-today','day-picker','schedule-date','week-days','maid-day','now','now-label','now-also','now-place','now-activity','next-activity','now-icon','now-time','now-until','now-track','now-from','now-to','next-icon','next-time','download-schedule','workout-day','workout-title','workout-muscle','workout-exercises','workout-empty','workout-head','workout-table','workout-total',...html.matchAll(/<symbol id="([^"]+)"/g)].map(value=>typeof value==='string'?value:value[1])) {
     const element=new Element();element.id=id;root.appendChild(element);
   }
   for(const name of ['now-zone','timeline',]) {const element=new Element();element.className=name;root.appendChild(element);}
@@ -1607,4 +1607,35 @@ test('maid days show under the date and in the week text', async () => {
   assert.equal(week(false).split('Maid comes').length,5);
   assert(!week(true).includes('Maid comes'));
   assert.throws(()=>sandbox.normalizeRoutine({...routine,maidDays:['2027-02-30']}));
+});
+test('plates show their parts, open swap lists and appear in the download',async()=>{
+  const page=createPage();await page.context.loadRoutine();
+  const details=page.document.getElementById('nutrition-details');
+  const cards=details.querySelectorAll('.plate');
+  assert.equal(cards.length,routine.plates.length);
+  const lunch=cards[1];
+  assert.match(lunch.querySelector('.plate-diagram').attributes.style,/conic-gradient/);
+  const buttons=lunch.querySelectorAll('button');
+  assert.deepEqual(buttons.map(button=>button.querySelector('strong').textContent),['Vegetables','Protein']);
+  assert(lunch.textContent.includes('Brown rice')&&lunch.textContent.includes('Fixed'));
+  buttons[1].click();
+  assert(page.document.getElementById('food-dialog').open);
+  assert.equal(page.document.getElementById('food-title').textContent,'Lunch and dinner protein');
+  const list=page.document.getElementById('food-list');
+  assert.equal(list.children.length,routine.foodGroups.find(group=>group.id==='main-protein').items.length);
+  assert(list.textContent.includes('210 kcal · 46 g protein · Max 2 plates a week'));
+  buttons[0].click();
+  assert(list.textContent.includes('Morning glory')&&!list.textContent.includes('Salmon'));
+  const text=page.context.buildRoutineText(sandbox.normalizeRoutine(routine));
+  for(const plate of routine.plates) assert(text.includes(plate.title));
+  for(const group of routine.foodGroups) for(const food of group.items) assert(text.includes(food.name));
+});
+test('plates are optional and reject unknown swap lists',async()=>{
+  const {plates,foodGroups,...plain}=routine;
+  const page=createPage(plain);await page.context.loadRoutine();
+  assert.equal(page.document.getElementById('nutrition-details').querySelectorAll('.plate').length,0);
+  assert.equal(page.errors.length,0);
+  const bad=structuredClone(routine);bad.plates[0].parts[0].swaps='missing';
+  assert.throws(()=>sandbox.normalizeRoutine(bad),/swap list/);
+  assert.throws(()=>sandbox.normalizeRoutine({...routine,foodGroups:[...foodGroups,foodGroups[0]]}),/unique/);
 });
