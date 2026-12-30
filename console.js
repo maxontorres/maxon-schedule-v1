@@ -38,6 +38,10 @@ function normalizeRoutine(routine) {
   if (routine.nutrition !== undefined && (!Array.isArray(routine.nutrition) || routine.nutrition.some(group =>
     !group || typeof group.title !== "string" || !Array.isArray(group.items) || group.items.some(line => typeof line !== "string")
   ))) throw new Error("Nutrition groups need a title and a list of text entries.");
+  if (routine.maidDays !== undefined) {
+    if (!Array.isArray(routine.maidDays)) throw new Error("Maid days need a list of dates.");
+    routine.maidDays.forEach(validateClassDate);
+  }
   if (routine.places !== undefined && (!Array.isArray(routine.places) || routine.places.some(place =>
     !place || typeof place.id !== "string" || !/^[a-z0-9-]+$/.test(place.id) || typeof place.name !== "string" || !place.name.trim()
   ))) throw new Error("Places need an id and a name.");
@@ -63,6 +67,13 @@ function normalizeRoutine(routine) {
   if (routine.books !== undefined && (!Array.isArray(routine.books) || routine.books.some(book =>
     !book || !nonempty(book.class) || !nonempty(book.file) || /^[a-z][a-z0-9+.-]*:|^[\\/]/i.test(book.file) || (book.room !== undefined && !nonempty(book.room))
   ))) throw new Error("Class books need a class name and a relative file path.");
+  // A book can carry audio: a list of CDs, each with a title and its tracks. A track is a
+  // relative path, or {file, page} when we know which Student's Book page it belongs to.
+  const relativePath = value => nonempty(value) && !/^[a-z][a-z0-9+.-]*:|^[\\/]/i.test(value);
+  const validTrack = track => typeof track === "string" ? relativePath(track) : !!track && relativePath(track.file) && (track.page === undefined || nonempty(track.page));
+  if ((routine.books || []).some(book => book.audio !== undefined && (!Array.isArray(book.audio) || book.audio.some(cd =>
+    !cd || !nonempty(cd.title) || !Array.isArray(cd.tracks) || !cd.tracks.length || !cd.tracks.every(validTrack)
+  )))) throw new Error("Book audio needs CDs with a title and relative track paths.");
   const books = routine.books || [];
   const ids = new Set();
   function uniqueId(id) {
@@ -85,6 +96,10 @@ function normalizeRoutine(routine) {
       if (item.timeLabel !== undefined && typeof item.timeLabel !== "string") throw new Error("Activity time labels must be text.");
       if (item.nowOnly !== undefined && typeof item.nowOnly !== "boolean") throw new Error("Activity nowOnly flags must be true or false.");
       if (item.classDaysOnly !== undefined && typeof item.classDaysOnly !== "boolean") throw new Error("Activity classDaysOnly flags must be true or false.");
+      if (item.closedDates !== undefined) {
+        if (!Array.isArray(item.closedDates)) throw new Error("Closed dates must be a list of dates.");
+        for (const date of item.closedDates) validateClassDate(date);
+      }
       // Place details live in the untracked places.js; without it (or for an unknown ID) the row simply has no place tag.
       if (item.place !== undefined && (typeof item.place !== "string" || !/^[a-z0-9-]+$/.test(item.place))) throw new Error("Activity places must be place IDs.");
       let workouts;
@@ -96,14 +111,20 @@ function normalizeRoutine(routine) {
         if (!workouts || !Array.isArray(item.workoutPlans)) throw new Error("Dated plans need a workout routine and a list of weeks.");
         workoutPlans = item.workoutPlans.map(plan => {
           if (!plan || typeof plan.title !== "string" || !plan.title.trim()) throw new Error("Dated plans need a title.");
-          validateClassDate(plan.startDate); validateClassDate(plan.endDate);
+          validateClassDate(plan.startDate);
+          if (plan.endDate !== undefined) validateClassDate(plan.endDate);
           if (plan.endDate < plan.startDate) throw new Error("A workout plan must end on or after its start date.");
           if (plan.notes !== undefined && (!Array.isArray(plan.notes) || plan.notes.some(note => typeof note !== "string"))) throw new Error("Weekly plan notes must be text.");
           const sessions = normalizeWorkouts(plan.workouts);
           if (Object.keys(sessions).some(day => !days.includes(day))) throw new Error("Dated gym sessions must match gym training days.");
           return {...plan, workouts: sessions};
         }).sort((a,b) => a.startDate.localeCompare(b.startDate));
-        for (let index=1; index<workoutPlans.length; index++) if (workoutPlans[index].startDate <= workoutPlans[index-1].endDate) throw new Error("Workout plan dates must not overlap.");
+        // A plan without an endDate runs until the next plan starts, or indefinitely when it is the last one.
+        for (let index=1; index<workoutPlans.length; index++) {
+          const previous = workoutPlans[index-1], {startDate} = workoutPlans[index];
+          if (startDate <= (previous.endDate ?? previous.startDate)) throw new Error("Workout plan dates must not overlap.");
+          previous.endDate ??= shiftDay(startDate, -1);
+        }
       }
       let classes;
       if (item.classes !== undefined) {
@@ -112,6 +133,10 @@ function normalizeRoutine(routine) {
           if (!course || typeof course.name !== "string" || !course.name.trim()) throw new Error("Classes need a name.");
           if (course.room !== undefined && (typeof course.room !== "string" || !course.room.trim())) throw new Error("Class rooms must be nonempty text.");
           validateClassDate(course.startDate);
+          if (course.lessons !== undefined) {
+            if (!Array.isArray(course.lessons) || course.lessons.some(lesson => !lesson || typeof lesson.title !== "string" || !lesson.title.trim())) throw new Error("Class lessons need a title and date.");
+            for (const lesson of course.lessons) validateClassDate(lesson.date);
+          }
           // A missing final-exam date means it is still pending; the class stays active until one is set.
           if (course.finalExamDate !== undefined) validateClassDate(course.finalExamDate);
           if (course.finalExamDate !== undefined && course.finalExamDate < course.startDate) throw new Error("The final exam must be on or after the class start date.");
@@ -121,7 +146,7 @@ function normalizeRoutine(routine) {
           const roomKey = course.room === undefined ? undefined : `${course.name} (${course.room})`;
           const roster = roomKey !== undefined && Object.hasOwn(students, roomKey) ? students[roomKey] : Object.hasOwn(students, course.name) ? students[course.name] : undefined;
           const book = books.find(entry => entry.class === course.name && (entry.room === undefined || entry.room === course.room));
-          return {...course, students: roster?.names, activities: roster?.activities, book: book?.file, days: classDays.map(day => weekdays.indexOf(day))};
+          return {...course, students: roster?.names, activities: roster?.activities, book: book?.file, audio: book?.audio, days: classDays.map(day => weekdays.indexOf(day))};
         });
       }
       return {...item, place: places.get(item.place), workouts, workoutPlans, classes, start, end: finish < start ? finish + 1440 : finish, days: days.map(day => weekdays.indexOf(day))};
@@ -142,9 +167,11 @@ function shiftDay(iso, offset) {
   date.setUTCDate(date.getUTCDate() + offset);
   return date.toISOString().slice(0, 10);
 }
+// closedDates are one-off closures, such as the gym over New Year.
+function closedOnDate(entry, iso) { return !!entry.closedDates?.includes(iso); }
 // classDaysOnly blocks (like weekend teaching) only exist on dates with a running class.
 function offOnDate(entry, iso, weekday) {
-  return !!entry.classDaysOnly && !(entry.classes || []).some(course => course.startDate <= iso && !(course.finalExamDate < iso) && course.days.includes(weekday));
+  return closedOnDate(entry, iso) || !!entry.classDaysOnly && !(entry.classes || []).some(course => course.startDate <= iso && !(course.finalExamDate < iso) && course.days.includes(weekday));
 }
 function getScheduleState(date, entries = schedule) {
   const parts = Object.fromEntries(localDateFormatter.formatToParts(date).map(part => [part.type, part.value]));
@@ -254,6 +281,7 @@ function showDay(iso, today) {
     button.setAttribute("aria-pressed", String(day === iso));
   }
   document.getElementById("back-today").hidden = iso === today;
+  document.getElementById("maid-day").hidden = !loadedRoutine?.maidDays?.includes(iso);
   document.getElementById("day-picker").hidden = false;
   // nowOnly activities appear in the Now card but never in the timeline.
   for (const entry of schedule) entry.row.hidden = entry.nowOnly || !entry.days.includes(weekday) || offOnDate(entry, iso, weekday);
@@ -306,8 +334,19 @@ function updateActivity(date) {
   }
   nextActivity.textContent = next ? activityLabel(next, new Date(date.getTime() + (next.start - minute) * 60000)) : "Nothing scheduled";
   nextActivity.href = next && !next.nowOnly ? `#${next.row.id}` : "#now";
+  const nextIn = document.getElementById("next-in");
+  if (nextIn) {
+    nextIn.textContent = next ? `in ${durationLabel(next.start - minute)}` : "";
+    nextIn.hidden = !next;
+  }
+  const nextPlace = document.getElementById("next-place");
+  if (nextPlace) {
+    nextPlace.replaceChildren(...(next?.place ? [makePlaceTag(next.place)] : []));
+    nextPlace.hidden = !next?.place;
+  }
   // The day goes on its own line so the time never breaks in two.
-  document.getElementById("next-time").textContent = next ? `${scheduleDayLabel(next.start).replace(" · ", "\n")}${formatScheduleTime(next.start)}` : "";
+  const nextDay = next ? scheduleDayLabel(next.start).replace(" · ", "\n") : "";
+  document.getElementById("next-time").replaceChildren(...(next ? [...(nextDay ? [makeElement("span", "next-day", nextDay)] : []), makeElement("span", "", formatScheduleTime(next.start))] : []));
   nowActivity.onclick = () => chooseDay(today);
   nextActivity.onclick = () => chooseDay(next ? shiftDay(today, Math.floor(next.start / 1440)) : today);
   for (const entry of schedule) {
@@ -417,9 +456,10 @@ function exerciseText(exercise) {
   const details = [load, exercise.sets, exercise.rest && `rest ${exercise.rest}`, exercise.transition && `before next ${exercise.transition}`].filter(Boolean).join(" · ");
   return `${exercise.name}${details ? ` — ${details}` : ""}${exercise.tip ? `. ${exercise.tip}` : ""}`;
 }
+function planDates(plan) { return plan.endDate ? `${plan.startDate} to ${plan.endDate}` : `from ${plan.startDate}`; }
 function workoutForDate(item, iso) {
   const day = weekdays[new Date(iso + "T00:00:00Z").getUTCDay()];
-  const plan = item.workoutPlans?.find(plan => plan.startDate <= iso && iso <= plan.endDate);
+  const plan = item.workoutPlans?.find(plan => plan.startDate <= iso && (!plan.endDate || iso <= plan.endDate));
   if (plan) return {day, date: iso, plan, status: "dated", workout: plan.workouts[day]};
   const base = item.workouts?.[day];
   if (item.workoutPlans?.length && iso >= item.workoutPlans[0].startDate) return {day, date: iso, status: "missing", workout: base && {...base, exercises: []}};
@@ -460,6 +500,57 @@ function makeMuscleGroupIcon(item, workout) {
 }
 let workoutReturnHash = "", workoutReturnScroll = 0, workoutReturnFocus = null;
 const exerciseArt = {
+  "Seated Cable Row": {
+    src: "icons/seated-cable-row.png",
+    alt: "Avatar seated with feet braced, rowing a low cable handle toward his abdomen"
+  },
+  "Chest-Supported Dumbbell Row": {
+    src: "icons/chest-supported-dumbbell-row.png",
+    alt: "Avatar with chest supported on an incline bench, rowing two dumbbells toward his ribs"
+  },
+  "Rear Delt Fly": {
+    src: "icons/rear-delt-fly.png",
+    alt: "Avatar hinged forward at the hips, lifting dumbbells out to both sides for a rear delt fly"
+  },
+  "Incline Hammer Curl": {
+    src: "icons/incline-hammer-curl.png",
+    alt: "Avatar reclining on an incline bench, curling a dumbbell with palms inward and thumbs up"
+  },
+  "Cable Biceps Curl": {
+    src: "icons/cable-biceps-curl.png",
+    alt: "Avatar curling a straight bar with palms up, connected to a low cable pulley"
+  },
+  "Leg Curl Machine": {
+    src: "icons/leg-curl-machine.png",
+    alt: "Avatar seated with thighs secured, curling a machine roller backward with his lower ankles"
+  },
+  "Barbell Bench Press": {
+    src: "icons/barbell-bench-press.png",
+    alt: "Avatar on a flat bench lowering a barbell toward his chest with feet planted"
+  },
+  "Incline Dumbbell Press": {
+    src: "icons/incline-dumbbell-press.gif",
+    still: "icons/incline-dumbbell-press.png",
+    alt: "Avatar pressing two dumbbells upward from his upper chest on an incline bench"
+  },
+  "Seated Dumbbell Shoulder Press": {
+    src: "icons/seated-dumbbell-shoulder-press.gif",
+    still: "icons/seated-dumbbell-shoulder-press.png",
+    alt: "Avatar seated upright pressing two dumbbells from shoulder height overhead"
+  },
+  "Dumbbell Lateral Raise": {
+    src: "icons/dumbbell-lateral-raise-v4.gif",
+    still: "icons/dumbbell-lateral-raise-v4.png",
+    alt: "Avatar raising dumbbells from his sides to shoulder height and lowering them with neutral wrists"
+  },
+  "Pectoral Fly Machine": {
+    src: "icons/pectoral-fly-machine.png",
+    alt: "Avatar seated in a chest fly machine with arms open and hands on its handles"
+  },
+  "Push-ups": {
+    src: "icons/push-ups.png",
+    alt: "Avatar lowered into a push-up with bent elbows and a straight body supported on palms and toes"
+  },
   "Smith Machine Squat": {
     src: "icons/smith-machine-squat.png",
     alt: "Avatar squatting with a bar on his upper back attached to Smith machine guide rails"
@@ -537,16 +628,23 @@ function renderWorkoutOverview() {
   workoutDateInput.value = workoutDate;
   workoutDay.value = selected.workout ? selected.day : "";
   document.getElementById("workout-title").textContent = `${dayTitle(selected.day)} workout`;
-  const status = selected.plan ? `${selected.plan.title} · ${selected.plan.startDate} to ${selected.plan.endDate}` : selected.status === "missing" ? "No weekly plan supplied for this date. New targets are not carried forward." : "Reference routine · these targets have no saved training date.";
-  document.getElementById("workout-plan-status").textContent = status;
+  const status = selected.plan ? `${selected.plan.title} · ${planDates(selected.plan)}` : selected.status === "missing" ? "No weekly plan supplied for this date. New targets are not carried forward." : "Reference routine · these targets have no saved training date.";
+  document.getElementById("workout-plan-status").textContent = `${selected.workout && closedOnDate(openWorkoutItem, workoutDate) ? `${openWorkoutItem.title} closed on this date. ` : ""}${status}`;
   const notes = [workout.warmup && `Warm-up: ${workout.warmup}`, workout.duration && `Estimated duration: ${workout.duration}`, workout.priority, ...(selected.plan?.notes || [])].filter(Boolean);
+  const duration = document.getElementById("workout-duration");
+  if (duration) duration.textContent = workout.duration || "";
   document.getElementById("workout-notes").replaceChildren(...notes.map(note => makeElement("p", "", note)));
   document.getElementById("workout-empty").textContent = !selected.workout ? "No gym session scheduled for this date." : selected.status === "missing" ? "Send this week's training plan to add its exercises and weights." : "No exercises added for this day yet.";
   document.getElementById("workout-muscle").replaceChildren(makeMuscleGroupIcon(openWorkoutItem, workout), document.createTextNode(`${workout.muscleGroup || "Muscle group not set"}${workout.optional ? " (optional)" : ""}`));
   // Only show the Load, Sets and Rest columns when at least one exercise that day fills them in.
   const columns = [["load", "Load"], ["sets", "Sets × reps"], ["rest", "Rest"], ["transition", "Before next"]].filter(([key]) => workout.exercises.some(exercise => exercise[key]));
+  // Logging is only for supplied weeks: what was actually done sits beside the targets.
+  const loggable = selected.status === "dated" && workout.exercises.length > 0;
+  if (workoutLogDraft && (workoutLogDraft.date !== workoutDate || !loggable)) workoutLogDraft = null;
+  const logged = loggable ? workoutLog()[workoutDate] : undefined;
+  const logColumns = workoutLogDraft ? [["log-load", "Done: load", "load"], ["log-reps", "Done: reps", "reps"], ["log-note", "Note", "note"]] : logged ? [["done", "Done"]] : [];
   const head = makeElement("tr");
-  for (const [className, label] of [["num", "#"], ["illustration", "Image"], ["name", "Exercise"], ...columns]) head.appendChild(makeElement("th", className, label));
+  for (const [className, label] of [["num", "#"], ["illustration", "Image"], ["name", "Exercise"], ...columns, ...logColumns]) head.appendChild(makeElement("th", className, label));
   document.getElementById("workout-head").replaceChildren(head);
   document.getElementById("workout-exercises").replaceChildren(...workout.exercises.map((exercise, index) => {
     const row = makeElement("tr");
@@ -587,8 +685,30 @@ function renderWorkoutOverview() {
       if (key === "load" && exercise.change) cell.appendChild(makeElement("span", "change", exercise.change));
       row.appendChild(cell);
     }
+    if (workoutLogDraft) {
+      const entry = workoutLogDraft.exercises[exercise.name] ??= {load: "", reps: "", note: ""};
+      for (const [className, label, field] of logColumns) {
+        const cell = makeElement("td", className);
+        cell.setAttribute("data-label", label);
+        const box = makeElement("input", "student-input");
+        box.type = "text";
+        box.value = entry[field];
+        box.setAttribute("aria-label", `${exercise.name}: ${label}`);
+        box.addEventListener("input", () => { entry[field] = box.value; });
+        cell.appendChild(box);
+        row.appendChild(cell);
+      }
+    } else if (logged) {
+      const done = logged.exercises?.[exercise.name];
+      const cell = makeElement("td", "done");
+      cell.setAttribute("data-label", "Done");
+      cell.appendChild(makeElement("span", "value", (done && [done.load, done.reps].filter(Boolean).join(" · ")) || "—"));
+      if (done?.note) cell.appendChild(makeElement("span", "tip", done.note));
+      row.appendChild(cell);
+    }
     return row;
   }));
+  renderWorkoutLog(selected, workout, loggable, logged);
   const count = workout.exercises.length;
   const sets = workout.exercises.map(exercise => parseInt(exercise.sets, 10));
   const setTotal = sets.every(Number.isFinite) ? ` · ${sets.reduce((sum, value) => sum + value, 0)} working sets` : "";
@@ -664,6 +784,109 @@ document.getElementById("workout-back").addEventListener("click", () => {
 });
 window.addEventListener("hashchange", followWorkoutRoute);
 
+// The workout log: what was actually done, keyed by date and then exercise name.
+// Sessions save in this browser; workout-log.js (git-ignored) holds a downloaded backup.
+const workoutLogStorageKey = "maxon-workout-log-v1";
+let workoutLogDraft = null, workoutLogMessage = null;
+function readSavedWorkoutLog() {
+  const text = window.localStorage?.getItem(workoutLogStorageKey);
+  return text ? JSON.parse(text) : {};
+}
+function workoutLog() {
+  let saved = {};
+  try { saved = readSavedWorkoutLog(); } catch (error) { console.error("Could not read the saved workout log", error); }
+  const file = (typeof window !== "undefined" && window.routineWorkoutLog) || {};
+  const merged = {...file};
+  // A browser save wins, unless workout-log.js marks that date "updated" after the save.
+  for (const [date, entry] of Object.entries(saved)) {
+    if (!file[date] || (entry?.savedAt || 0) >= (Date.parse(file[date].updated) || 0)) merged[date] = entry;
+  }
+  // A session saved with every field empty counts as removed.
+  return Object.fromEntries(Object.entries(merged).filter(([, entry]) => entry && (entry.note || Object.keys(entry.exercises || {}).length)));
+}
+function renderWorkoutLog(selected, workout, loggable, logged) {
+  const section = document.getElementById("workout-log");
+  section.hidden = !loggable;
+  if (!loggable) return;
+  const status = document.getElementById("workout-log-status");
+  const tools = document.getElementById("workout-log-tools");
+  const note = document.getElementById("workout-log-note");
+  tools.replaceChildren();
+  note.replaceChildren();
+  const action = (label, handler) => {
+    const button = makeElement("button", "text-button", label);
+    button.type = "button";
+    button.addEventListener("click", handler);
+    tools.appendChild(button);
+    return button;
+  };
+  const sessions = Object.keys(workoutLog()).length;
+  const total = `${sessions} session${sessions === 1 ? "" : "s"} logged in total.`;
+  const future = workoutDate > localCalendarDay(new Date()).iso;
+  let message = logged ? `Logged. Saved in this browser; download a backup to keep a copy. ${total}` : future ? `This session is on ${formatClassDate(workoutDate)}. You can log it on the day. ${total}` : `Not logged yet. ${total}`;
+  if (workoutLogDraft) message = "Targets are filled in. Change what was different, then click Save log.";
+  status.textContent = workoutLogMessage?.text || message;
+  status.classList.toggle("is-error", !!workoutLogMessage?.error);
+  workoutLogMessage = null;
+  if (workoutLogDraft) {
+    const box = makeElement("input", "student-input");
+    box.type = "text";
+    box.value = workoutLogDraft.note;
+    box.setAttribute("aria-label", "Session note");
+    box.placeholder = "Session note (how it felt, anything skipped)";
+    box.addEventListener("input", () => { workoutLogDraft.note = box.value; });
+    note.appendChild(box);
+    action("Save log", saveWorkoutLog);
+    action("Cancel", () => { workoutLogDraft = null; renderWorkoutOverview(); });
+    return;
+  }
+  if (logged?.note) note.appendChild(makeElement("p", "", logged.note));
+  const start = action(logged ? "Edit log" : "Log this session", () => {
+    // A new log starts from the targets; an existing one from what was saved.
+    workoutLogDraft = {date: workoutDate, note: logged?.note || "", exercises: Object.fromEntries(workout.exercises.map(exercise => {
+      const done = logged?.exercises?.[exercise.name];
+      return [exercise.name, logged ? {load: done?.load || "", reps: done?.reps || "", note: done?.note || ""} : {load: exercise.load || "", reps: exercise.sets || "", note: ""}];
+    }))};
+    renderWorkoutOverview();
+  });
+  start.disabled = future && !logged;
+  const backup = action("Download log backup", downloadWorkoutLog);
+  backup.disabled = sessions === 0;
+}
+function saveWorkoutLog() {
+  const exercises = {};
+  for (const [name, values] of Object.entries(workoutLogDraft.exercises)) {
+    const kept = Object.fromEntries(["load", "reps", "note"].map(field => [field, values[field].trim()]).filter(([, value]) => value));
+    if (Object.keys(kept).length) exercises[name] = kept;
+  }
+  const entry = {exercises, savedAt: Date.now()};
+  if (workoutLogDraft.note.trim()) entry.note = workoutLogDraft.note.trim();
+  try {
+    const saved = readSavedWorkoutLog();
+    saved[workoutLogDraft.date] = entry;
+    window.localStorage.setItem(workoutLogStorageKey, JSON.stringify(saved));
+  } catch (error) {
+    workoutLogMessage = {text: "Could not save. Your entries are still here; allow browser storage and try again.", error: true};
+    renderWorkoutOverview();
+    return;
+  }
+  workoutLogDraft = null;
+  const empty = !entry.note && !Object.keys(exercises).length;
+  workoutLogMessage = {text: empty ? "Every field was empty, so this session's log was removed." : "Saved in this browser. Download a backup to keep a copy."};
+  renderWorkoutOverview();
+}
+function downloadWorkoutLog() {
+  const log = Object.fromEntries(Object.entries(workoutLog()).sort(([a], [b]) => a < b ? -1 : 1));
+  const url = URL.createObjectURL(new Blob([`// Private workout log\nwindow.routineWorkoutLog = ${JSON.stringify(log, null, 2)};\n`], {type: "text/javascript;charset=utf-8"}));
+  const link = makeElement("a");
+  link.href = url;
+  link.download = "workout-log.js";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function openExerciseDetail(exercise, index, count) {
   const art = exerciseArt[exercise.name];
   if (!art) return;
@@ -722,19 +945,34 @@ function renderClassDetails(container, item, iso) {
     card.appendChild(makeElement("h4", "", course.name));
     if (course.startDate > iso) card.appendChild(makeElement("span", "class-upcoming", "Upcoming"));
     if (course.room) card.appendChild(makeElement("p", "class-room", `Room ${course.room}`));
+    for (const lesson of course.lessons || []) {
+      if (lesson.date === iso) card.appendChild(makeElement("p", "class-lesson", `Activity: ${lesson.title}`));
+    }
     const final = makeElement("p", course.finalExamDate === iso ? "class-final is-today" : "class-final", `Final exam: ${formatExamDate(course)}${course.finalExamDate === iso ? (iso === liveDay ? " · Today" : " · Exam day") : ""}`);
     card.appendChild(final);
     // The book and student buttons share one row.
     const actions = makeElement("div", "class-actions");
     if (course.book) {
-      const link = makeElement("a", "class-book", "📖 Open book");
+      const link = makeElement("a", "class-book");
+      link.appendChild(makeGlyphLabel("book", "📖", "Open book"));
       link.href = course.book;
       link.target = "_blank";
       link.rel = "noopener";
       actions.appendChild(link);
     }
+    if (course.audio?.length) {
+      const total = course.audio.reduce((sum, cd) => sum + cd.tracks.length, 0);
+      const button = makeElement("button", "class-audio");
+      button.appendChild(makeGlyphLabel("audio", "🎧", `Audio (${total})`));
+      button.type = "button";
+      button.setAttribute("aria-haspopup", "dialog");
+      button.setAttribute("aria-controls", "audio-dialog");
+      button.addEventListener("click", () => openAudio(course));
+      actions.appendChild(button);
+    }
     if (course.students?.length) {
-      const button = makeElement("button", "class-students", `👥 Students (${course.students.length})`);
+      const button = makeElement("button", "class-students");
+      button.appendChild(makeGlyphLabel("students", "👥", `Students (${course.students.length})`));
       button.type = "button";
       button.setAttribute("aria-haspopup", "dialog");
       button.setAttribute("aria-controls", "students-dialog");
@@ -745,10 +983,254 @@ function renderClassDetails(container, item, iso) {
     return card;
   }));
 }
+// The audio window: one player, and the tracks of each CD as buttons. A finished track plays the next one.
+function trackLabel(path) {
+  const number = path.match(/(\d+)\.[a-z0-9]+$/i);
+  return number ? `Track ${Number(number[1])}` : decodeURIComponent(path.split("/").pop());
+}
+function openAudio(course) {
+  const dialog = document.getElementById("audio-dialog");
+  const player = document.getElementById("audio-player");
+  const nowPlaying = document.getElementById("audio-now");
+  const list = document.getElementById("audio-cds");
+  document.getElementById("audio-title").textContent = `${course.name} · Audio`;
+  const asTrack = track => typeof track === "string" ? {file: track} : track;
+  const pageLabel = page => page ? `${/[–-]/.test(page) ? "pp." : "p."} ${page}` : "";
+  const queue = course.audio.flatMap(cd => cd.tracks.map(track => ({cd: cd.title, ...asTrack(track)})));
+  const buttons = [];
+  const play = index => {
+    const track = queue[index];
+    if (!track) return;
+    player.src = track.file;
+    player.play?.()?.catch?.(() => {});
+    player.dataset.index = String(index);
+    nowPlaying.textContent = `Now playing: ${track.cd} · ${trackLabel(track.file)}${track.page ? ` · Book ${pageLabel(track.page)}` : ""}`;
+    buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+  };
+  player.onended = () => play(Number(player.dataset.index) + 1);
+  audioState.play = play;
+  let index = 0;
+  list.replaceChildren(...course.audio.map(cd => {
+    const section = makeElement("section", "audio-cd");
+    section.appendChild(makeElement("h3", "", `${cd.title} · ${cd.tracks.length} tracks`));
+    const grid = makeElement("div", "audio-tracks");
+    for (const entry of cd.tracks) {
+      const {file, page} = asTrack(entry);
+      const trackIndex = index++;
+      // Each button shows the track number, with its book page underneath.
+      const button = makeElement("button", "audio-track");
+      button.appendChild(makeElement("strong", "", trackLabel(file).replace("Track ", "")));
+      button.appendChild(makeElement("small", "", page ? pageLabel(page) : "—"));
+      button.type = "button";
+      button.title = `${trackLabel(file)}${page ? ` · Book ${pageLabel(page)}` : ""}`;
+      button.setAttribute("aria-label", `${cd.title}, ${trackLabel(file)}${page ? `, book ${pageLabel(page)}` : ""}`);
+      button.setAttribute("aria-pressed", "false");
+      button.addEventListener("click", () => play(trackIndex));
+      buttons.push(button);
+      grid.appendChild(button);
+    }
+    section.appendChild(grid);
+    return section;
+  }));
+  if (player.dataset.course !== rosterKey(course)) {
+    player.removeAttribute("src");
+    player.load?.();
+    player.dataset.course = rosterKey(course);
+    nowPlaying.textContent = "Choose a track to play.";
+  } else if (player.dataset.index !== undefined) {
+    buttons[Number(player.dataset.index)]?.setAttribute("aria-pressed", "true");
+  }
+  if (!dialog.open) dialog.showModal();
+}
+// Closing the audio window stops the sound.
+document.getElementById("audio-dialog")?.addEventListener("close", () => document.getElementById("audio-player").pause?.());
+// The player deck: play/pause, ±10 seconds, previous/next, and a block progress bar you can click or drag.
+const audioState = {play: null};
+function formatClock(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  const whole = Math.floor(seconds);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+}
+(function setupAudioDeck() {
+  const player = document.getElementById("audio-player");
+  const deck = document.getElementById("audio-deck");
+  const seek = document.getElementById("audio-seek");
+  const toggle = document.getElementById("audio-toggle");
+  if (!player?.addEventListener || !deck || !seek || !toggle) return;
+  const elapsed = document.getElementById("audio-elapsed");
+  const total = document.getElementById("audio-total");
+  const hasTrack = () => !!player.getAttribute("src");
+  const render = () => {
+    const duration = player.duration, time = player.currentTime || 0;
+    const fraction = duration > 0 ? Math.min(1, time / duration) : 0;
+    seek.style.setProperty("--pos", String(fraction));
+    elapsed.textContent = formatClock(time);
+    total.textContent = formatClock(duration);
+    seek.setAttribute("aria-valuemax", String(Math.round(duration || 0)));
+    seek.setAttribute("aria-valuenow", String(Math.round(time)));
+    seek.setAttribute("aria-valuetext", `${formatClock(time)} of ${formatClock(duration)}`);
+  };
+  // While playing, redraw every frame so the bar moves smoothly instead of in jumps.
+  let frame = 0;
+  const loop = () => { render(); frame = player.paused ? 0 : requestAnimationFrame(loop); };
+  const sync = () => {
+    const playing = !player.paused;
+    toggle.classList.toggle("is-playing", playing);
+    toggle.setAttribute("aria-label", playing ? "Pause" : "Play");
+    deck.classList.toggle("is-empty", !hasTrack());
+    if (playing && !frame) frame = requestAnimationFrame(loop);
+    render();
+  };
+  for (const name of ["play", "pause", "ended", "emptied", "loadedmetadata", "durationchange", "timeupdate", "seeked"]) player.addEventListener(name, sync);
+  const step = delta => { if (hasTrack()) player.currentTime = Math.min(Math.max(0, player.currentTime + delta), player.duration || 0); render(); };
+  const jump = delta => audioState.play?.(Number(player.dataset.index ?? -1) + delta);
+  toggle.addEventListener("click", () => {
+    if (!hasTrack()) { audioState.play?.(0); return; }
+    if (player.paused) player.play?.()?.catch?.(() => {}); else player.pause();
+  });
+  document.getElementById("audio-back").addEventListener("click", () => step(-10));
+  document.getElementById("audio-forward").addEventListener("click", () => step(10));
+  // Previous restarts the track first if it has been playing for a few seconds.
+  document.getElementById("audio-prev").addEventListener("click", () => {
+    if (hasTrack() && player.currentTime > 3) { player.currentTime = 0; render(); } else jump(-1);
+  });
+  document.getElementById("audio-next").addEventListener("click", () => jump(1));
+  let dragging = false;
+  const seekTo = event => {
+    const box = seek.getBoundingClientRect();
+    const fraction = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
+    if (player.duration > 0) player.currentTime = fraction * player.duration;
+    render();
+  };
+  seek.addEventListener("pointerdown", event => {
+    if (!(player.duration > 0)) return;
+    dragging = true;
+    seek.setPointerCapture?.(event.pointerId);
+    seekTo(event);
+  });
+  seek.addEventListener("pointermove", event => { if (dragging) seekTo(event); });
+  for (const name of ["pointerup", "pointercancel"]) seek.addEventListener(name, () => { dragging = false; });
+  seek.addEventListener("keydown", event => {
+    const moves = {ArrowLeft: -5, ArrowRight: 5, ArrowDown: -5, ArrowUp: 5, PageDown: -10, PageUp: 10};
+    if (event.key in moves) step(moves[event.key]);
+    else if (event.key === "Home") step(-Infinity);
+    else if (event.key === "End") step(Infinity);
+    else return;
+    event.preventDefault();
+  });
+  sync();
+})();
 // The class window: one row per student, one column per activity or homework.
-function openStudents(course) {
+const rosterStorageKey = "maxon-student-edits-v1";
+function readSavedRosters() {
+  const text = window.localStorage?.getItem(rosterStorageKey);
+  return text ? JSON.parse(text) : {};
+}
+function rosterKey(course) {
+  return course.room ? `${course.name} (${course.room})` : course.name;
+}
+function openStudents(course, editing = false, draft = null) {
+  draft ??= {students: [...course.students], activities: (course.activities || []).map(activity => ({...activity, marks: {...activity.marks}}))};
   document.getElementById("students-title").textContent = course.room ? `${course.name} · Room ${course.room}` : course.name;
-  const activities = course.activities || [];
+  const activities = draft.activities;
+  const status = document.getElementById("students-save-status");
+  status.textContent = "Changes are saved in this browser. Download a backup to keep a copy.";
+  status.classList.toggle("is-error", false);
+  const tools = document.getElementById("students-tools");
+  tools.replaceChildren();
+  const action = (label, handler) => {
+    const button = makeElement("button", "text-button", label);
+    button.type = "button";
+    button.addEventListener("click", handler);
+    tools.appendChild(button);
+    return button;
+  };
+  const input = (value, label, change, type = "text") => {
+    const field = makeElement("input", "student-input");
+    field.type = type;
+    field.value = value;
+    field.setAttribute("aria-label", label);
+    field.addEventListener("input", () => change(field.value));
+    return field;
+  };
+  if (editing) {
+    action("Save changes", () => {
+      const names = draft.students.map(name => name.trim());
+      if (names.some(name => !name) || new Set(names).size !== names.length) {
+        status.textContent = "Each student needs a different, nonempty name.";
+        return;
+      }
+      const entry = {students: names, activities: activities.map(activity => ({title: activity.title, date: activity.date, marks: Object.fromEntries(names.map((name, index) => [name, activity.marks[index] || ""]))}))};
+      try {
+        const saved = readSavedRosters();
+        saved[rosterKey(course)] = {...entry, savedAt: Date.now()};
+        window.localStorage.setItem(rosterStorageKey, JSON.stringify(saved));
+      } catch (error) {
+        status.textContent = "Could not save. Your edits are still here; allow browser storage and try again.";
+        return;
+      }
+      course.students = entry.students;
+      course.activities = entry.activities;
+      for (const view of classViews) view.update(displayedDay);
+      openStudents(course);
+      status.textContent = "Saved in this browser. Download a backup to keep a copy.";
+    });
+    action("Add student", () => {
+      draft.students.push("");
+      openStudents(course, true, draft);
+    });
+    // Errors show as a red warning and outline the field to fix; typing clears them.
+    const showError = (message, field) => {
+      status.textContent = message;
+      status.classList.toggle("is-error", true);
+      field.classList.toggle("is-invalid", true);
+      field.setAttribute("aria-invalid", "true");
+      field.focus?.();
+    };
+    const clearError = field => {
+      field.classList.toggle("is-invalid", false);
+      field.removeAttribute("aria-invalid");
+      status.classList.toggle("is-error", false);
+    };
+    const title = input("", "New activity title", () => clearError(title));
+    title.placeholder = "Activity name";
+    tools.appendChild(title);
+    const date = input(displayedDay, "New activity date", () => clearError(date), "date");
+    tools.appendChild(date);
+    const addActivity = action("Add activity", () => {
+      if (!title.value.trim()) { showError("Activity name is required. Type it in the highlighted box, then click Add activity.", title); return; }
+      try { validateClassDate(date.value); } catch { showError("Choose a valid date for the activity.", date); return; }
+      const added = title.value.trim();
+      activities.push({title: added, date: date.value, marks: {}});
+      openStudents(course, true, draft);
+      status.textContent = `Added “${added}”. Type the scores, then click Save changes to keep it.`;
+      // Jump to the new column so it is visible even when the table scrolls sideways.
+      const firstScore = document.querySelector?.("#students-rows tr td:last-child input");
+      firstScore?.scrollIntoView?.({block: "nearest", inline: "end"});
+      firstScore?.focus?.();
+    });
+    // Enter in the name or date box adds the activity.
+    for (const field of [title, date]) field.addEventListener("keydown", event => {
+      if (event.key === "Enter") { event.preventDefault?.(); addActivity.click(); }
+    });
+    action("Cancel", () => openStudents(course));
+  } else {
+    action("Edit names & scores", () => {
+      for (const activity of activities) activity.marks = Object.fromEntries(draft.students.map((name, index) => [index, activity.marks[name] || ""]));
+      openStudents(course, true, draft);
+    });
+    action("Download student backup", () => {
+      const rosters = {...(window.routineStudents || {}), ...readSavedRosters()};
+      const url = URL.createObjectURL(new Blob([`// Private student rosters\nwindow.routineStudents = ${JSON.stringify(rosters, null, 2)};\n`], {type: "text/javascript;charset=utf-8"}));
+      const link = makeElement("a");
+      link.href = url;
+      link.download = "students.js";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  }
   const headRow = makeElement("tr");
   headRow.appendChild(makeElement("th", "num", "#"));
   headRow.appendChild(makeElement("th", "student", "Student"));
@@ -759,21 +1241,25 @@ function openStudents(course) {
     headRow.appendChild(heading);
   }
   document.getElementById("students-head").replaceChildren(headRow);
-  document.getElementById("students-rows").replaceChildren(...course.students.map((name, index) => {
+  document.getElementById("students-rows").replaceChildren(...draft.students.map((name, index) => {
     const row = makeElement("tr");
     row.appendChild(makeElement("td", "num", String(index + 1)));
     const student = makeElement("th", "student", name);
+    if (editing) student.replaceChildren(input(name, `Student ${index + 1} name`, value => { draft.students[index] = value; }));
     student.setAttribute("scope", "row");
     row.appendChild(student);
     for (const activity of activities) {
-      const mark = activity.marks[name];
-      row.appendChild(makeElement("td", mark ? "mark" : "mark is-empty", mark || "—"));
+      const mark = activity.marks[editing ? index : name];
+      const cell = makeElement("td", mark ? "mark" : "mark is-empty", mark || "—");
+      if (editing) cell.replaceChildren(input(mark || "", `Student ${index + 1}: ${activity.title}`, value => { activity.marks[index] = value; }));
+      row.appendChild(cell);
     }
     return row;
   }));
   document.getElementById("students-empty").hidden = activities.length > 0;
   document.getElementById("students-summary").textContent = `${course.students.length} ${course.students.length === 1 ? "student" : "students"} · ${activities.length} ${activities.length === 1 ? "activity" : "activities"}`;
-  document.getElementById("students-dialog").showModal();
+  const dialog = document.getElementById("students-dialog");
+  if (!dialog.open) dialog.showModal();
 }
 
 // Routine rendering
@@ -783,23 +1269,35 @@ function makeElement(tag, className, text) {
   if (text !== undefined) element.textContent = text;
   return element;
 }
+// An emoji with its label. The emoji has its own span so a theme can swap it for a drawn icon.
+// The space stays with the emoji so the text draws the same as one plain string.
+function makeGlyphLabel(kind, emoji, label) {
+  const wrapper = makeElement("span");
+  const glyph = makeElement("span", `glyph glyph--${kind}`, `${emoji} `);
+  glyph.setAttribute("aria-hidden", "true");
+  wrapper.appendChild(glyph);
+  wrapper.appendChild(document.createTextNode(label));
+  return wrapper;
+}
 // A place shows its name only.
 function makePlaceTag(place) {
-  return makeElement("span", "place", `📍 ${place.name}`);
+  const tag = makeElement("span", "place");
+  tag.appendChild(makeGlyphLabel("place", "📍", place.name));
+  return tag;
 }
 const activityArt = {
-  free: {src: "icons/free-time.png"},
-  wake: {src: "icons/wake-bed.gif", still: "icons/wake-bed.png", size: 48},
-  coffee: {src: "icons/americano.png"},
-  shaker: {src: "icons/black-shaker.png"},
+  free: {src: "icons/free-time.png", kingdom: "icons/kingdom/free-time.png", lockIn: "icons/lock-in/free-time.png"},
+  wake: {src: "icons/wake-bed.gif", still: "icons/wake-bed.png", size: 48, kingdom: "icons/kingdom/wake-up.png", lockIn: "icons/lock-in/wake-up.png"},
+  coffee: {src: "icons/americano.png", kingdom: "icons/kingdom/americano.png"},
+  shaker: {src: "icons/black-shaker.png", kingdom: "icons/kingdom/protein-shake.png"},
   glove: {src: "icons/muay-lao.png"},
-  shower: {src: "icons/shower-water.gif", still: "icons/shower-water.png", size: 48},
-  care: {src: "icons/shower-water.gif", still: "icons/shower-water.png", size: 48},
-  briefcase: {src: "icons/office-avatar.png"},
+  shower: {src: "icons/shower-water.gif", still: "icons/shower-water.png", size: 48, kingdom: "icons/kingdom/shower.png"},
+  care: {src: "icons/shower-water.gif", still: "icons/shower-water.png", size: 48, kingdom: "icons/kingdom/shower.png"},
+  briefcase: {src: "icons/office-avatar.png", kingdom: "icons/kingdom/office.png", lockIn: "icons/lock-in/office.gif", lockInStill: "icons/office-avatar.png"},
   lunch: {src: "icons/lunch-meal.png"},
-  breakfast: {src: "icons/breakfast-meal.png"},
+  breakfast: {src: "icons/breakfast-meal.png", kingdom: "icons/kingdom/breakfast.png"},
   snack: {src: "icons/almonds-snack.png"},
-  book: {src: "icons/teaching-avatar.png"},
+  book: {src: "icons/teaching-avatar.png", kingdom: "icons/kingdom/teaching.png", lockIn: "icons/lock-in/teaching.png"},
   dinner: {src: "icons/dinner-meal.png"},
   moon: {src: "icons/sleep-avatar.png"}
 };
@@ -821,8 +1319,39 @@ function makeIcon(item, icon = item.icon) {
     image.setAttribute("alt", "");
     image.setAttribute("width", String(art.size || 256));
     image.setAttribute("height", String(art.size || 256));
+    if (art.kingdom) picture.className = "activity-art--default";
     picture.appendChild(image);
     badge.appendChild(picture);
+    if (art.kingdom) {
+      // Keep themed art outside the default picture's reduced-motion sources.
+      const themedPicture = document.createElement("picture");
+      themedPicture.className = "activity-art--kingdom";
+      const themedImage = document.createElement("img");
+      themedImage.setAttribute("src", art.kingdom);
+      themedImage.setAttribute("alt", "");
+      themedImage.setAttribute("width", String(art.size || 256));
+      themedImage.setAttribute("height", String(art.size || 256));
+      themedPicture.appendChild(themedImage);
+      badge.appendChild(themedPicture);
+    }
+    if (art.lockIn) {
+      badge.className += " icon--lock-in-art";
+      const themedPicture = document.createElement("picture");
+      themedPicture.className = "activity-art--lock-in";
+      if (art.lockInStill) {
+        const still = document.createElement("source");
+        still.setAttribute("media", "(prefers-reduced-motion: reduce)");
+        still.setAttribute("srcset", art.lockInStill);
+        themedPicture.appendChild(still);
+      }
+      const themedImage = document.createElement("img");
+      themedImage.setAttribute("src", art.lockIn);
+      themedImage.setAttribute("alt", "");
+      themedImage.setAttribute("width", "256");
+      themedImage.setAttribute("height", "256");
+      themedPicture.appendChild(themedImage);
+      badge.appendChild(themedPicture);
+    }
     return badge;
   }
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -831,6 +1360,35 @@ function makeIcon(item, icon = item.icon) {
   use.setAttribute("href", `#icon-${icon}`);
   svg.appendChild(use);
   badge.appendChild(svg);
+  const kingdomArt = item.id === "activity-gym" ? "icons/kingdom/gym.png" : {
+    "screens-off": "icons/kingdom/screens-off.png",
+    finish: "icons/kingdom/finish-class.png",
+    bag: "icons/kingdom/prepare-tomorrow.png"
+  }[icon];
+  if (kingdomArt) {
+    badge.className += " icon--kingdom-art";
+    const image = document.createElement("img");
+    image.setAttribute("src", kingdomArt);
+    image.setAttribute("alt", "");
+    image.setAttribute("width", "256");
+    image.setAttribute("height", "256");
+    badge.appendChild(image);
+  }
+  const lockInArt = item.id === "activity-gym" ? "icons/lock-in/gym.png" : {
+    "screens-off": "icons/lock-in/screens-off.png",
+    finish: "icons/lock-in/finish-class.png",
+    bag: "icons/lock-in/prepare-tomorrow.png"
+  }[icon];
+  if (lockInArt) {
+    badge.className += " icon--lock-in-art";
+    const image = document.createElement("img");
+    image.className = "activity-art--lock-in";
+    image.setAttribute("src", lockInArt);
+    image.setAttribute("alt", "");
+    image.setAttribute("width", "256");
+    image.setAttribute("height", "256");
+    badge.appendChild(image);
+  }
   return badge;
 }
 function routineTimeLabel(item) {
@@ -927,6 +1485,7 @@ async function readRoutine() {
 }
 function buildRoutineText(routine, baseline = []) {
   const lines = ["MAXON AGENDA", "Daily schedule", `Timezone: ${routine.timezoneLabel} (${routine.timezone})`, ""];
+  if (routine.maidDays?.length) lines.push(`Maid comes: ${routine.maidDays.map(formatClassDate).join("; ")}`, "");
   for (const section of routine.sections) {
     lines.push(section.title.toUpperCase(), "-".repeat(section.title.length), "");
     for (const item of section.items) {
@@ -938,6 +1497,7 @@ function buildRoutineText(routine, baseline = []) {
         .map(day => weekdays[day][0].toUpperCase() + weekdays[day].slice(1)).join(", ");
       lines.push(`  Days: ${days}`);
       if (item.note) lines.push(`  ${item.note}`);
+      if (item.closedDates?.length) lines.push(`  Closed: ${item.closedDates.map(formatClassDate).join("; ")}`);
       if (item.place) lines.push(`  Place: ${item.place.name}`);
       if (item.workoutPlans?.length) lines.push("  REFERENCE ROUTINE (undated targets)");
       for (const day of ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]) {
@@ -946,16 +1506,30 @@ function buildRoutineText(routine, baseline = []) {
         lines.push(`  ${dayTitle(day)}: ${workout.muscleGroup}${workout.optional ? " (optional)" : ""}`);
         workout.exercises.forEach((exercise, index) => lines.push(`    ${index + 1}. ${exerciseText(exercise)}`));
       }
+      const log = item.workoutPlans?.length ? workoutLog() : {};
       for (const plan of item.workoutPlans || []) {
-        lines.push(`  ${plan.title}: ${plan.startDate} to ${plan.endDate}`);
-        for (let iso=plan.startDate; iso<=plan.endDate; iso=shiftDay(iso,1)) {
+        lines.push(`  ${plan.title}: ${planDates(plan)}`);
+        const addLog = (iso, workout, heading) => {
+          const done = log[iso];
+          if (!done) return;
+          lines.push(`      ${heading}:`);
+          for (const exercise of workout.exercises) {
+            const result = done.exercises?.[exercise.name];
+            if (result) lines.push(`        ${exercise.name}: ${[result.load, result.reps, result.note].filter(Boolean).join(" · ")}`);
+          }
+          if (done.note) lines.push(`        Note: ${done.note}`);
+        };
+        // An ongoing plan has no last date, so its week is listed once, with every logged date under its day.
+        for (let iso=plan.startDate, last=plan.endDate || shiftDay(plan.startDate,6); iso<=last; iso=shiftDay(iso,1)) {
           const day=weekdays[new Date(iso).getUTCDay()], workout=plan.workouts[day];
           if (!workout) continue;
-          lines.push(`    ${dayTitle(day)} ${iso}: ${workout.muscleGroup}`);
+          lines.push(`    ${plan.endDate ? `${dayTitle(day)} ${iso}` : `Every ${dayTitle(day)}`}: ${workout.muscleGroup}`);
           if (workout.warmup) lines.push(`      Warm-up: ${workout.warmup}`);
           if (workout.duration) lines.push(`      Estimated duration: ${workout.duration}`);
           workout.exercises.forEach((exercise,index)=>lines.push(`      ${index+1}. ${exerciseText(exercise)}`));
           if (workout.priority) lines.push(`      ${workout.priority}`);
+          if (plan.endDate) addLog(iso, workout, "Logged");
+          else for (const date of Object.keys(log).sort()) if (date >= plan.startDate && weekdays[new Date(date).getUTCDay()] === day) addLog(date, workout, `Logged ${date}`);
         }
         for (const note of plan.notes || []) lines.push(`    ${note}`);
       }
@@ -964,6 +1538,7 @@ function buildRoutineText(routine, baseline = []) {
         lines.push(`  Class: ${course.name}`);
         if (course.room) lines.push(`    Room: ${course.room}`);
         lines.push(`    Days: ${classDays}`, `    Starts: ${formatClassDate(course.startDate)}`, `    Final exam: ${formatExamDate(course)}`);
+        for (const lesson of course.lessons || []) lines.push(`    Activity (${formatClassDate(lesson.date)}): ${lesson.title}`);
         if (course.students?.length) lines.push("    Students:", ...course.students.map((name, index) => `      ${index + 1}. ${name}`));
         for (const activity of course.activities || []) {
           lines.push(`    ${activity.title}${activity.date ? ` (${formatClassDate(activity.date)})` : ""}:`, ...course.students.map(name => `      ${name}: ${activity.marks[name] || "—"}`));
@@ -991,13 +1566,116 @@ function downloadRoutine() {
   // Keep the URL alive long enough for the browser to begin the download.
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-downloadButton.addEventListener("click", downloadRoutine);
+// One week as plain text, Monday to Sunday: each day's activities in time order, with that day's workout.
+const weekTextDate = new Intl.DateTimeFormat("en-US", {timeZone: "UTC", weekday: "long", month: "short", day: "numeric"});
+function buildWeekText(routine, monday, trainingOnly = false) {
+  const sunday = shiftDay(monday, 6);
+  const range = `${formatClassDate(monday)} – ${formatClassDate(sunday)}`;
+  const lines = [`MAXON AGENDA · ${trainingOnly ? "TRAINING · " : ""}WEEK OF ${range.toUpperCase()}`, `Times: ${routine.timezoneLabel}`, ""];
+  const items = routine.sections.flatMap(section => section.items).filter(item => !item.nowOnly && (!trainingOnly || item.workouts || item.training)).sort((a, b) => a.start - b.start);
+  const log = workoutLog();
+  for (let offset = 0; offset < 7; offset++) {
+    const iso = shiftDay(monday, offset), weekday = new Date(`${iso}T00:00:00Z`).getUTCDay();
+    lines.push(weekTextDate.format(new Date(`${iso}T00:00:00Z`)).toUpperCase());
+    if (!trainingOnly && routine.maidDays?.includes(iso)) lines.push("Maid comes");
+    const start = lines.length;
+    for (const item of items) {
+      if (!item.days.includes(weekday)) continue;
+      if (closedOnDate(item, iso)) { lines.push(`${item.title} closed`); continue; }
+      if (offOnDate(item, iso, weekday)) continue;
+      const selected = item.workouts && workoutForDate(item, iso);
+      const workout = selected?.workout;
+      const courses = (item.classes || []).filter(course => course.startDate <= iso && !(course.finalExamDate < iso) && course.days.includes(weekday));
+      const extra = workout ? ` · ${workout.muscleGroup}` : courses.length ? ` · ${courses.map(course => course.room ? `${course.name} (${course.room})` : course.name).join(", ")}` : "";
+      lines.push(`${routineTimeLabel(item)}  ${item.title}${extra}${item.optional || workout?.optional ? " (optional)" : ""}`);
+      if (item.note) lines.push(`    ${item.note}`);
+      for (const course of courses) for (const lesson of course.lessons || []) if (lesson.date === iso) lines.push(`    Activity: ${lesson.title}`);
+      if (selected?.status === "missing") lines.push("    No plan supplied for this week yet.");
+      const done = selected?.status === "dated" && log[iso];
+      workout?.exercises.forEach((exercise, index) => {
+        lines.push(`    ${index + 1}. ${exercise.name}${[exercise.load, exercise.sets].some(Boolean) ? ` — ${[exercise.load, exercise.sets].filter(Boolean).join(" · ")}` : ""}`);
+        const result = done && done.exercises?.[exercise.name];
+        if (result) lines.push(`       Done: ${[result.load, result.reps, result.note].filter(Boolean).join(" · ")}`);
+      });
+      if (done?.note) lines.push(`    Session note: ${done.note}`);
+    }
+    if (lines.length === start) lines.push(trainingOnly ? "Rest day" : "Nothing scheduled");
+    lines.push("");
+  }
+  return lines.join("\r\n");
+}
+let weekTextMonday = null;
+function mondayOf(iso) { return shiftDay(iso, -((new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7)); }
+function renderWeekText() {
+  document.getElementById("week-text-range").textContent = `${formatClassDate(weekTextMonday)} – ${formatClassDate(shiftDay(weekTextMonday, 6))}`;
+  document.getElementById("week-text-output").value = buildWeekText(loadedRoutine, weekTextMonday, document.getElementById("week-text-training").checked);
+  document.getElementById("week-text-status").textContent = "";
+}
+// From the workout page the week follows the workout date and starts with training only.
+function openWeekText(fromWorkout = false) {
+  if (!scheduleReady || !loadedRoutine) return;
+  weekTextMonday = mondayOf((fromWorkout && workoutDate) || displayedDay || localCalendarDay(new Date()).iso);
+  document.getElementById("week-text-training").checked = fromWorkout;
+  renderWeekText();
+  document.getElementById("week-text-dialog").showModal();
+}
+function downloadText(text, filename) {
+  const url = URL.createObjectURL(new Blob([text], {type: "text/plain;charset=utf-8"}));
+  const link = makeElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+downloadButton.addEventListener("click", () => openWeekText());
+document.getElementById("workout-week-text").addEventListener("click", () => openWeekText(true));
+document.getElementById("week-text-training").addEventListener("change", renderWeekText);
+document.getElementById("week-text-previous").addEventListener("click", () => { weekTextMonday = shiftDay(weekTextMonday, -7); renderWeekText(); });
+document.getElementById("week-text-next").addEventListener("click", () => { weekTextMonday = shiftDay(weekTextMonday, 7); renderWeekText(); });
+document.getElementById("week-text-copy").addEventListener("click", async () => {
+  const output = document.getElementById("week-text-output"), status = document.getElementById("week-text-status");
+  try {
+    await window.navigator.clipboard.writeText(output.value);
+    status.textContent = "Copied.";
+  } catch {
+    // Without clipboard access, select the text so Ctrl+C or the phone's Copy works.
+    output.focus?.();
+    output.select?.();
+    status.textContent = "Text selected. Press Ctrl+C (or tap Copy) to copy it.";
+  }
+});
+document.getElementById("week-text-download").addEventListener("click", () => downloadText(document.getElementById("week-text-output").value, `maxon-${document.getElementById("week-text-training").checked ? "training" : "week"}-${weekTextMonday}.txt`));
+document.getElementById("week-text-full").addEventListener("click", downloadRoutine);
 
 async function loadRoutine() {
   try {
     // Locations, rosters and books stay out of the public repo: places.js, students.js and books.js are git-ignored and optional.
     const data = await readRoutine();
-    const routine = normalizeRoutine({...data, places: data.places ?? window.routinePlaces, students: data.students ?? window.routineStudents, books: data.books ?? window.routineBooks});
+    let savedRosters = {};
+    try { savedRosters = readSavedRosters(); } catch (error) { console.error("Could not read saved student edits", error); }
+    // A roster saved in the browser wins, unless students.js marks its roster "updated" after that save.
+    const fileRosters = data.students ?? window.routineStudents ?? {};
+    const students = {...fileRosters};
+    for (const [key, entry] of Object.entries(savedRosters)) {
+      // A save is keyed "Class (room)"; students.js may list the same class without the room.
+      const fileKey = Object.hasOwn(fileRosters, key) ? key : key.replace(/ \([^()]*\)$/, "");
+      const fileEntry = Object.hasOwn(fileRosters, fileKey) ? fileRosters[fileKey] : undefined;
+      const fileTime = (fileEntry && !Array.isArray(fileEntry) && Date.parse(fileEntry.updated)) || 0;
+      if (fileEntry && (entry?.savedAt || 0) < fileTime) {
+        if (fileKey !== key) delete students[key];
+        continue;
+      }
+      // Keep the browser's names and marks, and add activities that only students.js has.
+      const savedActivities = Array.isArray(entry?.activities) ? entry.activities : [];
+      const titles = new Set(savedActivities.map(activity => activity?.title));
+      const added = (Array.isArray(fileEntry?.activities) ? fileEntry.activities : [])
+        .filter(activity => !titles.has(activity.title))
+        .map(activity => ({title: activity.title, date: activity.date, marks: {}}));
+      students[key] = added.length ? {...entry, activities: [...savedActivities, ...added]} : entry;
+    }
+    const routine = normalizeRoutine({...data, places: data.places ?? window.routinePlaces, students, books: data.books ?? window.routineBooks});
     renderRoutine(routine);
     configureTimeZone(routine);
     loadedRoutine = routine;

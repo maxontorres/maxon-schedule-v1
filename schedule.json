@@ -1,6 +1,20 @@
 {
   "timezone": "Asia/Vientiane",
   "timezoneLabel": "Vientiane",
+  "maidDays": [
+    "2026-12-27",
+    "2026-12-29",
+    "2027-01-04",
+    "2027-01-06",
+    "2027-01-08",
+    "2027-01-10",
+    "2027-01-12",
+    "2027-01-18",
+    "2027-01-21",
+    "2027-01-24",
+    "2027-01-27",
+    "2027-01-29"
+  ],
   "nutrition": [
     {
       "title": "Daily targets",
@@ -306,6 +320,11 @@
             }
           },
           "place": "gym",
+          "closedDates": [
+            "2026-12-30",
+            "2026-12-31",
+            "2027-01-01"
+          ],
           "workoutPlans": [
             {
               "title": "THE OPERATIVE",
@@ -561,6 +580,501 @@
                   ]
                 }
               }
+            },
+            {
+              "title": "THE OPERATIVE",
+              "startDate": "2026-12-28",
+              "endDate": "2027-01-03",
+              "notes": [
+                "Four strength sessions · 80 working sets for this week.",
+                "Muay Lao: Wednesday 30 December at 07:00 and Saturday 2 January at 15:00. Follow instructor-led training; no additional gym sessions."
+              ],
+              "workouts": {
+                "monday": {
+                  "name": "Arms & Shoulders",
+                  "icon": "flex",
+                  "warmup": "5–7 minutes",
+                  "duration": "55–60 minutes",
+                  "priority": "Lateral raise replaces reverse wrist curl.",
+                  "exercises": [
+                    {
+                      "name": "EZ-Bar Biceps Curl",
+                      "load": "10 kg/side",
+                      "sets": "3 × 8",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Alternating Incline Dumbbell Curl",
+                      "load": "10 kg/hand",
+                      "sets": "3 × 8/arm",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Hammer Curl",
+                      "load": "10 kg/hand",
+                      "sets": "2 × 10/arm",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Wrist Curl",
+                      "load": "10 kg/hand",
+                      "sets": "2 × 15",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Dumbbell Lateral Raise",
+                      "load": "4 kg/hand",
+                      "sets": "3 × 12",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Rope Triceps Pushdown",
+                      "load": "32.5 kg",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Overhead Cable Triceps Extension",
+                      "load": "25 kg",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Farmer's Carry",
+                      "load": "20 kg/hand",
+                      "sets": "2 × 45 s",
+                      "rest": "120 s",
+                      "transition": "60 s"
+                    }
+                  ]
+                },
+                "tuesday": {
+                  "name": "Legs & Core",
+                  "icon": "squat",
+                  "warmup": "7 minutes",
+                  "duration": "55–60 minutes",
+                  "priority": "Strong legs without excessive fatigue before Wednesday's Muay Lao lesson. Avoid training to failure.",
+                  "exercises": [
+                    {
+                      "name": "Smith Machine Squat",
+                      "load": "15 kg/side",
+                      "sets": "4 × 8",
+                      "rest": "120 s",
+                      "transition": "120 s"
+                    },
+                    {
+                      "name": "Romanian Deadlift",
+                      "load": "45 kg total",
+                      "sets": "3 × 8",
+                      "rest": "120 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Bulgarian Split Squat",
+                      "load": "8 kg/hand",
+                      "sets": "3 × 8/leg",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Seated Leg Press",
+                      "load": "Setting 60",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Standing Calf Raise",
+                      "load": "16 kg/hand",
+                      "sets": "3 × 15",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Hanging Knee Raise",
+                      "load": "Bodyweight",
+                      "sets": "2 × 15",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Forearm Plank",
+                      "load": "Bodyweight",
+                      "sets": "2 × 60 s",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    }
+                  ]
+                },
+                "thursday": {
+                  "name": "Chest & Shoulders",
+                  "icon": "press",
+                  "warmup": "7–8 minutes, including progressive bench press warm-up sets",
+                  "duration": "55–60 minutes",
+                  "priority": "Bench press is now the opening exercise. Use safety bars or a spotter, particularly with the increased weight.",
+                  "exercises": [
+                    {
+                      "name": "Barbell Bench Press",
+                      "load": "65 kg total",
+                      "sets": "3 × 6",
+                      "rest": "120 s",
+                      "transition": "120 s"
+                    },
+                    {
+                      "name": "Incline Dumbbell Press",
+                      "load": "18 kg/hand",
+                      "sets": "4 × 8",
+                      "rest": "120 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Seated Dumbbell Shoulder Press",
+                      "load": "14 kg/hand",
+                      "sets": "3 × 8",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Dumbbell Lateral Raise",
+                      "load": "4 kg/hand",
+                      "sets": "4 × 12",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Pectoral Fly Machine",
+                      "load": "Setting 54",
+                      "sets": "3 × 12",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Rope Triceps Pushdown",
+                      "load": "28.75 kg",
+                      "sets": "2 × 15",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Push-ups",
+                      "load": "Bodyweight",
+                      "sets": "1 × ~50",
+                      "rest": "—",
+                      "transition": "60 s",
+                      "tip": "Stop around 50."
+                    }
+                  ]
+                },
+                "friday": {
+                  "name": "Back, Biceps & Hamstrings",
+                  "icon": "pulldown",
+                  "warmup": "5–7 minutes",
+                  "duration": "55–60 minutes",
+                  "priority": "Optional: 3–5 minutes of light shadowboxing if you finish early. Keep your energy for Saturday's Muay Lao lesson.",
+                  "exercises": [
+                    {
+                      "name": "Lat Pulldown",
+                      "load": "Setting 60",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Seated Cable Row",
+                      "load": "25 kg",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Chest-Supported Dumbbell Row",
+                      "load": "14 kg/hand",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Rear Delt Fly",
+                      "load": "6 kg/hand",
+                      "sets": "3 × 12",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Leg Curl Machine",
+                      "sets": "3 × 10",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Incline Hammer Curl",
+                      "load": "10 kg/hand",
+                      "sets": "2 × 12/arm",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Neutral-Grip Dead Hang",
+                      "load": "Bodyweight",
+                      "sets": "2 × 45 s",
+                      "rest": "90 s",
+                      "transition": "60 s"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "title": "THE OPERATIVE",
+              "startDate": "2027-01-04",
+              "workouts": {
+                "monday": {
+                  "name": "Arms & Shoulders",
+                  "icon": "flex",
+                  "warmup": "5–7 minutes",
+                  "duration": "55–60 minutes",
+                  "priority": "Lateral raise replaces reverse wrist curl.",
+                  "exercises": [
+                    {
+                      "name": "EZ-Bar Biceps Curl",
+                      "load": "10 kg/side",
+                      "sets": "3 × 8",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Alternating Incline Dumbbell Curl",
+                      "load": "10 kg/hand",
+                      "sets": "3 × 8/arm",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Hammer Curl",
+                      "load": "10 kg/hand",
+                      "sets": "2 × 10/arm",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Wrist Curl",
+                      "load": "10 kg/hand",
+                      "sets": "2 × 15",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Dumbbell Lateral Raise",
+                      "load": "4 kg/hand",
+                      "sets": "3 × 12",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Rope Triceps Pushdown",
+                      "load": "32.5 kg",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Overhead Cable Triceps Extension",
+                      "load": "25 kg",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Farmer's Carry",
+                      "load": "20 kg/hand",
+                      "sets": "2 × 45 s",
+                      "rest": "120 s",
+                      "transition": "60 s"
+                    }
+                  ]
+                },
+                "tuesday": {
+                  "name": "Legs & Core",
+                  "icon": "squat",
+                  "warmup": "7 minutes",
+                  "duration": "55–60 minutes",
+                  "priority": "Strong legs without excessive fatigue before Wednesday's Muay Lao lesson. Avoid training to failure.",
+                  "exercises": [
+                    {
+                      "name": "Smith Machine Squat",
+                      "load": "15 kg/side",
+                      "sets": "4 × 8",
+                      "rest": "120 s",
+                      "transition": "120 s"
+                    },
+                    {
+                      "name": "Romanian Deadlift",
+                      "load": "45 kg total",
+                      "sets": "3 × 8",
+                      "rest": "120 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Bulgarian Split Squat",
+                      "load": "8 kg/hand",
+                      "sets": "3 × 8/leg",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Seated Leg Press",
+                      "load": "Setting 60",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Standing Calf Raise",
+                      "load": "16 kg/hand",
+                      "sets": "3 × 15",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Hanging Knee Raise",
+                      "load": "Bodyweight",
+                      "sets": "2 × 15",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Forearm Plank",
+                      "load": "Bodyweight",
+                      "sets": "2 × 60 s",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    }
+                  ]
+                },
+                "thursday": {
+                  "name": "Chest & Shoulders",
+                  "icon": "press",
+                  "warmup": "7–8 minutes, including progressive bench press warm-up sets",
+                  "duration": "55–60 minutes",
+                  "priority": "Bench press is now the opening exercise. Use safety bars or a spotter, particularly with the increased weight.",
+                  "exercises": [
+                    {
+                      "name": "Barbell Bench Press",
+                      "load": "65 kg total",
+                      "sets": "3 × 6",
+                      "rest": "120 s",
+                      "transition": "120 s"
+                    },
+                    {
+                      "name": "Incline Dumbbell Press",
+                      "load": "18 kg/hand",
+                      "sets": "4 × 8",
+                      "rest": "120 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Seated Dumbbell Shoulder Press",
+                      "load": "14 kg/hand",
+                      "sets": "3 × 8",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Dumbbell Lateral Raise",
+                      "load": "4 kg/hand",
+                      "sets": "4 × 12",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Pectoral Fly Machine",
+                      "load": "Setting 54",
+                      "sets": "3 × 12",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Rope Triceps Pushdown",
+                      "load": "28.75 kg",
+                      "sets": "2 × 15",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Push-ups",
+                      "load": "Bodyweight",
+                      "sets": "1 × ~50",
+                      "rest": "—",
+                      "transition": "60 s",
+                      "tip": "Stop around 50."
+                    }
+                  ]
+                },
+                "friday": {
+                  "name": "Back, Biceps & Hamstrings",
+                  "icon": "pulldown",
+                  "warmup": "5–7 minutes",
+                  "duration": "55–60 minutes",
+                  "priority": "Optional: 3–5 minutes of light shadowboxing if you finish early. Keep your energy for Saturday's Muay Lao lesson.",
+                  "exercises": [
+                    {
+                      "name": "Lat Pulldown",
+                      "load": "Setting 60",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Seated Cable Row",
+                      "load": "25 kg",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Chest-Supported Dumbbell Row",
+                      "load": "14 kg/hand",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Rear Delt Fly",
+                      "load": "6 kg/hand",
+                      "sets": "3 × 12",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Leg Curl Machine",
+                      "sets": "3 × 10",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Incline Hammer Curl",
+                      "load": "10 kg/hand",
+                      "sets": "2 × 12/arm",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Neutral-Grip Dead Hang",
+                      "load": "Bodyweight",
+                      "sets": "2 × 45 s",
+                      "rest": "90 s",
+                      "transition": "60 s"
+                    }
+                  ]
+                }
+              }
             }
           ]
         },
@@ -608,6 +1122,7 @@
         {
           "id": "activity-muay-lao-wednesday",
           "title": "Muay Lao class",
+          "training": true,
           "start": "07:00",
           "end": "08:00",
           "days": [
@@ -738,7 +1253,10 @@
             }
           ],
           "place": "college",
-          "classDaysOnly": true
+          "classDaysOnly": true,
+          "closedDates": [
+            "2027-01-02"
+          ]
         },
         {
           "id": "activity-saturday-teaching-2",
@@ -763,7 +1281,10 @@
             }
           ],
           "place": "college",
-          "classDaysOnly": true
+          "classDaysOnly": true,
+          "closedDates": [
+            "2027-01-02"
+          ]
         },
         {
           "id": "activity-sunday-teaching",
@@ -885,6 +1406,7 @@
         {
           "id": "activity-muay-lao-saturday",
           "title": "Muay Lao class",
+          "training": true,
           "start": "15:00",
           "end": "16:00",
           "days": [
@@ -931,6 +1453,16 @@
             {
               "name": "Read This 2",
               "room": "301",
+              "lessons": [
+                {
+                  "date": "2026-12-14",
+                  "title": "The Game"
+                },
+                {
+                  "date": "2026-12-21",
+                  "title": "The Missing Money"
+                }
+              ],
               "days": [
                 "monday"
               ],
@@ -940,6 +1472,16 @@
             {
               "name": "Lets Talk 1",
               "room": "410",
+              "lessons": [
+                {
+                  "date": "2026-12-16",
+                  "title": "Page 53"
+                },
+                {
+                  "date": "2026-12-23",
+                  "title": "Pages 54–55: Good Manners"
+                }
+              ],
               "days": [
                 "wednesday"
               ],
@@ -956,7 +1498,10 @@
               "finalExamDate": "2027-01-19"
             }
           ],
-          "place": "college"
+          "place": "college",
+          "closedDates": [
+            "2026-12-31"
+          ]
         },
         {
           "id": "activity-finish-class",
@@ -971,7 +1516,10 @@
             "thursday"
           ],
           "icon": "finish",
-          "color": "blue"
+          "color": "blue",
+          "closedDates": [
+            "2026-12-31"
+          ]
         }
       ]
     },

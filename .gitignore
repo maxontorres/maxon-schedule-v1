@@ -25,3 +25,6 @@ students.js
 # Private class books (see books.example.js)
 books/
 books.js
+
+# Private workout log (see workout-log.example.js)
+workout-log.js

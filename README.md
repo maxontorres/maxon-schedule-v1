@@ -10,7 +10,7 @@ A personal daily schedule built with HTML, CSS, and JavaScript. The app is brand
 - Built for phones: large tap targets, a dedicated responsive workout page, works with notches.
 - Add to your home screen to open it like an app (needs the folder served over http/https).
 - Gym workouts, teaching classes with final-exam dates, and nutrition rules.
-- Plain-text download of the whole routine.
+- **Week as text**: one week (Monday to Sunday) as plain text in a window, day by day with each workout and anything logged. Arrows change the week; Copy puts it on the clipboard, Download week saves it as a .txt file, and Download full routine saves the whole routine. The workout page's Training plan box has its own View or download this week as text button, which opens on that workout's week with **Training only** ticked (gym sessions and Muay Lao, with rest days marked); untick it for the full week.
 
 ## Open the app
 
@@ -26,11 +26,19 @@ Then visit http://localhost:3000. No dependency installation is needed.
 
 Update `schedule.json`. Times use 24-hour `HH:MM` format. An end time earlier than its start continues into the next day. Omit `days` for daily activities, or use weekday names such as `monday` and `saturday`. Add `"nowOnly": true` to an activity to show it only in the Now card (for example, Finish class at 7 PM); it stays out of the timeline and the text download.
 
+Add `"closedDates": ["2026-12-31"]` to an activity for one-off closures. It disappears from the timeline, Now and Up next on those dates; the workout page and week text say it is closed.
+
+List the dates the maid comes in the top-level `"maidDays"`. Those days show "Maid comes" under the date and in the text downloads.
+
 Weekday meals (breakfast at 8:30 AM, lunch, and snack) sit with Office in the Work section; weekend lunch, snacks, and Saturday Muay Lao sit in Daytime. A section with nothing on the shown day is hidden.
 
 Activities can name a place with `"place": "<id>"` (for example `gym`, `office`, `college`). The place names live in `places.js`, which git ignores so locations never reach this public repository. Copy `places.example.js` to `places.js` and fill it in. Where `places.js` exists, rows and the Now card show a 📍 place name; without it (as on the public site) no place tags appear.
 
-The Gym item's `workouts` object is the undated reference routine, keyed by weekday. Actual supplied weeks live in its `workoutPlans` array: each has `title`, `startDate`, `endDate`, and a complete `workouts` object for that date range. Append a new plan for each week instead of overwriting earlier plans; overlapping ranges are rejected. Each session has a `name` and ordered `exercises`, plus optional `warmup`, `duration` and `priority` notes. Exercises can specify `load`, `change`, `sets`, `rest` (between sets), and `transition` (before the next exercise). The supplied THE OPERATIVE targets for 21–27 December 2026 are included. No new loads are inferred or carried into a later week without a supplied plan. Dates before the first supplied week show the old routine clearly labeled as an undated reference.
+The Gym item's `workouts` object is the undated reference routine, keyed by weekday. Actual supplied weeks live in its `workoutPlans` array: each has `title`, `startDate`, `endDate`, and a complete `workouts` object for that date range. Append a new plan for each week instead of overwriting earlier plans; overlapping ranges are rejected. Leave out `endDate` for a plan that keeps going: it runs every week until the next plan starts. Each session has a `name` and ordered `exercises`, plus optional `warmup`, `duration` and `priority` notes. Exercises can specify `load`, `change`, `sets`, `rest` (between sets), and `transition` (before the next exercise). The supplied THE OPERATIVE targets for 21–27 December 2026 and 28 December 2026 – 3 January 2027 are included, and the second routine continues from 4 January 2027 with no end date. Without an ongoing plan, no loads are inferred or carried into a later week. Dates before the first supplied week show the old routine clearly labeled as an undated reference.
+
+### Workout log
+
+On a supplied week's workout page, **Log this session** adds a column to each exercise for what you actually did: load, reps and a note, plus a note for the whole session. A new log starts filled in with the day's targets, so you only change what was different. Logs save in the browser, appear in a **Done** column next to the targets, and are listed under each day in the text download. Future dates can't be logged until the day comes, and saving with every field empty removes that day's log. **Download log backup** writes `workout-log.js`, which git ignores so your history never reaches this public repository; keep it in the project folder to load the history on any browser (see `workout-log.example.js`). A browser save wins over the file unless the file's entry has a later `updated` date.
 
 View workout opens a full page with columns ordered Number, Image, Exercise, Load, Sets × reps, Rest, and Before next when supplied. Pick an actual workout date; changing the training-day selector stays within that calendar week. Wide screens use a roomy table; phones and tablets use exercise cards. Dated sessions have shareable links such as `#workout/activity-gym/2026-12-21`; old weekday links still work. Back to schedule restores your position; browser Back also returns to the schedule. The neutral-grip dead hang uses the detailed avatar illustration in `icons/dead-hang.png`. Clicking an exercise image opens the matching enlarged illustration, prescribed load, sets, both rest periods and technique notes. Close or Escape returns to the workout page. Text downloads include all supplied plans with their date ranges and dated sessions. Weekly plan imports update the gym exercise prescription; daily agenda times are configured separately.
 
@@ -58,7 +66,17 @@ Reload the page. The timeline, current activity, index counts, and text download
 
 Tuesday's seven exercises have matching static illustrations: Smith Machine Squat, Romanian Deadlift, Bulgarian Split Squat, Seated Leg Press, Standing Calf Raise, Hanging Knee Raise and Forearm Plank. Each image opens the exercise's dated prescription in the detail modal. The same files work when an older plan uses a different exercise order. Prompts are saved in `icons/tuesday-workout-prompts.json`.
 
+Thursday's seven exercises have illustrations, reusing Rope Triceps Pushdown from Monday. Incline Dumbbell Press, Seated Dumbbell Shoulder Press and Dumbbell Lateral Raise use animated GIFs with static PNGs for reduced motion. Images follow the exercise name across dated and reference plans, including when bench press moves to the first position. Original prompts are saved in `icons/thursday-workout-prompts.json`; press-animation prompts are in `icons/thursday-motion-prompts.json`, and the lateral-raise animation prompt is in `icons/dumbbell-lateral-raise-v4.json`.
+
+Friday's exercise artwork includes Seated Cable Row, Chest-Supported Dumbbell Row, Rear Delt Fly, Incline Hammer Curl, Cable Biceps Curl and Leg Curl Machine, alongside the existing Lat Pulldown animation and Dead Hang image. The 1 January plan uses Leg Curl Machine; older plans retain Cable Biceps Curl. The leg curl load stays unspecified until supplied. Prompts are saved in `icons/friday-workout-prompts.json`.
+
+## Themes
+
+Settings (top right) switches between **Windows 98** (the default), **Kingdom**, a royal blue and gold fantasy look with parchment windows, gold-trimmed frames and a heraldic crest, and **Lock In**, a dark concrete warehouse gym with steel panels and blue accents. Its wall is `themes/lock-in-concrete.webp`, a seamless 1024px image tiled at 512px. Its text uses Barlow, with Barlow Condensed for headings, loaded from `fonts/`. The choice is saved per device in `localStorage` and applied before first paint by a small snippet in `<head>`. Theme switching lives in `theme.js`; each extra theme is a stylesheet in `themes/` whose rules are scoped to `<html data-theme="name">` and mostly override the CSS variables in `console.css`. To add a theme, add its stylesheet, an entry in `themes` in `theme.js`, and a radio option in the Settings dialog.
+
 ## Avatar icons
+
+Kingdom artwork lives in `icons/kingdom/`, including the approved `warrior-avatar-v1.png` reference and separate static Free time, Wake up, Americano, Protein Shake, Gym, Teaching, Office and Shower icons. Their JSON sidecars record the built-in imagegen prompts. These variants appear only with the Kingdom theme; other themes retain the original artwork and reduced-motion fallbacks. Each variant has its own picture element so the original animation's reduced-motion source cannot replace the Kingdom image.
 
 Generated activity artwork uses the Cosmo's Cosmic Adventure pixel-art style and the identity in `main-avatar.png`. Static PNGs in `icons/` cover Americano, the black protein shaker, office in a black suit and black T-shirt, breakfast, chicken lunch, almonds, teaching in a blue blazer, fish dinner, and sleep. Breakfast uses `icons/breakfast-meal.png`: three eggs, brown rice and half an avocado, matching the existing meal plan. Shower uses `icons/shower-water.gif`, a Windows 98-style shower head and hose with animated water, designed at a native 48×48 pixels for schedule icons and doubled to 96×96 on the Now card. Its reduced-motion still is `icons/shower-water.png`. `activityArt` in `console.js` maps routine icon names to those assets. Weekday and weekend entries use the same artwork, including Now and Up next. Breakfast, lunch and dinner have separate icon names. Animation is added only when explicitly requested.
 
@@ -75,6 +93,12 @@ Wake up uses `icons/wake-bed.gif`, a shirtless avatar stretching in bed with a s
 Muay Lao uses `icons/muay-lao.png`, a static avatar in a fighting guard wearing black shorts with gold trim, black gloves and white ankle wraps, based on the supplied outfit photograph. Both Wednesday and Saturday training entries use it, including Now and Up next.
 
 Free time uses `icons/free-time.png`: the avatar reclining in a teal armchair with his feet up, wearing a black T-shirt, charcoal joggers and white sneakers. This static image appears on the Now card whenever there is a gap in the routine.
+
+### Editing student scores
+
+Open a class's Students window and choose **Edit names & scores**. Edit names or marks directly, add students, or enter an activity name and date and choose **Add activity**. Choose **Save changes** to keep the changes across refreshes in this browser. Cancel discards the draft. Names must be nonempty and unique; renaming a student preserves their scores.
+
+These edits use browser storage and do not automatically change the workspace's `students.js` or sync to another device. **Download student backup** exports the current rosters as `students.js`; replace the private workspace file with that download to keep a file copy. Clearing browser data removes browser saves.
 
 ## Checks
 

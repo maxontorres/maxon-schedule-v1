@@ -16,11 +16,16 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Maxon Agenda</title>
 <meta name="theme-color" content="#008080">
+<script>try{var t=localStorage.getItem("agenda-theme");if(t&&t!=="win98")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="console.css">
+<link rel="stylesheet" href="themes/kingdom.css">
+<link rel="stylesheet" href="themes/lock-in.css">
 <script defer src="places.js"></script>
 <script defer src="students.js"></script>
 <script defer src="books.js"></script>
+<script defer src="workout-log.js"></script>
 <script defer src="console.js"></script>
+<script defer src="theme.js"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="icon-library" aria-hidden="true" width="0" height="0"><defs>
@@ -53,7 +58,7 @@
 <!-- pixel-icons:end -->
 </defs></svg>
 <div id="agenda-page" class="shell">
-<header class="top"><h1>Maxon Agenda</h1><button id="download-schedule" class="text-button" type="button" disabled>Download as text</button></header>
+<header class="top"><h1><svg class="crest" viewBox="0 0 32 36" aria-hidden="true"><path d="M2 2h28v14c0 9-6 15-14 18C8 31 2 25 2 16z" fill="#c9a227"/><path d="M5 5h22v11c0 7-5 12-11 15C10 28 5 23 5 16z" fill="#1f3c8c"/><path d="M16 5v26" stroke="#2a4fae" stroke-width="5"/><path d="M15 8h2v17h-2z" fill="#e8ecf2"/><path d="M15 8h1v17h-1z" fill="#fff"/><path d="M10 23h12v2H10z" fill="#f2cf5b"/><path d="M15 25h2v4h-2z" fill="#7a4a1c"/><circle cx="16" cy="30" r="1.6" fill="#f2cf5b"/></svg><span>Maxon Agenda</span></h1><span class="top-actions"><button id="open-settings" class="text-button" type="button" aria-haspopup="dialog" aria-controls="settings-dialog">Settings</button><button id="download-schedule" class="text-button" type="button" aria-haspopup="dialog" aria-controls="week-text-dialog" disabled>Week as text</button></span></header>
 <main>
 <div class="side">
 <section tabindex="-1" id="now" class="now-card" aria-labelledby="now-heading" hidden>
@@ -61,7 +66,7 @@
 <div id="now-content" class="now-content" role="status" aria-live="polite" aria-atomic="true">
 <div class="now-main"><span id="now-icon" aria-hidden="true"></span><div><h3><a id="now-activity" href="#now"></a></h3><p id="now-until"></p><p id="now-place" hidden></p><p id="now-also" hidden></p></div></div>
 <div id="now-track" class="now-track" aria-hidden="true"><div class="now-progress"><span id="now-bar"></span></div><div class="now-range"><span id="now-from"></span><span id="now-to"></span></div></div>
-<div class="now-next"><span id="next-icon" aria-hidden="true"></span><span class="next-text"><span class="next-label">Next</span><a id="next-activity" href="#now"></a></span><p id="next-time"></p></div>
+<div class="now-next"><p class="next-heading">Up next</p><div class="next-row"><span id="next-icon" aria-hidden="true"></span><span class="next-text"><a id="next-activity" href="#now"></a><span id="next-place" hidden></span></span><span class="next-when"><span id="next-in" class="next-chip"></span><p id="next-time"></p></span></div></div>
 </div>
 </section>
 <details class="rules" id="nutrition" hidden><summary id="nutrition-toggle">Nutrition<span class="toggle-icon" aria-hidden="true"></span></summary><div id="nutrition-details"></div></details>
@@ -73,6 +78,7 @@
 <button id="back-today" type="button" title="Back to today (T)" hidden>Back to today</button>
 <span class="week-arrows"><button type="button" id="previous-day" aria-label="Previous day" title="Previous day (←)">‹</button><button type="button" id="next-day" aria-label="Next day" title="Next day (→)">›</button></span>
 </div>
+<p id="maid-day" class="maid-day" hidden><span class="glyph glyph--maid" aria-hidden="true">🧹 </span>Maid comes</p>
 <div id="week-days" role="group" aria-label="Select schedule day"></div>
 </section>
 <button id="toggle-done" class="done-toggle" type="button" aria-expanded="false" hidden></button>
@@ -87,16 +93,27 @@
 <h1 id="workout-title" tabindex="-1">Workout</h1>
 <h2 id="workout-muscle"></h2>
 <p id="workout-total" class="workout-total"></p>
+<p id="workout-duration" class="workout-duration"></p>
 <div class="workout-date-controls">
 <div><label for="workout-date">Workout date</label><input id="workout-date" type="date" required></div>
 <div><label for="workout-day">Training day</label><select id="workout-day"></select></div>
 </div>
 <p id="workout-plan-status" class="workout-plan-status" role="status"></p>
+<details id="workout-more" class="workout-more" open>
+<summary>Session notes</summary>
 <div id="workout-notes" class="workout-notes"></div>
+<p class="workout-week-actions"><button id="workout-week-text" class="text-button" type="button" aria-haspopup="dialog" aria-controls="week-text-dialog">View or download this week as text</button></p>
+</details>
 </section>
 <section class="workout-session" aria-label="Exercises in order">
 <div id="workout-table" class="workout-table"><table><thead id="workout-head"></thead><tbody id="workout-exercises"></tbody></table></div>
 <p id="workout-empty" class="workout-empty" hidden>No exercises added for this day yet.</p>
+</section>
+<section id="workout-log" class="workout-log" aria-labelledby="workout-log-title" hidden>
+<h2 id="workout-log-title">Session log</h2>
+<p id="workout-log-status" class="students-save-status" role="status"></p>
+<div id="workout-log-note" class="workout-log-note"></div>
+<div id="workout-log-tools" class="students-tools"></div>
 </section>
 </main>
 <dialog id="exercise-dialog" class="exercise-dialog" aria-labelledby="exercise-title">
@@ -106,12 +123,54 @@
 <div class="exercise-detail-info"><p id="exercise-position" class="workout-eyebrow"></p><dl id="exercise-detail-stats"></dl><h3>Technique notes</h3><p id="exercise-detail-tip"></p></div>
 </div>
 </dialog>
+<dialog id="audio-dialog" class="exercise-dialog audio-dialog" aria-labelledby="audio-title">
+<header class="exercise-dialog-header"><h2 id="audio-title">Audio</h2><form method="dialog"><button class="workout-close" type="submit">Close</button></form></header>
+<div class="students-body">
+<p id="audio-now" class="audio-now" role="status"></p>
+<audio id="audio-player" preload="metadata"></audio>
+<div id="audio-deck" class="audio-deck is-empty">
+<div class="audio-buttons">
+<button type="button" id="audio-prev" class="audio-control" aria-label="Previous track" title="Previous track"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h2v10H3zM13 3v10L6 8z"/></svg></button>
+<button type="button" id="audio-back" class="audio-control" aria-label="Back 10 seconds" title="Back 10 seconds">−10s</button>
+<button type="button" id="audio-toggle" class="audio-control audio-toggle" aria-label="Play" title="Play / pause"><svg class="audio-icon-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2v12l10-6z"/></svg><svg class="audio-icon-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg></button>
+<button type="button" id="audio-forward" class="audio-control" aria-label="Forward 10 seconds" title="Forward 10 seconds">+10s</button>
+<button type="button" id="audio-next" class="audio-control" aria-label="Next track" title="Next track"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3h2v10h-2zM3 3v10l7-5z"/></svg></button>
+</div>
+<div id="audio-seek" class="audio-seek" role="slider" tabindex="0" aria-label="Position in track" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0:00 of 0:00"><span id="audio-fill" class="audio-fill"></span><span class="audio-thumb" aria-hidden="true"></span></div>
+<div class="audio-times"><span id="audio-elapsed">0:00</span><span id="audio-total">0:00</span></div>
+</div>
+<div id="audio-cds"></div>
+</div>
+</dialog>
 <dialog id="students-dialog" class="exercise-dialog students-dialog" aria-labelledby="students-title">
 <header class="exercise-dialog-header"><h2 id="students-title">Students</h2><form method="dialog"><button class="workout-close" type="submit">Close</button></form></header>
 <div class="students-body">
 <p id="students-summary" class="workout-eyebrow"></p>
+<div id="students-tools" class="students-tools"></div>
+<p id="students-save-status" class="students-save-status" role="status"></p>
 <div class="students-table"><table><thead id="students-head"></thead><tbody id="students-rows"></tbody></table></div>
 <p id="students-empty" class="students-empty" hidden>No activities or homework yet.</p>
+</div>
+</dialog>
+<dialog id="week-text-dialog" class="exercise-dialog week-text-dialog" aria-labelledby="week-text-title">
+<header class="exercise-dialog-header"><h2 id="week-text-title">Week as text</h2><form method="dialog"><button class="workout-close" type="submit">Close</button></form></header>
+<div class="week-text-body">
+<div class="week-text-nav"><button id="week-text-previous" class="text-button" type="button" aria-label="Previous week">←</button><strong id="week-text-range" aria-live="polite"></strong><button id="week-text-next" class="text-button" type="button" aria-label="Next week">→</button></div>
+<label class="week-text-filter"><input id="week-text-training" type="checkbox"> Training only (gym and Muay Lao)</label>
+<textarea id="week-text-output" class="week-text-output" readonly spellcheck="false" aria-label="This week as plain text"></textarea>
+<div class="students-tools"><button id="week-text-copy" class="text-button" type="button">Copy</button><button id="week-text-download" class="text-button" type="button">Download week</button><button id="week-text-full" class="text-button" type="button">Download full routine</button></div>
+<p id="week-text-status" class="students-save-status" role="status"></p>
+</div>
+</dialog>
+<dialog id="settings-dialog" class="exercise-dialog settings-dialog" aria-labelledby="settings-title">
+<header class="exercise-dialog-header"><h2 id="settings-title">Settings</h2><form method="dialog"><button class="workout-close" type="submit">Close</button></form></header>
+<div class="settings-body">
+<fieldset class="theme-picker"><legend>Theme</legend>
+<label class="theme-option"><input type="radio" name="theme" value="win98"><span class="theme-swatch theme-swatch--win98" aria-hidden="true"></span><span><strong>Windows 98</strong><small>Teal desktop, grey windows</small></span></label>
+<label class="theme-option"><input type="radio" name="theme" value="kingdom"><span class="theme-swatch theme-swatch--kingdom" aria-hidden="true"></span><span><strong>Kingdom</strong><small>Blue and gold, parchment and stone</small></span></label>
+<label class="theme-option"><input type="radio" name="theme" value="lock-in"><span class="theme-swatch theme-swatch--lock-in" aria-hidden="true"></span><span><strong>Lock In</strong><small>Dark concrete, steel and blue</small></span></label>
+</fieldset>
+<p class="settings-note">Saved on this device.</p>
 </div>
 </dialog>
 <!-- schedule-data:start -->
@@ -119,6 +178,20 @@
 {
   "timezone": "Asia/Vientiane",
   "timezoneLabel": "Vientiane",
+  "maidDays": [
+    "2026-12-27",
+    "2026-12-29",
+    "2027-01-04",
+    "2027-01-06",
+    "2027-01-08",
+    "2027-01-10",
+    "2027-01-12",
+    "2027-01-18",
+    "2027-01-21",
+    "2027-01-24",
+    "2027-01-27",
+    "2027-01-29"
+  ],
   "nutrition": [
     {
       "title": "Daily targets",
@@ -424,6 +497,11 @@
             }
           },
           "place": "gym",
+          "closedDates": [
+            "2026-12-30",
+            "2026-12-31",
+            "2027-01-01"
+          ],
           "workoutPlans": [
             {
               "title": "THE OPERATIVE",
@@ -679,6 +757,501 @@
                   ]
                 }
               }
+            },
+            {
+              "title": "THE OPERATIVE",
+              "startDate": "2026-12-28",
+              "endDate": "2027-01-03",
+              "notes": [
+                "Four strength sessions · 80 working sets for this week.",
+                "Muay Lao: Wednesday 30 December at 07:00 and Saturday 2 January at 15:00. Follow instructor-led training; no additional gym sessions."
+              ],
+              "workouts": {
+                "monday": {
+                  "name": "Arms & Shoulders",
+                  "icon": "flex",
+                  "warmup": "5–7 minutes",
+                  "duration": "55–60 minutes",
+                  "priority": "Lateral raise replaces reverse wrist curl.",
+                  "exercises": [
+                    {
+                      "name": "EZ-Bar Biceps Curl",
+                      "load": "10 kg/side",
+                      "sets": "3 × 8",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Alternating Incline Dumbbell Curl",
+                      "load": "10 kg/hand",
+                      "sets": "3 × 8/arm",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Hammer Curl",
+                      "load": "10 kg/hand",
+                      "sets": "2 × 10/arm",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Wrist Curl",
+                      "load": "10 kg/hand",
+                      "sets": "2 × 15",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Dumbbell Lateral Raise",
+                      "load": "4 kg/hand",
+                      "sets": "3 × 12",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Rope Triceps Pushdown",
+                      "load": "32.5 kg",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Overhead Cable Triceps Extension",
+                      "load": "25 kg",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Farmer's Carry",
+                      "load": "20 kg/hand",
+                      "sets": "2 × 45 s",
+                      "rest": "120 s",
+                      "transition": "60 s"
+                    }
+                  ]
+                },
+                "tuesday": {
+                  "name": "Legs & Core",
+                  "icon": "squat",
+                  "warmup": "7 minutes",
+                  "duration": "55–60 minutes",
+                  "priority": "Strong legs without excessive fatigue before Wednesday's Muay Lao lesson. Avoid training to failure.",
+                  "exercises": [
+                    {
+                      "name": "Smith Machine Squat",
+                      "load": "15 kg/side",
+                      "sets": "4 × 8",
+                      "rest": "120 s",
+                      "transition": "120 s"
+                    },
+                    {
+                      "name": "Romanian Deadlift",
+                      "load": "45 kg total",
+                      "sets": "3 × 8",
+                      "rest": "120 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Bulgarian Split Squat",
+                      "load": "8 kg/hand",
+                      "sets": "3 × 8/leg",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Seated Leg Press",
+                      "load": "Setting 60",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Standing Calf Raise",
+                      "load": "16 kg/hand",
+                      "sets": "3 × 15",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Hanging Knee Raise",
+                      "load": "Bodyweight",
+                      "sets": "2 × 15",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Forearm Plank",
+                      "load": "Bodyweight",
+                      "sets": "2 × 60 s",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    }
+                  ]
+                },
+                "thursday": {
+                  "name": "Chest & Shoulders",
+                  "icon": "press",
+                  "warmup": "7–8 minutes, including progressive bench press warm-up sets",
+                  "duration": "55–60 minutes",
+                  "priority": "Bench press is now the opening exercise. Use safety bars or a spotter, particularly with the increased weight.",
+                  "exercises": [
+                    {
+                      "name": "Barbell Bench Press",
+                      "load": "65 kg total",
+                      "sets": "3 × 6",
+                      "rest": "120 s",
+                      "transition": "120 s"
+                    },
+                    {
+                      "name": "Incline Dumbbell Press",
+                      "load": "18 kg/hand",
+                      "sets": "4 × 8",
+                      "rest": "120 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Seated Dumbbell Shoulder Press",
+                      "load": "14 kg/hand",
+                      "sets": "3 × 8",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Dumbbell Lateral Raise",
+                      "load": "4 kg/hand",
+                      "sets": "4 × 12",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Pectoral Fly Machine",
+                      "load": "Setting 54",
+                      "sets": "3 × 12",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Rope Triceps Pushdown",
+                      "load": "28.75 kg",
+                      "sets": "2 × 15",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Push-ups",
+                      "load": "Bodyweight",
+                      "sets": "1 × ~50",
+                      "rest": "—",
+                      "transition": "60 s",
+                      "tip": "Stop around 50."
+                    }
+                  ]
+                },
+                "friday": {
+                  "name": "Back, Biceps & Hamstrings",
+                  "icon": "pulldown",
+                  "warmup": "5–7 minutes",
+                  "duration": "55–60 minutes",
+                  "priority": "Optional: 3–5 minutes of light shadowboxing if you finish early. Keep your energy for Saturday's Muay Lao lesson.",
+                  "exercises": [
+                    {
+                      "name": "Lat Pulldown",
+                      "load": "Setting 60",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Seated Cable Row",
+                      "load": "25 kg",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Chest-Supported Dumbbell Row",
+                      "load": "14 kg/hand",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Rear Delt Fly",
+                      "load": "6 kg/hand",
+                      "sets": "3 × 12",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Leg Curl Machine",
+                      "sets": "3 × 10",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Incline Hammer Curl",
+                      "load": "10 kg/hand",
+                      "sets": "2 × 12/arm",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Neutral-Grip Dead Hang",
+                      "load": "Bodyweight",
+                      "sets": "2 × 45 s",
+                      "rest": "90 s",
+                      "transition": "60 s"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "title": "THE OPERATIVE",
+              "startDate": "2027-01-04",
+              "workouts": {
+                "monday": {
+                  "name": "Arms & Shoulders",
+                  "icon": "flex",
+                  "warmup": "5–7 minutes",
+                  "duration": "55–60 minutes",
+                  "priority": "Lateral raise replaces reverse wrist curl.",
+                  "exercises": [
+                    {
+                      "name": "EZ-Bar Biceps Curl",
+                      "load": "10 kg/side",
+                      "sets": "3 × 8",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Alternating Incline Dumbbell Curl",
+                      "load": "10 kg/hand",
+                      "sets": "3 × 8/arm",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Hammer Curl",
+                      "load": "10 kg/hand",
+                      "sets": "2 × 10/arm",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Wrist Curl",
+                      "load": "10 kg/hand",
+                      "sets": "2 × 15",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Dumbbell Lateral Raise",
+                      "load": "4 kg/hand",
+                      "sets": "3 × 12",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Rope Triceps Pushdown",
+                      "load": "32.5 kg",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Overhead Cable Triceps Extension",
+                      "load": "25 kg",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Farmer's Carry",
+                      "load": "20 kg/hand",
+                      "sets": "2 × 45 s",
+                      "rest": "120 s",
+                      "transition": "60 s"
+                    }
+                  ]
+                },
+                "tuesday": {
+                  "name": "Legs & Core",
+                  "icon": "squat",
+                  "warmup": "7 minutes",
+                  "duration": "55–60 minutes",
+                  "priority": "Strong legs without excessive fatigue before Wednesday's Muay Lao lesson. Avoid training to failure.",
+                  "exercises": [
+                    {
+                      "name": "Smith Machine Squat",
+                      "load": "15 kg/side",
+                      "sets": "4 × 8",
+                      "rest": "120 s",
+                      "transition": "120 s"
+                    },
+                    {
+                      "name": "Romanian Deadlift",
+                      "load": "45 kg total",
+                      "sets": "3 × 8",
+                      "rest": "120 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Bulgarian Split Squat",
+                      "load": "8 kg/hand",
+                      "sets": "3 × 8/leg",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Seated Leg Press",
+                      "load": "Setting 60",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Standing Calf Raise",
+                      "load": "16 kg/hand",
+                      "sets": "3 × 15",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Hanging Knee Raise",
+                      "load": "Bodyweight",
+                      "sets": "2 × 15",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Forearm Plank",
+                      "load": "Bodyweight",
+                      "sets": "2 × 60 s",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    }
+                  ]
+                },
+                "thursday": {
+                  "name": "Chest & Shoulders",
+                  "icon": "press",
+                  "warmup": "7–8 minutes, including progressive bench press warm-up sets",
+                  "duration": "55–60 minutes",
+                  "priority": "Bench press is now the opening exercise. Use safety bars or a spotter, particularly with the increased weight.",
+                  "exercises": [
+                    {
+                      "name": "Barbell Bench Press",
+                      "load": "65 kg total",
+                      "sets": "3 × 6",
+                      "rest": "120 s",
+                      "transition": "120 s"
+                    },
+                    {
+                      "name": "Incline Dumbbell Press",
+                      "load": "18 kg/hand",
+                      "sets": "4 × 8",
+                      "rest": "120 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Seated Dumbbell Shoulder Press",
+                      "load": "14 kg/hand",
+                      "sets": "3 × 8",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Dumbbell Lateral Raise",
+                      "load": "4 kg/hand",
+                      "sets": "4 × 12",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Pectoral Fly Machine",
+                      "load": "Setting 54",
+                      "sets": "3 × 12",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Rope Triceps Pushdown",
+                      "load": "28.75 kg",
+                      "sets": "2 × 15",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Push-ups",
+                      "load": "Bodyweight",
+                      "sets": "1 × ~50",
+                      "rest": "—",
+                      "transition": "60 s",
+                      "tip": "Stop around 50."
+                    }
+                  ]
+                },
+                "friday": {
+                  "name": "Back, Biceps & Hamstrings",
+                  "icon": "pulldown",
+                  "warmup": "5–7 minutes",
+                  "duration": "55–60 minutes",
+                  "priority": "Optional: 3–5 minutes of light shadowboxing if you finish early. Keep your energy for Saturday's Muay Lao lesson.",
+                  "exercises": [
+                    {
+                      "name": "Lat Pulldown",
+                      "load": "Setting 60",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Seated Cable Row",
+                      "load": "25 kg",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Chest-Supported Dumbbell Row",
+                      "load": "14 kg/hand",
+                      "sets": "3 × 10",
+                      "rest": "90 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Rear Delt Fly",
+                      "load": "6 kg/hand",
+                      "sets": "3 × 12",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Leg Curl Machine",
+                      "sets": "3 × 10",
+                      "rest": "60 s",
+                      "transition": "60 s"
+                    },
+                    {
+                      "name": "Incline Hammer Curl",
+                      "load": "10 kg/hand",
+                      "sets": "2 × 12/arm",
+                      "rest": "90 s",
+                      "transition": "90 s"
+                    },
+                    {
+                      "name": "Neutral-Grip Dead Hang",
+                      "load": "Bodyweight",
+                      "sets": "2 × 45 s",
+                      "rest": "90 s",
+                      "transition": "60 s"
+                    }
+                  ]
+                }
+              }
             }
           ]
         },
@@ -726,6 +1299,7 @@
         {
           "id": "activity-muay-lao-wednesday",
           "title": "Muay Lao class",
+          "training": true,
           "start": "07:00",
           "end": "08:00",
           "days": [
@@ -856,7 +1430,10 @@
             }
           ],
           "place": "college",
-          "classDaysOnly": true
+          "classDaysOnly": true,
+          "closedDates": [
+            "2027-01-02"
+          ]
         },
         {
           "id": "activity-saturday-teaching-2",
@@ -881,7 +1458,10 @@
             }
           ],
           "place": "college",
-          "classDaysOnly": true
+          "classDaysOnly": true,
+          "closedDates": [
+            "2027-01-02"
+          ]
         },
         {
           "id": "activity-sunday-teaching",
@@ -1003,6 +1583,7 @@
         {
           "id": "activity-muay-lao-saturday",
           "title": "Muay Lao class",
+          "training": true,
           "start": "15:00",
           "end": "16:00",
           "days": [
@@ -1049,6 +1630,16 @@
             {
               "name": "Read This 2",
               "room": "301",
+              "lessons": [
+                {
+                  "date": "2026-12-14",
+                  "title": "The Game"
+                },
+                {
+                  "date": "2026-12-21",
+                  "title": "The Missing Money"
+                }
+              ],
               "days": [
                 "monday"
               ],
@@ -1058,6 +1649,16 @@
             {
               "name": "Lets Talk 1",
               "room": "410",
+              "lessons": [
+                {
+                  "date": "2026-12-16",
+                  "title": "Page 53"
+                },
+                {
+                  "date": "2026-12-23",
+                  "title": "Pages 54–55: Good Manners"
+                }
+              ],
               "days": [
                 "wednesday"
               ],
@@ -1074,7 +1675,10 @@
               "finalExamDate": "2027-01-19"
             }
           ],
-          "place": "college"
+          "place": "college",
+          "closedDates": [
+            "2026-12-31"
+          ]
         },
         {
           "id": "activity-finish-class",
@@ -1089,7 +1693,10 @@
             "thursday"
           ],
           "icon": "finish",
-          "color": "blue"
+          "color": "blue",
+          "closedDates": [
+            "2026-12-31"
+          ]
         }
       ]
     },

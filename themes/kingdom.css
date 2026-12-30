@@ -1,0 +1,92 @@
+/* Kingdom theme: a royal blue and gold high-fantasy look. Night-stone desktop, parchment windows, gold-trimmed frames
+   and blue banners. Everything here is original artwork and styling; it only applies with <html data-theme="kingdom">. */
+[data-theme="kingdom"]{
+  --desk:#0b1226;--face:#dcc898;--field:#f5ebcf;--ink:#2a1a0a;--muted:#5e4a2e;--line:#a88d5a;
+  --title:linear-gradient(180deg,#2d55b8 0,#1f3c8c 55%,#152a66 100%);
+  --select:#1f3c8c;--select-ink:#fbe7a1;--optional:#8b2c12;
+  --gold:#c9a227;--gold-light:#f2cf5b;--gold-dark:#5a420c;
+  --raised:inset -1px -1px #4a3408,inset 1px 1px #fff4d2,inset -2px -2px #9a7a35,inset 2px 2px #ecd9a8;
+  --pressed:inset -1px -1px #fff4d2,inset 1px 1px #4a3408,inset -2px -2px #ecd9a8,inset 2px 2px #9a7a35;
+  --sunken:inset -1px -1px #fff4d2,inset 1px 1px #9a7a35,inset -2px -2px #ecd9a8,inset 2px 2px #4a3408;
+  /* Gold trim around every window, with a dark keyline and a soft shadow on the stone. */
+  --frame:0 0 0 2px var(--gold),0 0 0 3px #2b1f06,0 0 0 4px #e9c75a55,0 8px 22px #000a;
+  --amber:#b5541a;--mint:#2d7a3a;--blue:#1f4fb0;--lavender:#6a2c8f;
+  --tile:inset -2px -2px #0006,inset 2px 2px #fff5;
+  --kingdom-font:"Palatino Linotype","Book Antiqua",Palatino,"URW Palladio L",Georgia,serif
+}
+[data-theme="kingdom"] .icon--art .activity-art--default{display:none}
+[data-theme="kingdom"] .icon--art .activity-art--kingdom{display:block}
+[data-theme="kingdom"] .icon--kingdom-art svg{display:none}
+[data-theme="kingdom"] .icon--kingdom-art img:not(.activity-art--lock-in){display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;image-rendering:pixelated}
+[data-theme="kingdom"] .icon.icon--kingdom-art{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:hidden;background:none;box-shadow:none}
+[data-theme="kingdom"] .now-main .icon.icon--kingdom-art{width:144px;height:144px}
+[data-theme="kingdom"] #next-icon .icon.icon--kingdom-art,[data-theme="kingdom"] .item .icon.icon--kingdom-art{width:48px;height:48px}
+/* The base #next-icon tile color is an ID rule, so themed art needs an ID rule to drop it. */
+[data-theme="kingdom"] #next-icon .icon.icon--kingdom-art{background:none;box-shadow:none}
+[data-theme="kingdom"] .next-heading{color:var(--gold-dark)}
+[data-theme="kingdom"] .next-heading::after{border-top-color:var(--gold);box-shadow:0 1px #fff4d2}
+[data-theme="kingdom"] body{
+  font-family:var(--kingdom-font);
+  background-color:var(--desk);
+  /* Faint stone courses over a night sky that lightens toward the top. */
+  background-image:
+    repeating-linear-gradient(0deg,#ffffff07 0 1px,transparent 1px 48px),
+    repeating-linear-gradient(90deg,#ffffff05 0 1px,transparent 1px 96px),
+    radial-gradient(ellipse 120% 70% at 50% 0,#1f3270 0,#0b1226 70%);
+  background-attachment:fixed
+}
+[data-theme="kingdom"] :focus-visible{outline:2px dotted var(--select);outline-offset:-5px}
+
+/* Buttons: gilded parchment plates. */
+[data-theme="kingdom"] :is(.text-button,.week-arrows button,#back-today,#week-days button,.done-toggle,.workout-overview,.workout-close,.class-book,.class-audio,.class-students,.audio-track:not([aria-pressed="true"]),.audio-control){background:linear-gradient(180deg,#f0dfae,#d2b878)}
+[data-theme="kingdom"] .text-button:disabled{color:#8a7550;text-shadow:1px 1px #fff4d2}
+[data-theme="kingdom"] #week-days button[aria-pressed="true"]{background:var(--title)}
+@media (hover:hover){
+  [data-theme="kingdom"] :is(.text-button:not(:disabled),.week-arrows button,#back-today,#week-days button:not([aria-pressed="true"]),.done-toggle,.workout-overview,.workout-close,.class-book,.class-audio,.class-students,.audio-track:not([aria-pressed="true"]),.audio-control):hover{background:linear-gradient(180deg,#fff0c4,#e3c98a)}
+}
+
+/* Windows get the gold frame. */
+[data-theme="kingdom"] :is(.top,.now-card,.rules,#day-picker,.workout-page-header,.workout-intro,.exercise-dialog){box-shadow:var(--raised),var(--frame)}
+[data-theme="kingdom"] .top{margin-bottom:16px}
+[data-theme="kingdom"] #day-picker{box-shadow:var(--raised),var(--frame)}
+[data-theme="kingdom"] .timeline{box-shadow:var(--sunken),0 0 0 3px var(--face),var(--frame);margin-left:4px;margin-right:4px}
+[data-theme="kingdom"] .now-card,[data-theme="kingdom"] .rules{margin-bottom:16px}
+[data-theme="kingdom"] .exercise-dialog::backdrop{background:#050a1acc}
+
+/* Header: crest and a carved title. */
+[data-theme="kingdom"] .crest{display:block;flex:none;width:28px;height:32px;filter:drop-shadow(1px 1px 0 #2b1f06)}
+[data-theme="kingdom"] .top h1{font-size:19px;font-variant:small-caps;letter-spacing:.06em}
+
+/* Banners: title bars are blue cloth with gold lettering and a gold hem. */
+[data-theme="kingdom"] :is(.now-top,.rules summary,.exercise-dialog-header){color:var(--gold-light);text-shadow:1px 1px 0 #0a1433;border-bottom:2px solid var(--gold);font-variant:small-caps;letter-spacing:.05em}
+[data-theme="kingdom"] .exercise-dialog-header h2{letter-spacing:.04em}
+[data-theme="kingdom"] .toggle-icon{background:linear-gradient(180deg,#f0dfae,#d2b878)}
+[data-theme="kingdom"] .toggle-icon::after{border-top-color:var(--ink)}
+/* The live dot becomes a glowing gold gem. */
+[data-theme="kingdom"] .status-dot{width:11px;height:11px;transform:rotate(45deg);background:radial-gradient(circle at 35% 35%,#fff6c8,#f2cf5b 45%,#a67c12);box-shadow:0 0 6px #f2cf5baa}
+
+/* Now card */
+[data-theme="kingdom"] .now-main h3{font-variant:small-caps;letter-spacing:.02em}
+[data-theme="kingdom"] #now-bar{background:repeating-linear-gradient(90deg,var(--gold) 0 10px,transparent 10px 12px)}
+[data-theme="kingdom"] .now-progress{background:#2a1f0e}
+[data-theme="kingdom"] :is(.now-main,#next-icon,#workout-muscle) .icon:not(.icon--art,.icon--kingdom-art){box-shadow:var(--tile),0 0 0 2px var(--gold),0 0 0 3px #2b1f06}
+
+/* Timeline: a parchment ledger. */
+[data-theme="kingdom"] .phase h2{font-size:15px;font-variant:small-caps;letter-spacing:.06em;color:var(--select);border-bottom:3px double var(--gold)}
+[data-theme="kingdom"] .item.is-past{color:#8a7a5c}
+[data-theme="kingdom"] .item.is-current{background:var(--title);outline:1px solid var(--gold);outline-offset:-3px;box-shadow:0 0 0 1px #2b1f06}
+[data-theme="kingdom"] .item.is-current b::after{background:linear-gradient(180deg,#f7dc7a,#c9a227);color:#2a1a0a;font-variant:small-caps;letter-spacing:.04em;box-shadow:0 0 0 1px #5a420c}
+
+/* Tables */
+[data-theme="kingdom"] :is(.workout-table,.students-table) tbody tr:nth-child(even){background:#ecdcb2}
+[data-theme="kingdom"] :is(.workout-table td,.students-table td,.students-table tbody th){border-bottom-color:#cdb682}
+[data-theme="kingdom"] :is(.workout-table th,.students-table thead th){background:linear-gradient(180deg,#f0dfae,#d2b878)}
+[data-theme="kingdom"] .exercise-preview:hover{background:#ecdcb2}
+[data-theme="kingdom"] .workout-eyebrow{color:var(--select);font-variant:small-caps;text-transform:none;letter-spacing:.14em;font-size:15px}
+[data-theme="kingdom"] .workout-page h1{font-variant:small-caps}
+
+/* Workout day picker: a gilded drop-down button. */
+[data-theme="kingdom"] #workout-day,[data-theme="kingdom"] #workout-day:active{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='40' shape-rendering='crispEdges'%3E%3Crect width='26' height='40' fill='%234a3408'/%3E%3Crect width='25' height='39' fill='%23fff4d2'/%3E%3Crect x='1' y='1' width='24' height='38' fill='%239a7a35'/%3E%3Crect x='1' y='1' width='23' height='37' fill='%23ecd9a8'/%3E%3Crect x='2' y='2' width='22' height='36' fill='%23d9bd7e'/%3E%3Cpath d='M8 18h10l-5 5z' fill='%232a1a0a'/%3E%3C/svg%3E") right 2px center/26px 40px no-repeat,var(--field)}
+
+/* Settings window */
+[data-theme="kingdom"] .theme-option:has(input:checked){background:var(--title)}

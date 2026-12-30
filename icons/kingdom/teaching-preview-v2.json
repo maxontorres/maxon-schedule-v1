@@ -1,0 +1,7 @@
+{
+  "tool": "Built-in imagegen",
+  "purpose": "Corrected teaching preview; detached shelf removed",
+  "reference": "teaching-preview-v1.png",
+  "image": "teaching-preview-v2.png",
+  "prompt": "Edit the supplied pixel-art teaching avatar. Fix the erroneous small disconnected wooden shelf directly underneath the warrior's lowered right hand (on the viewer's LEFT at waist height). REMOVE that shelf completely. Repose ONLY his right arm and right hand so it reaches naturally toward the actual lectern on the viewer's RIGHT, resting his right gauntleted hand on the left edge of the ONE lectern's actual top beside the open book. The right arm should cross slightly in front of his waist if needed. There must be only ONE continuous lectern top, directly supported by the existing lectern pedestal. No floating shelves, no detached wood, no wood passing through his body.\nKeep the raised left hand teaching gesture unchanged. Preserve his exact face, black hair, beard, expression, blue-and-gold steel armor, boots, lion tabard, open book, existing ornate lectern, pixel-art style, colors and overall framing. No helmet, shield, or weapon. Preserve transparent background and remove any background haze. This is a precise anatomy/prop correction, not a redesign."
+}

@@ -1,0 +1,9 @@
+{
+  "tool": "Built-in imagegen",
+  "references": [
+    "warrior-avatar-v1.png",
+    "free-time.png"
+  ],
+  "image": "wake-up.png",
+  "prompt": "Use case: stylized-concept. Static transparent PNG icon for the Kingdom theme in a personal web app.\nInput image 1: approved warrior avatar, identity reference. Preserve the same adult man's warm tan skin, athletic build, tousled black hair with slate highlights, strong black brows, moustache and short stubble beard. Input image 2: existing Kingdom free-time icon, pixel-art style and blue/gold palette reference.\nShow this man waking up shirtless in bed, sitting upright against a cream pillow, yawning with eyes closed and both bare arms stretched overhead in a relaxed V. Both hands anatomically clear, full arms visible. Bare chest and shoulders, no shirt, no armor worn. Lower body fully covered by a royal-blue quilt with simple warm-gold edging. Sturdy warm-brown medieval wooden headboard with small carved golden lion medallion. Compact front three-quarter view, entire bed silhouette visible, large readable face and torso. A small simple golden rising sun motif above the headboard can signal morning. No room, no floor, no environment, no words, no frame, no weapons, no helmet, no shield. Do not add armor clutter.\nMatch the references' polished retro fantasy pixel art, Warcraft Alliance human warrior aesthetic, crisp stepped dark outlines and deliberate square pixel clusters, expressive face, carefully limited shades. No photographic or smooth painted rendering. Composition suitable for recognition at 48px and 144px. Actual transparent background, no glow or haze. One character, static illustration."
+}

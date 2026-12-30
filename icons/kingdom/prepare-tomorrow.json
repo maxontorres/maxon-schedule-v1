@@ -1,0 +1,8 @@
+{
+  "tool": "Built-in imagegen",
+  "purpose": "Kingdom-only evening activity icon",
+  "reference": "warrior-avatar-v1.png",
+  "image": "prepare-tomorrow.png",
+  "prompt": "Use case: stylized-concept. Create static transparent pixel-art preview for a Kingdom \"Prepare for tomorrow\" routine icon. Image1 is identity reference: preserve the same tan adult man, athletic body, tousled black hair/slate highlights, dark eyebrows, moustache and short stubble beard. Outfit: comfortable royal-blue tunic with narrow gold edging and small gold lion crest, dark trousers, brown boots; no armor, helmet, weapons or shield. Show him kneeling beside an open sturdy brown leather satchel, packing folded royal-blue clothing into it with both hands in a clear natural action. Satchel has simple warm-gold buckle. Beside the bag one compact neatly folded blue garment and a pair of simple brown spare training boots, all close together. Calm focused expression, face clearly visible looking toward bag. Compact readable silhouette for48\u2013144px, character and satchel dominate, no excess props. Three-quarter front view, entire kneeling body and bag visible with light padding. Match reference's polished retro fantasy pixel art, Warcraft Alliance blue/gold/brown palette, crisp stepped dark outlines, deliberate square pixel clusters, restrained shading. Actual transparent background, no room, floor, scenery, lettering, frame, glow or shadow haze. Not photoreal or smooth painting. One character, static PNG.",
+  "source": "prepare-tomorrow-preview-v1.png"
+}

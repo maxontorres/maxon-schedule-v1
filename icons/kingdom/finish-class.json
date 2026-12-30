@@ -1,0 +1,8 @@
+{
+  "tool": "Built-in imagegen",
+  "purpose": "Kingdom-only Finish class icon",
+  "reference": "finish-class-preview-v1.png",
+  "image": "finish-class.png",
+  "prompt": "Edit this mounted warrior pixel-art preview with exactly these changes:\n1. Add a royal-blue CAPE with warm-gold edging attached naturally behind the warrior's shoulder armor, streaming backward in the wind toward the horse's tail. Cape silhouette clearly visible, does not hide his face, armor, hands or horse anatomy.\n2. Change the black horse from walking to RUNNING IN A DYNAMIC GALLOP: body driving forward, forelegs reaching forward and hindlegs pushing backward in a believable suspended galloping stride; exactly four anatomically coherent legs with correct joints and hooves, no extra legs. Black mane and tail swept backward. Rider seated securely with a slight forward lean, hands holding reins and feet in stirrups.\nPreserve strict SIDE PROFILE facing the SAME direction as the supplied image. Preserve this exact man's tan face, tousled black hair, moustache and stubble, NO helmet, same blue-and-gold steel plate armor, black horse, brown saddle and bridle, royal-blue gold-trimmed lion saddlecloth. No shield, weapons, books or extra props. Entire horse including all hooves, tail and cape must fit inside image with clear padding, do not crop.\nMatch existing polished retro fantasy pixel-art style, crisp stepped outlines and deliberate square pixel clusters. Actual transparent background, no scenery, floor, ground, text, motion streaks, dust or glow. This is a STATIC PNG showing a running pose, not an animation.",
+  "source": "finish-class-preview-v2.png"
+}
