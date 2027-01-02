@@ -345,10 +345,14 @@ time,#now-time,#week-days strong{font-variant-numeric:tabular-nums}
 .workout-stats span{font-size:14px;color:var(--muted)}
 .workout-progress{max-width:480px;margin-top:20px}
 .workout-progress p{margin-bottom:6px;font-size:15px;font-weight:700}
+/* A finished session: a filled check and a label sitting on one unbroken bar. */
+.workout-progress .workout-complete-badge{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:20px;line-height:1.2}
+.workout-complete-badge svg{flex:none;width:26px;height:26px;padding:2px;background:var(--select);fill:none;stroke:var(--select-ink);stroke-width:3.5}
 .workout-page-header .workout-progress{display:none}
 .workout-progress-bar{display:flex;gap:3px;height:16px;padding:3px;background:var(--field);box-shadow:var(--sunken)}
 .workout-progress-bar span{flex:1}
 .workout-progress-bar .is-done{background:var(--select)}
+.is-complete .workout-progress-bar{gap:0}
 .workout-summary h2{font-size:clamp(20px,2.5vw,26px);line-height:1.2;margin-bottom:4px}
 #workout-muscle .icon{flex:none;width:48px;height:48px}
 #workout-muscle .workout-muscle-map{width:min(384px,50%);height:auto;aspect-ratio:1;background:none;box-shadow:none}
@@ -439,6 +443,8 @@ time,#now-time,#week-days strong{font-variant-numeric:tabular-nums}
   .workout-summary .workout-progress{display:none}
   .workout-page-header .workout-progress{display:block;flex:1;min-width:0;max-width:320px;margin:0;padding-right:4px}
   .workout-page-header .workout-progress p{margin-bottom:4px;font-size:14px;line-height:1.2;text-align:right}
+  .workout-page-header .workout-progress .workout-complete-badge{justify-content:flex-end;gap:7px;margin-bottom:5px;font-size:15px}
+  .workout-page-header .workout-complete-badge svg{width:18px;height:18px;padding:1px}
   .workout-intro{padding:16px}
   .workout-table{padding:0;background:none;box-shadow:none}
   .workout-table table,.workout-table tbody{display:block}
@@ -488,6 +494,14 @@ time,#now-time,#week-days strong{font-variant-numeric:tabular-nums}
   .item b,.item-details{grid-column:2}
   #week-days{gap:2px}
   #schedule-date{font-size:16px}
+}
+/* Small phones: room for the finished label beside the back button. */
+@media (max-width:385px){
+  .workout-page-header:has(.is-complete) .workout-close{padding:0 10px}
+}
+@media (max-width:365px){
+  .workout-page-header .workout-complete-badge svg{display:none}
+  .workout-page-header .workout-progress .workout-complete-badge{font-size:13px}
 }
 @media (max-width:360px){
   .shell{padding-left:8px;padding-right:8px}

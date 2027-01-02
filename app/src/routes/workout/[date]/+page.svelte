@@ -71,6 +71,7 @@
 	// Future sessions show the buttons too, switched off until the day comes.
 	const early = $derived(loggable && date > clock.today);
 	const doneCount = $derived(exercises.filter(({ name }) => isFinished(logged?.exercises?.[name])).length);
+	const sessionComplete = $derived(loggable && !early && doneCount === exercises.length);
 	const effortTitle = $derived(early ? `How was it? (opens ${formatClassDate(date)})` : 'How was it?');
 
 	let markFailed = $state.raw<{ date: Iso; name: string } | null>(null);
@@ -194,8 +195,12 @@
 <!-- Shown in the summary on wide screens, and in the sticky header on phones and tablets. -->
 {#snippet progress()}
 	{#if loggable && !early}
-		<div class="workout-progress">
-			<p>{doneCount === exercises.length ? 'All done' : `${doneCount} of ${exercises.length} done`}</p>
+		<div class={['workout-progress', sessionComplete && 'is-complete']}>
+			{#if sessionComplete}
+				<p class="workout-complete-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5 10 17l8.5-9.5" /></svg>Session complete</p>
+			{:else}
+				<p>{doneCount} of {exercises.length} done</p>
+			{/if}
 			<div class="workout-progress-bar" aria-hidden="true">
 				{#each exercises as exercise, index (index)}<span class={{ 'is-done': isFinished(logged?.exercises?.[exercise.name]) }}></span>{/each}
 			</div>

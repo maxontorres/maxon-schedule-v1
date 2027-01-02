@@ -54,13 +54,22 @@ test('shows the session, its totals and one button per training day', () => {
 test('the summary counts finished exercises, and only once the day has come', () => {
 	open('2030-01-14');
 	expect($('.workout-page-header .workout-progress p').textContent).toBe('0 of 2 done');
+	expect(document.querySelector('.workout-complete-badge')).toBeNull();
 	click(label('Hammer Curl: done'));
 	expect($('.workout-page-header .workout-progress p').textContent).toBe('1 of 2 done');
+	expect(document.querySelector('.workout-complete-badge')).toBeNull();
 	expect([...document.querySelectorAll('.workout-page-header .workout-progress-bar span')].map((part) => part.classList.contains('is-done'))).toEqual([true, false]);
 	click(label('Test Carry: done'));
-	expect($('.workout-page-header .workout-progress p').textContent).toBe('All done');
+	expect($('.workout-page-header .workout-complete-badge').textContent).toBe('Session complete');
+	expect($('.workout-summary .workout-complete-badge svg').getAttribute('aria-hidden')).toBe('true');
+	click(label('Test Carry: done'));
+	expect(document.querySelector('.workout-complete-badge')).toBeNull();
+	click(label('Test Carry: done'));
+	open('2030-01-14');
+	expect($('.workout-summary .workout-complete-badge')).not.toBeNull();
 	open('2030-01-16');
 	expect(document.querySelector('.workout-progress')).toBeNull();
+	expect(document.querySelector('.workout-complete-badge')).toBeNull();
 });
 
 test('the arrows change week and the week number follows', () => {

@@ -2,6 +2,8 @@
 	import { auth } from '#lib/data/auth.svelte.ts';
 	import { store } from '#lib/data/store.svelte.ts';
 	import NotificationSettings from '#lib/native/NotificationSettings.svelte';
+	import { forgetBooks } from '#lib/data/books.ts';
+	import AccountForms from './AccountForms.svelte';
 	import AlcoholSection from './AlcoholSection.svelte';
 	import BackupSection from './BackupSection.svelte';
 	import BooksSection from './BooksSection.svelte';
@@ -28,6 +30,7 @@
 		if (!force && store.sync.pending) { leaving = true; return; }
 		// First, so nothing private is left if the app is closed while signing out.
 		store.clear();
+		await forgetBooks();
 		await auth.signOut();
 	}
 </script>
@@ -92,6 +95,7 @@
 	<section class="panel" aria-labelledby="account-title">
 		<h2 id="account-title">Account</h2>
 		<p class="email">{auth.user?.email}</p>
+		<AccountForms />
 		{#if leaving}
 			<p class="problem" role="alert">{changes} {store.sync.pending === 1 ? 'has' : 'have'} not synced yet. Signing out deletes {store.sync.pending === 1 ? 'it' : 'them'} from this device.</p>
 			<p class="actions">

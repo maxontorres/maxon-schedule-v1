@@ -1,5 +1,5 @@
 import type { AuthError, Session, User } from '@supabase/supabase-js';
-import { sessionKey, supabase } from './supabase.ts';
+import { passwordMatches, sessionKey, supabase } from './supabase.ts';
 
 // The login saved on this device, read directly: asking the client waits for a token refresh, which hangs offline.
 function savedSession(): Session | null {
@@ -14,6 +14,10 @@ export function plainAuthError(error: AuthError | Error): string {
 	const { code, status, message } = error as AuthError;
 	if (code === 'invalid_credentials') return 'Wrong email or password.';
 	if (code === 'mfa_verification_failed' || code === 'mfa_challenge_expired') return 'That code is wrong or has expired. Try the newest one.';
+	if (code === 'same_password') return 'That is already your password. Choose a different one.';
+	if (code === 'email_exists') return 'Another account already uses that email.';
+	if (code === 'email_address_invalid') return "That email address can't be used.";
+	if (code === 'email_address_not_authorized') return "The server isn't allowed to send email to that address.";
 	if (status === 429) return 'Too many tries. Wait a minute and try again.';
 	if (!status || status >= 500) return "Can't reach the server. Check your connection and try again.";
 	return message;
@@ -51,6 +55,18 @@ class Auth {
 		const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 		if (error) throw new Error(plainAuthError(error));
 		this.#use(data.session);
+	}
+	// The server emails a link, and the old address stays until it is opened. Returns false if it changed at once.
+	async changeEmail(email: string): Promise<boolean> {
+		const { data, error } = await supabase.auth.updateUser({ email }, { emailRedirectTo: location.origin });
+		if (error) throw new Error(plainAuthError(error));
+		this.user = data.user;
+		return !!data.user.new_email;
+	}
+	async changePassword(current: string, password: string) {
+		if (!(await passwordMatches(this.user?.email ?? '', current))) throw new Error('Your current password is wrong.');
+		const { error } = await supabase.auth.updateUser({ password, current_password: current });
+		if (error) throw new Error(plainAuthError(error));
 	}
 	async #check(factorId: string, code: string) {
 		const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: code.replace(/\s/g, '') });

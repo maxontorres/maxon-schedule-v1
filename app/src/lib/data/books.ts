@@ -7,17 +7,50 @@ const bucket = () => supabase.storage.from('books');
 const objectPath = (path: string) => `${auth.user?.id}/${path}`;
 const isPage = (path: string) => /\.html?$/i.test(path);
 
-// A link that works for 12 hours, long enough for a class with audio.
+const linkHours = 12; // long enough for a class with audio
+// The same link is used again while it has hours left, as the browser only reuses a download from the same address.
+const links = new Map<string, { url: string; until: number }>();
 export async function bookUrl(path: string): Promise<string> {
-	const { data, error } = await bucket().createSignedUrl(objectPath(path), 12 * 60 * 60);
+	const key = objectPath(path), known = links.get(key);
+	if (known && known.until > Date.now()) return known.url;
+	const { data, error } = await bucket().createSignedUrl(key, linkHours * 3600);
 	if (error) throw new Error(/not.?found/i.test(error.message) ? 'This file is not uploaded yet. Upload your books in Settings.' : 'Could not open this file. Check your connection.');
+	links.set(key, { url: data.signedUrl, until: Date.now() + (linkHours / 2) * 3_600_000 });
 	return data.signedUrl;
+}
+
+// ---- Copies saved on this device, so big books open at once and offline. ----
+const savedBooks = 'agenda-books';
+const canSave = () => typeof caches !== 'undefined';
+const savedKey = (path: string) => `/saved-books/${objectPath(path).split('/').map(encodeURIComponent).join('/')}`;
+async function savedBook(path: string): Promise<Blob | null> {
+	if (!canSave()) return null;
+	try { return (await (await (await caches.open(savedBooks)).match(savedKey(path)))?.blob()) ?? null; } catch { return null; }
+}
+export async function countSaved(paths: string[]): Promise<number> {
+	return (await Promise.all(paths.map(savedBook))).filter(Boolean).length;
+}
+export async function saveBooks(paths: string[], onProgress: (progress: UploadProgress) => void = () => {}): Promise<void> {
+	if (!canSave()) throw new Error("This browser can't save books.");
+	const cache = await caches.open(savedBooks);
+	// Asks the browser not to clear the copies when space runs low.
+	await navigator.storage?.persist?.().catch(() => false);
+	for (const [done, path] of paths.entries()) {
+		onProgress({ done, total: paths.length });
+		const response = await fetch(await bookUrl(path));
+		if (!response.ok) throw new Error('Could not download a book. Check your connection and try again.');
+		try { await cache.put(savedKey(path), response); } catch { throw new Error('Could not save a book. Check your connection and the free space on this device.'); }
+	}
+}
+export async function forgetBooks(): Promise<void> {
+	links.clear();
+	if (canSave()) await caches.delete(savedBooks).catch(() => false);
 }
 // Storage serves pages as plain text, so a web page book is fetched and opened from this app instead.
 // Its "../console.css" links point at the files in static/.
 export async function pageUrl(path: string): Promise<string> {
-	const response = await fetch(await bookUrl(path));
-	if (!response.ok) throw new Error('Could not open this file. Check your connection.');
+	const saved = await savedBook(path), response = saved ?? await fetch(await bookUrl(path));
+	if (response instanceof Response && !response.ok) throw new Error('Could not open this file. Check your connection.');
 	const html = (await response.text()).replace(/((?:href|src)=")\.\.\//g, `$1${location.origin}/`);
 	const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
 	return url;
@@ -49,7 +82,8 @@ export async function openBook(path: string): Promise<void> {
 	const tab = native ? null : window.open('', '_blank');
 	if (tab) tab.document.title = 'Opening book…';
 	try {
-		const url = await (isPage(path) ? pageUrl(path) : bookUrl(path));
+		const saved = native || isPage(path) ? null : await savedBook(path);
+		const url = saved ? URL.createObjectURL(saved) : await (isPage(path) ? pageUrl(path) : bookUrl(path));
 		if (tab) {
 			tab.opener = null;
 			tab.location.replace(url);
@@ -99,7 +133,11 @@ export async function uploadBooks(files: Iterable<File>, onProgress: (progress: 
 		for (let next = waiting.shift(); next; next = waiting.shift()) {
 			const { error } = await bucket().upload(objectPath(next.path), next.file, { upsert: true, contentType: next.file.type || 'application/octet-stream' });
 			if (error) result.failed.push({ path: next.path, message: error.message });
-			else result.uploaded++;
+			else {
+				result.uploaded++;
+				// The copy on this device is of the old file.
+				if (canSave()) await caches.open(savedBooks).then((cache) => cache.delete(savedKey(next.path))).catch(() => false);
+			}
 			onProgress({ done: ++done, total });
 		}
 	};

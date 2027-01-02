@@ -157,10 +157,16 @@
 [data-theme="lock-in"] .workout-intro .workout-eyebrow{display:none}
 [data-theme="lock-in"] .workout-summary:has(.workout-muscle-map) h2{font-size:clamp(29px,3.8vw,42px)}
 [data-theme="lock-in"] .workout-stats strong{font-family:var(--heading-font);font-size:34px;font-weight:700}
+[data-theme="lock-in"] .workout-progress .workout-complete-badge{color:#f2fbff;font-family:var(--heading-font);font-size:26px;letter-spacing:.04em;text-transform:uppercase}
+[data-theme="lock-in"] .workout-complete-badge svg{border-radius:50%;background:#7fe3ff;stroke:#0b1a22;box-shadow:0 0 10px #00a2ff99}
+@media (max-width:960px){[data-theme="lock-in"] .workout-page-header .workout-progress .workout-complete-badge{font-size:17px}}
 [data-theme="lock-in"] .workout-progress-bar{height:12px;padding:0;background:none;box-shadow:none}
 /* Finished exercises light up like neon tubes: a near-white core, a bright blue edge and a glow. */
 [data-theme="lock-in"] .workout-progress-bar span:not(.is-done){background:#3a3f3c}
 [data-theme="lock-in"] .workout-progress-bar .is-done{background:linear-gradient(#00b7ff,#b8f6ff 50%,#00b7ff);box-shadow:0 0 4px #00d0ff,0 0 10px #00a2ff,0 0 20px #0084ffb3}
+/* A finished session is one long tube, so the bar itself lights up instead of its parts. */
+[data-theme="lock-in"] .is-complete .workout-progress-bar{border-radius:6px;background:linear-gradient(#00b7ff,#b8f6ff 50%,#00b7ff);box-shadow:0 0 4px #00d0ff,0 0 10px #00a2ff,0 0 20px #0084ffb3}
+[data-theme="lock-in"] .is-complete .workout-progress-bar .is-done{background:none;box-shadow:none}
 [data-theme="lock-in"] .workout-intro label{margin:14px 0 4px;font-size:14px}
 [data-theme="lock-in"] .workout-more>summary{display:flex;margin-top:8px;align-items:center;gap:8px;width:max-content;min-height:44px;font-weight:600;list-style:none;cursor:pointer}
 [data-theme="lock-in"] .workout-more>summary::-webkit-details-marker{display:none}
