@@ -30,6 +30,11 @@ time,#now-time,#week-days strong{font-variant-numeric:tabular-nums}
 .text-button{min-height:44px;padding:0 14px;font-size:14px}
 .top h1{display:flex;align-items:center;gap:8px}
 .crest{display:none}
+.top-title{display:flex;align-items:center;min-width:0}
+.alcohol-count{margin:0;font-size:14px;font-weight:700}
+/* The page name is for screen readers only. */
+.page-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-width:560px){.top:has(.alcohol-count){gap:6px}.alcohol-count{font-size:13px}.top:has(.alcohol-count) .top-actions{flex:none;flex-wrap:nowrap}.top:has(.alcohol-count) .top-actions button{padding-inline:8px}}
 .top-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
 
 /* Settings window: theme choice */
@@ -117,7 +122,9 @@ time,#now-time,#week-days strong{font-variant-numeric:tabular-nums}
 #week-days button strong{font-size:17px;font-weight:700}
 #week-days button.is-today span{text-decoration:underline}
 /* Holidays get a star in the corner and a red date. */
-#week-days button.is-holiday{position:relative}
+#week-days button{position:relative}
+#week-days:has(.day-maid) button{padding-top:18px}
+.day-maid{position:absolute;top:4px;left:0;right:0;text-align:center;font-size:11px;font-style:normal;line-height:1}
 #week-days button.is-holiday strong,#week-days button.is-holiday::before{color:var(--holiday,#a00000)}
 #week-days button.is-holiday::before{content:"★";position:absolute;top:1px;right:1px;font-size:10px;line-height:1}
 #week-days button.is-holiday[aria-pressed="true"]::before{color:var(--select-ink)}
@@ -150,26 +157,15 @@ time,#now-time,#week-days strong{font-variant-numeric:tabular-nums}
 .item.is-current b::after{content:"Now";margin-left:8px;padding:0 6px;background:#ffff00;color:#000;font-size:12px;font-weight:700;vertical-align:1px}
 .daily-check{margin:0 0 12px;padding:8px;background:var(--face);color:var(--ink);box-shadow:var(--raised)}
 .daily-check[hidden],.daily-status:empty{display:none}
-.daily-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.daily-buttons{display:grid;gap:6px}
 .daily-check .text-button{min-height:44px;padding:4px 8px;font-size:14px}
 .daily-check .text-button[aria-pressed="true"]{font-weight:700}
-.daily-weight{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}
-.daily-weight label{font-size:14px}
-.daily-weight .weight-help{display:grid;place-items:center;width:44px;padding:0;margin-right:auto}
-.weight-help svg{width:18px;height:18px;fill:currentColor}
 .weight-dialog{width:min(520px,calc(100% - 24px))}
 .weight-help-body{padding:16px;line-height:1.45}
 .weight-help-body h3{margin:16px 0 6px;font-size:16px}
 .weight-help-body h3:first-child{margin-top:0}
 .weight-help-body ul{margin:0;padding-left:20px}
 .weight-help-body li+li{margin-top:4px}
-.daily-weight .student-input{width:90px;min-width:0}
-.daily-alcohol form{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.daily-alcohol{margin-top:8px;font-size:14px}
-.daily-alcohol p{margin:0 0 8px}
-.daily-alcohol strong,.daily-alcohol span{display:block}
-.daily-alcohol strong{font-size:16px}
-.daily-alcohol .student-input{width:auto;min-width:0}
 .daily-status{margin:8px 0 0;font-size:14px}
 .training-done{margin-top:8px}
 .training-done[aria-pressed="true"]{font-weight:700}

@@ -1,4 +1,5 @@
 import type { Activity, Assignment, ExerciseEntry, ExerciseLogRow, Iso, Op, Student, WorkoutSessionRow } from '#lib/types.ts';
+import { shiftDay } from '#lib/domain/dates.ts';
 import { auth } from './auth.svelte.ts';
 import { stableId } from './ids.ts';
 import { store } from './store.svelte.ts';
@@ -86,6 +87,16 @@ export function setDaily(iso: Iso, patch: { food?: boolean; screens?: boolean; w
 export function setAlcoholFreeSince(since: Iso | null) {
 	const { timezone = 'Asia/Vientiane', timezone_label = 'Vientiane' } = store.tables.profiles[0] ?? {};
 	store.commit([{ table: 'profiles', kind: 'upsert', rows: [{ timezone, timezone_label, alcohol_free_since: since }] }]);
+}
+
+// Restarts the counter after this day, or turns it off with null. A later day is a new drink, so earlier ones stay
+// for the report. An earlier day is a correction, so the drinks after it go.
+export function setLastDrink(day: Iso | null) {
+	if (!day) { setAlcoholFreeSince(null); return; }
+	for (const { date } of store.tables.daily_checks.filter((row) => row.alcohol && row.date > day)) setDaily(date, { alcohol: false });
+	const since = store.routine?.alcoholFreeSince;
+	if (since && day >= since) setDaily(day, { alcohol: true });
+	else setAlcoholFreeSince(shiftDay(day, 1));
 }
 
 export function toggleTraining(activity: Activity, iso: Iso) {

@@ -204,7 +204,7 @@ describe('texts', () => {
 		const text = buildFitnessReport(routine, '2027-01-11', '2027-01-17', log, {});
 		for (const line of ['FITNESS REPORT · WEEK 2\r\nJan 11, 2027 – Jan 17, 2027', 'Gym sessions logged: 1 of 4', 'Exercises logged: 2 of 29', 'Ratings: 1 Easy, 1 Moderate, 0 not rated', 'Week before: 1 of 4 sessions, 1 of 29 exercises',
 			'- Tuesday, Jan 12: Legs & Core (whole session)', '- EZ-Bar Biceps Curl (Mon): 10 kg/side to 12.5 kg/side (+2.5 kg)', '- EZ-Bar Biceps Curl (Mon): 12.5 kg/side, try 15 kg/side', '     Note: Last set slow', '  Session note: Good energy',
-			'Body weight: 80 kg (−0.5 kg since Jan 4, 2027)', 'Food on target: 1 of 6 days', 'CLASSES: 0 of 2 done', '- Saturday, Jan 16: Muay Lao class · missed or not marked']) expect(text).toContain(line);
+			'Body weight: 80 kg (−0.5 kg since Jan 4, 2027)', 'CLASSES: 0 of 2 done', '- Saturday, Jan 16: Muay Lao class · missed or not marked']) expect(text).toContain(line);
 		const running = buildFitnessReport(routine, '2027-01-18', '2027-01-19', log, {});
 		for (const line of ['Week in progress', 'coming up', 'today, not logged yet']) expect(running).toContain(line);
 		const closed = buildFitnessReport(routine, '2026-12-28', '2027-01-03', log, {});

@@ -16,3 +16,6 @@ export function alcoholFree(since: Iso, drinks: Iso[], today: Iso): { current: n
 	}
 	return { current, best, total };
 }
+
+// The day before the current streak: the latest drink, or the day before counting began.
+export const lastDrink = (since: Iso | undefined, log: Log): Iso | undefined => since && (drinkDays(log).filter((iso) => iso >= since).at(-1) ?? shiftDay(since, -1));

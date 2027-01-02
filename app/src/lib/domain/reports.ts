@@ -225,11 +225,9 @@ export function buildFitnessReport(routine: Routine, monday: Iso, today: Iso, lo
 		}
 	}
 	// Today counts only once it is marked; last night's screens are marked the morning after.
-	const marked = (key: 'food' | 'screens') => {
-		const days = week.filter((iso) => iso < today || log[iso]?.daily?.[key]);
-		return days.length ? `${days.filter((iso) => log[iso]?.daily?.[key]).length} of ${days.length} ${key === 'food' ? 'days' : 'nights'}` : 'nothing to count yet';
-	};
-	if (monday <= today) block('DAILY CHECK', [`Body weight: ${weightText(monday, sunday, log)}`, `Food on target: ${marked('food')}`, `Screens off on time: ${marked('screens')}`, ...alcoholText(routine.alcoholFreeSince, week, today, log)]);
+	const nights = week.filter((iso) => iso < today || log[iso]?.daily?.screens);
+	const screensOff = nights.length ? `${nights.filter((iso) => log[iso]?.daily?.screens).length} of ${nights.length} nights` : 'nothing to count yet';
+	if (monday <= today) block('DAILY CHECK', [`Body weight: ${weightText(monday, sunday, log)}`, `Screens off on time: ${screensOff}`, ...alcoholText(routine.alcoholFreeSince, week, today, log)]);
 	const classes = allActivities(routine).filter((item) => item.training)
 		.flatMap((item) => week.filter((iso) => item.days.includes(weekdayOf(iso)) && !closedOnDate(item, iso)).map((iso) => ({ iso, title: item.title, done: trainingDone(item, iso, log) })))
 		.sort((a, b) => a.iso.localeCompare(b.iso));

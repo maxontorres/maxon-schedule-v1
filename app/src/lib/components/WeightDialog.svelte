@@ -13,9 +13,8 @@
 		</ul>
 		<h3>Log it</h3>
 		<ul>
-			<li>Type your weight in kg, for example 80.5, and tap Save.</li>
-			<li>It saves to the day you are viewing. Go back a day to fill in one you missed.</li>
-			<li>To remove a weight, clear the field and tap Save.</li>
+			<li>Choose the day, type your weight in kg, for example 80.5, and tap Save.</li>
+			<li>To remove a weight, tap Remove beside it in the list.</li>
 		</ul>
 		<h3>Read it</h3>
 		<ul>

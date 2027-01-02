@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { drinkDays, lastDrink } from '#lib/domain/alcohol.ts';
 import { beforeEach, expect, test, vi } from 'vitest';
 import type { Activity, Op, Tables } from '#lib/types.ts';
 
@@ -158,6 +159,23 @@ test('the alcohol-free start keeps the time zone, and older rows without the col
 	expect(store.routine).not.toHaveProperty('alcoholFreeSince');
 	await settle();
 	expect(server.tables.profiles).toEqual([{ user_id: 'u1', timezone: 'Europe/Madrid', timezone_label: 'Madrid', alcohol_free_since: null }]);
+});
+test('the last drink restarts the counter, can be corrected, and turns it off', async () => {
+	server.tables.profiles = [{ user_id: 'u1', timezone: 'Europe/Madrid', timezone_label: 'Madrid' }];
+	await store.reload();
+	const state = () => [store.routine?.alcoholFreeSince, drinkDays(store.log), lastDrink(store.routine?.alcoholFreeSince, store.log)];
+	expect(state()).toEqual([undefined, [], undefined]);
+	actions.setLastDrink('2026-12-31');
+	expect(state()).toEqual(['2027-01-01', [], '2026-12-31']);
+	actions.setLastDrink('2027-01-05');
+	actions.setLastDrink('2027-01-09');
+	expect(state()).toEqual(['2027-01-01', ['2027-01-05', '2027-01-09'], '2027-01-09']);
+	actions.setLastDrink('2027-01-07');
+	expect(state()).toEqual(['2027-01-01', ['2027-01-05', '2027-01-07'], '2027-01-07']);
+	actions.setLastDrink('2026-12-20');
+	expect(state()).toEqual(['2026-12-21', [], '2026-12-20']);
+	actions.setLastDrink(null);
+	expect(state()[2]).toBeUndefined();
 });
 test('a renamed exercise is not overwritten by a new one with its old name', () => {
 	actions.setTarget('2027-01-04', 'Press', '5 kg');

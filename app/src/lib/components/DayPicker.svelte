@@ -10,7 +10,7 @@
 	const holiday = $derived(holidayName(routine, iso));
 	const days = $derived(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((label, offset) => {
 		const day = shiftDay(mondayOf(iso), offset);
-		return { label, day, holiday: holidayName(routine, day) };
+		return { label, day, holiday: holidayName(routine, day), maid: routine.maidDays.includes(day) };
 	}));
 
 	function backToday() {
@@ -40,10 +40,10 @@
 	<p id="holiday-day" class="maid-day" hidden={!holiday}>{holiday ? `Holiday: ${holiday}` : ''}</p>
 	<p id="maid-day" class="maid-day" hidden={!routine.maidDays.includes(iso)}><span class="glyph glyph--maid" aria-hidden="true">{'🧹 '}</span>Maid comes</p>
 	<div id="week-days" role="group" aria-label="Select schedule day" bind:this={weekDays}>
-		{#each days as { label, day, holiday }}
-			<button type="button" value={day} class={{ 'is-today': day === today, 'is-holiday': !!holiday }} title={holiday}
-				aria-label="{formatFullDate(day)}{day === today ? ', today' : ''}{holiday ? `, holiday: ${holiday}` : ''}"
-				aria-pressed={day === iso} onclick={() => view.choose(day)}><span>{label}</span><strong>{Number(day.slice(-2))}</strong></button>
+		{#each days as { label, day, holiday, maid }}
+			<button type="button" value={day} class={{ 'is-today': day === today, 'is-holiday': !!holiday }} title={[holiday, maid && 'Maid comes'].filter(Boolean).join(' · ') || undefined}
+				aria-label="{formatFullDate(day)}{day === today ? ', today' : ''}{holiday ? `, holiday: ${holiday}` : ''}{maid ? ', maid comes' : ''}"
+				aria-pressed={day === iso} onclick={() => view.choose(day)}><span>{label}</span><strong>{Number(day.slice(-2))}</strong>{#if maid}<i class="glyph glyph--maid day-maid" aria-hidden="true">🧹</i>{/if}</button>
 		{/each}
 	</div>
 </section>

@@ -91,7 +91,7 @@ test.each([['schedule.json', base], ['changed routine', changed]])('week text, f
 	for (const monday of mondays) {
 		for (const trainingOnly of [false, true]) expect(buildWeekText(routine, monday, trainingOnly, log, targets)).toBe(v1.buildWeekText(old, monday, trainingOnly));
 		for (const today of ['2026-12-23', '2026-12-31', '2027-01-04', '2027-01-17', '2027-02-15'])
-			expect(buildFitnessReport(routine, monday, today, log, targets), `${monday} on ${today}`).toBe(v1.buildFitnessReport(old, monday, today));
+			expect(buildFitnessReport(routine, monday, today, log, targets), `${monday} on ${today}`).toBe(v1.buildFitnessReport(old, monday, today).replace(/Food on target: .*\r\n/, '')); // dropped after version 1
 	}
 	const text = buildRoutineText(routine, log);
 	expect(text).toBe(v1.buildRoutineText(old));

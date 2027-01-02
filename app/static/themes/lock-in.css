@@ -149,6 +149,9 @@
 [data-theme="lock-in"] .glyph--audio{--glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 1a7 7 0 0 0-7 7v6h4V8H3a5 5 0 0 1 10 0h-2v6h4V8a7 7 0 0 0-7-7z'/%3E%3C/svg%3E")}
 [data-theme="lock-in"] .glyph--students{--glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M5.5 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM0 14c0-3 2-5 5.5-5s5.500 2 5.500 5zM11 3a2.500 2.500 0 1 1 0 5zM12.500 14c0-2-.5-3.500-1.500-4.700 3 0 5 1.700 5 4.700z'/%3E%3C/svg%3E")}
 [data-theme="lock-in"] .glyph--maid{--glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M7 0h2v7h2l3 9H2l3-9h2z'/%3E%3C/svg%3E")}
+[data-theme="lock-in"] .day-maid{top:6px}
+[data-theme="lock-in"] .day-maid::before{display:block;width:12px;height:12px;margin:0 auto}
+[data-theme="lock-in"] #week-days button[aria-pressed="true"] .day-maid{color:var(--select-ink)}
 
 /* Workout page: a short summary, then straight to the exercises. */
 [data-theme="lock-in"] .workout-intro{display:flex;flex-wrap:wrap;padding:20px 24px 12px}

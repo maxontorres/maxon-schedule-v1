@@ -3,10 +3,12 @@
 	import { store } from '#lib/data/store.svelte.ts';
 	import NotificationSettings from '#lib/native/NotificationSettings.svelte';
 	import { drafts } from '../workout/drafts.svelte.ts';
+	import AlcoholSection from './AlcoholSection.svelte';
 	import BackupSection from './BackupSection.svelte';
 	import BooksSection from './BooksSection.svelte';
 	import ImportSection from './ImportSection.svelte';
 	import TwoFactorSection from './TwoFactorSection.svelte';
+	import WeightSection from './WeightSection.svelte';
 	import { applyTheme, currentTheme, themes, type Theme } from './theme.ts';
 
 	let theme = $state(currentTheme());
@@ -44,6 +46,7 @@
 	</header>
 
 	{#if importFirst}<ImportSection />{/if}
+	{#if store.ready && !store.empty}<WeightSection /><AlcoholSection />{/if}
 
 	<section class="panel" aria-labelledby="theme-title">
 		<h2 id="theme-title">Theme</h2>
