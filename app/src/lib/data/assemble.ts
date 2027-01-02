@@ -85,6 +85,7 @@ export function assembleRoutine(tables: Tables): Routine {
 	}));
 	return {
 		timezone: profile?.timezone ?? 'Asia/Vientiane', timezoneLabel: profile?.timezone_label ?? 'Vientiane',
+		...(profile?.alcohol_free_since && { alcoholFreeSince: profile.alcohol_free_since }),
 		maidDays: tables.maid_days.map((row) => row.date).sort(),
 		holidays: tables.holidays.map(({ date, name }) => ({ date, name })).sort((a, b) => a.date.localeCompare(b.date)),
 		plates: food?.plates ?? [], foodGroups: food?.food_groups ?? [], nutrition: food?.nutrition ?? [], sections
@@ -114,8 +115,8 @@ export function assembleLog(tables: Tables): Log {
 		const slug = slugs.get(row.activity_id);
 		if (slug) (day(row.date).training ??= {})[slug] = true;
 	}
-	for (const row of tables.daily_checks) if (row.food || row.screens || row.weight_kg) day(row.date).daily = {
-		...(row.food && { food: true }), ...(row.screens && { screens: true }), ...filled({ weight: row.weight_kg })
+	for (const row of tables.daily_checks) if (row.food || row.screens || row.weight_kg || row.alcohol) day(row.date).daily = {
+		...(row.food && { food: true }), ...(row.screens && { screens: true }), ...(row.alcohol && { alcohol: true }), ...filled({ weight: row.weight_kg })
 	};
 	return log;
 }

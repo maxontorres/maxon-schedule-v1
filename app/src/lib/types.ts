@@ -8,7 +8,7 @@ export type ActivityColor = 'amber' | 'mint' | 'blue' | 'lavender';
 
 // ---- Database rows (always complete: every column present, null where empty) ----
 type Owned = { user_id: string };
-export type ProfileRow = Owned & { timezone: string; timezone_label: string };
+export type ProfileRow = Owned & { timezone: string; timezone_label: string; alcohol_free_since: Iso | null };
 export type NutritionRow = Owned & { plates: Plate[]; food_groups: FoodGroup[]; nutrition: NutritionGroup[] };
 export type HolidayRow = Owned & { date: Iso; name: string };
 export type MaidDayRow = Owned & { date: Iso };
@@ -43,7 +43,7 @@ export type PlanExerciseRow = Owned & {
 export type WorkoutSessionRow = Owned & { id: string; date: Iso; note: string | null };
 export type ExerciseLogRow = Owned & { id: string; session_id: string; exercise_id: string; load: string | null; reps: string | null; effort: Effort | null; note: string | null };
 export type LoadTargetRow = Owned & { date: Iso; exercise_id: string; load: string };
-export type DailyCheckRow = Owned & { date: Iso; weight_kg: number | null; food: boolean; screens: boolean };
+export type DailyCheckRow = Owned & { date: Iso; weight_kg: number | null; food: boolean; screens: boolean; alcohol: boolean | null };
 export type ActivityCompletionRow = Owned & { activity_id: string; date: Iso };
 
 export interface Tables {
@@ -110,7 +110,7 @@ export interface Activity {
 }
 export interface Section { uuid: string; id: string; title: string; items: Activity[] }
 export interface Routine {
-	timezone: string; timezoneLabel: string; maidDays: Iso[]; holidays: { date: Iso; name: string }[];
+	timezone: string; timezoneLabel: string; alcoholFreeSince?: Iso; maidDays: Iso[]; holidays: { date: Iso; name: string }[];
 	plates: Plate[]; foodGroups: FoodGroup[]; nutrition: NutritionGroup[]; sections: Section[];
 }
 
@@ -118,7 +118,7 @@ export interface Routine {
 export interface ExerciseEntry { load?: string; reps?: string; effort?: Effort; note?: string }
 export interface DayLog {
 	note?: string; exercises?: Record<string, ExerciseEntry>; training?: Record<string, true>;
-	daily?: { food?: boolean; screens?: boolean; weight?: number };
+	daily?: { food?: boolean; screens?: boolean; weight?: number; alcohol?: boolean }; // alcohol: had a drink
 }
 export type Log = Record<Iso, DayLog>;
 export type Targets = Record<Iso, Record<string, string>>;

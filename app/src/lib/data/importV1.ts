@@ -67,7 +67,7 @@ export function importV1({ schedule, students = {}, places = [], books = [], wor
 		return found;
 	};
 
-	tables.profiles.push({ ...owned, timezone: schedule.timezone, timezone_label: schedule.timezoneLabel });
+	tables.profiles.push({ ...owned, timezone: schedule.timezone, timezone_label: schedule.timezoneLabel, alcohol_free_since: null });
 	tables.nutrition_content.push({ ...owned, plates: schedule.plates ?? [], food_groups: schedule.foodGroups ?? [], nutrition: schedule.nutrition ?? [] });
 	const once = <T>(rows: T[], key: (row: T) => string) => [...new Map(rows.map((row) => [key(row), row])).values()];
 	for (const { date, name } of once(schedule.holidays ?? [], (row) => row.date)) { checkDate(date, 'A holiday'); tables.holidays.push({ ...owned, date, name }); }
@@ -184,7 +184,7 @@ export function importV1({ schedule, students = {}, places = [], books = [], wor
 		const weight = Number(entry.daily?.weight) || null, valid = weight !== null && weight >= 30 && weight <= 300;
 		if (weight && !valid) warnings.push(`The body weight on ${date} is not between 30 and 300 kg. It was left out.`);
 		if (entry.daily?.food || entry.daily?.screens || valid) tables.daily_checks.push({
-			...owned, date, food: !!entry.daily?.food, screens: !!entry.daily?.screens, weight_kg: valid ? Math.round(weight * 10) / 10 : null
+			...owned, date, food: !!entry.daily?.food, screens: !!entry.daily?.screens, weight_kg: valid ? Math.round(weight * 10) / 10 : null, alcohol: null
 		});
 	}
 	for (const [date, loads] of Object.entries(targets)) for (const [name, load] of Object.entries(loads)) if (load) tables.load_targets.push({ ...owned, date, exercise_id: exerciseId(name), load });

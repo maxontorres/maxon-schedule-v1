@@ -134,6 +134,31 @@ test('empty logs, sessions, targets and daily checks are removed', async () => {
 	await settle();
 	for (const name of ['workout_sessions', 'exercise_logs', 'load_targets', 'daily_checks']) expect(server.tables[name], name).toEqual([]);
 });
+test('a drink and the other daily checks do not erase each other', async () => {
+	const { setDaily } = actions, day = '2027-01-04';
+	setDaily(day, { alcohol: true });
+	expect(store.log[day].daily).toEqual({ alcohol: true });
+	setDaily(day, { weight: 80 });
+	setDaily(day, { food: true });
+	expect(store.log[day].daily).toEqual({ alcohol: true, weight: 80, food: true });
+	setDaily(day, { alcohol: false });
+	expect(store.log[day].daily).toEqual({ weight: 80, food: true });
+	setDaily(day, { weight: null, food: false });
+	expect(store.tables.daily_checks).toEqual([]);
+});
+test('the alcohol-free start keeps the time zone, and older rows without the columns still load', async () => {
+	server.tables.profiles = [{ user_id: 'u1', timezone: 'Europe/Madrid', timezone_label: 'Madrid' }];
+	server.tables.daily_checks = [{ user_id: 'u1', date: '2027-01-04', weight_kg: 80, food: false, screens: false }];
+	await store.reload();
+	expect(store.routine).not.toHaveProperty('alcoholFreeSince');
+	expect(store.log['2027-01-04'].daily).toEqual({ weight: 80 });
+	actions.setAlcoholFreeSince('2027-01-01');
+	expect(store.routine).toMatchObject({ alcoholFreeSince: '2027-01-01', timezone: 'Europe/Madrid', timezoneLabel: 'Madrid' });
+	actions.setAlcoholFreeSince(null);
+	expect(store.routine).not.toHaveProperty('alcoholFreeSince');
+	await settle();
+	expect(server.tables.profiles).toEqual([{ user_id: 'u1', timezone: 'Europe/Madrid', timezone_label: 'Madrid', alcohol_free_since: null }]);
+});
 test('a renamed exercise is not overwritten by a new one with its old name', () => {
 	actions.setTarget('2027-01-04', 'Press', '5 kg');
 	const [press] = store.tables.exercises;

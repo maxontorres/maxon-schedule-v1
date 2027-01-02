@@ -71,14 +71,21 @@ export function setTarget(iso: Iso, name: string, load: string | null) {
 	else if (store.tables.load_targets.some((row) => row.date === iso && row.exercise_id === exercise.id)) store.commit([{ table: 'load_targets', kind: 'delete', rows: [key] }]);
 }
 
-export function setDaily(iso: Iso, patch: { food?: boolean; screens?: boolean; weight?: number | null }) {
+export function setDaily(iso: Iso, patch: { food?: boolean; screens?: boolean; weight?: number | null; alcohol?: boolean }) {
 	const found = store.tables.daily_checks.find((row) => row.date === iso);
 	const row = {
 		date: iso, food: patch.food ?? found?.food ?? false, screens: patch.screens ?? found?.screens ?? false,
-		weight_kg: patch.weight === undefined ? found?.weight_kg ?? null : patch.weight || null
+		weight_kg: patch.weight === undefined ? found?.weight_kg ?? null : patch.weight || null,
+		alcohol: (patch.alcohol ?? found?.alcohol) || null
 	};
-	if (row.food || row.screens || row.weight_kg) store.commit([{ table: 'daily_checks', kind: 'upsert', rows: [row] }]);
+	if (row.food || row.screens || row.weight_kg || row.alcohol) store.commit([{ table: 'daily_checks', kind: 'upsert', rows: [row] }]);
 	else if (found) store.commit([{ table: 'daily_checks', kind: 'delete', rows: [{ date: iso }] }]);
+}
+
+// The first alcohol-free day, or null to turn the counter off. Days with a drink are kept.
+export function setAlcoholFreeSince(since: Iso | null) {
+	const { timezone = 'Asia/Vientiane', timezone_label = 'Vientiane' } = store.tables.profiles[0] ?? {};
+	store.commit([{ table: 'profiles', kind: 'upsert', rows: [{ timezone, timezone_label, alcohol_free_since: since }] }]);
 }
 
 export function toggleTraining(activity: Activity, iso: Iso) {

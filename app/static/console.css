@@ -164,6 +164,12 @@ time,#now-time,#week-days strong{font-variant-numeric:tabular-nums}
 .weight-help-body ul{margin:0;padding-left:20px}
 .weight-help-body li+li{margin-top:4px}
 .daily-weight .student-input{width:90px;min-width:0}
+.daily-alcohol form{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.daily-alcohol{margin-top:8px;font-size:14px}
+.daily-alcohol p{margin:0 0 8px}
+.daily-alcohol strong,.daily-alcohol span{display:block}
+.daily-alcohol strong{font-size:16px}
+.daily-alcohol .student-input{width:auto;min-width:0}
 .daily-status{margin:8px 0 0;font-size:14px}
 .training-done{margin-top:8px}
 .training-done[aria-pressed="true"]{font-weight:700}

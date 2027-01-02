@@ -1,4 +1,5 @@
 import type { Activity, Effort, Exercise, ExerciseEntry, Food, Iso, Log, Routine, Targets, Workout } from '#lib/types.ts';
+import { alcoholFree, dayCount, drinkDays } from './alcohol.ts';
 import { dayNameOf, dayTitle, formatClassDate, formatWeekTextDate, shiftDay, weekdayOf, weekdays, weekNumber } from './dates.ts';
 import { activeCourses, allActivities, closedOnDate, formatExamDate, formatScheduleTime, holidayName, offOnDate, routineTimeLabel } from './schedule.ts';
 import {
@@ -228,13 +229,22 @@ export function buildFitnessReport(routine: Routine, monday: Iso, today: Iso, lo
 		const days = week.filter((iso) => iso < today || log[iso]?.daily?.[key]);
 		return days.length ? `${days.filter((iso) => log[iso]?.daily?.[key]).length} of ${days.length} ${key === 'food' ? 'days' : 'nights'}` : 'nothing to count yet';
 	};
-	if (monday <= today) block('DAILY CHECK', [`Body weight: ${weightText(monday, sunday, log)}`, `Food on target: ${marked('food')}`, `Screens off on time: ${marked('screens')}`]);
+	if (monday <= today) block('DAILY CHECK', [`Body weight: ${weightText(monday, sunday, log)}`, `Food on target: ${marked('food')}`, `Screens off on time: ${marked('screens')}`, ...alcoholText(routine.alcoholFreeSince, week, today, log)]);
 	const classes = allActivities(routine).filter((item) => item.training)
 		.flatMap((item) => week.filter((iso) => item.days.includes(weekdayOf(iso)) && !closedOnDate(item, iso)).map((iso) => ({ iso, title: item.title, done: trainingDone(item, iso, log) })))
 		.sort((a, b) => a.iso.localeCompare(b.iso));
 	block(`CLASSES: ${classes.filter((entry) => entry.done).length} of ${classes.length} done`, classes.map((entry) =>
 		`- ${formatWeekTextDate(entry.iso)}: ${entry.title} · ${entry.done ? 'done' : entry.iso > today ? 'coming up' : entry.iso === today ? 'today, not marked yet' : 'missed or not marked'}`));
 	return lines.join('\r\n').trimEnd();
+}
+// The week's finished days, and the streak as the week ended. Nothing when the counter is off or started later.
+function alcoholText(since: Iso | undefined, week: Iso[], today: Iso, log: Log): string[] {
+	const sunday = week[6];
+	if (!since || since > sunday) return [];
+	const drinks = drinkDays(log).filter((iso) => iso <= sunday), days = week.filter((iso) => iso >= since && iso < today);
+	const { current } = alcoholFree(since, drinks, today > sunday ? shiftDay(sunday, 1) : today);
+	const counted = days.length ? `${days.filter((iso) => !drinks.includes(iso)).length} of ${dayCount(days.length)}` : 'nothing to count yet';
+	return [`Alcohol-free: ${counted} · streak ${dayCount(current)}`];
 }
 // The week's latest weight, against the last one from before the week.
 function weightText(monday: Iso, sunday: Iso, log: Log): string {
