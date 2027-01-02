@@ -47,6 +47,25 @@ export function parseLoad(text: string | null | undefined): Load | null {
 export function formatLoad(load: Load): string {
 	return `${load.prefix}${Math.round(load.value * 100) / 100}${load.unit && ` ${load.unit}`}`;
 }
+// The unit a typed weight gets. "15 kg/side + 9 kg" keeps its first unit; Bodyweight or no load at all starts in kg.
+export function loadUnit(load: string | undefined): string {
+	return parseLoad(load)?.unit ?? /^[\d.]+\s*(kg(?:\/(?:side|hand)| total)?)/i.exec(load ?? '')?.[1].toLowerCase() ?? 'kg';
+}
+// A typed number as a load like the one it replaces, or null when it is not a weight.
+export function typedLoad(load: string | undefined, typed: string): string | null {
+	const value = typed.trim().replace(',', '.');
+	return /^\d+(\.\d+)?$/.test(value) && Number(value) > 0 ? formatLoad({ prefix: parseLoad(load)?.prefix ?? '', value: Number(value), unit: loadUnit(load) }) : null;
+}
+// Estimated weight of the empty bar, in kg.
+const barWeights: Partial<Record<string, number>> = { 'EZ-Bar Biceps Curl': 10 };
+// Both sides plus the bar, for a "kg/side" load on a bar with an estimate.
+export function totalWeightText(name: string, text: string | undefined): string {
+	const bar = barWeights[name];
+	const load = parseLoad(text);
+	if (!bar || load?.unit !== 'kg/side') return '';
+	const total = formatLoad({ prefix: '', value: load.value * 2 + bar, unit: 'kg' });
+	return `Total weight: about ${total} (2 × ${formatLoad({ ...load, unit: 'kg' })} + bar, estimated at ${bar} kg).`;
+}
 // Offered steps by unit, then the suggested one.
 const loadSteps: Record<string, [number[], number]> = {
 	'kg/hand': [[1, 2, 4], 2], 'kg/side': [[1.25, 2.5, 5], 2.5], 'kg total': [[2.5, 5, 10], 5], kg: [[1.25, 2.5, 5], 1.25]
@@ -73,7 +92,9 @@ export function progressExercise(activity: Activity, iso: Iso, exercise: Exercis
 	for (const date of Object.keys(log).sort()) {
 		if (date < plans[index].startDate || date >= iso || dayNameOf(date) !== day) continue;
 		const done = log[date].exercises?.[exercise.name];
-		if (fixed || !done || !(done.load || done.reps)) continue;
+		if (!done || !(done.load || done.reps)) continue;
+		// Bodyweight and the like stay as they are, unless a weight was added that day.
+		if (fixed && !load && !parseLoad(done.load)) continue;
 		// The weight actually used is the new starting point. A bare number keeps the target's unit.
 		const used = parseLoad(done.load);
 		if (used) {
@@ -85,12 +106,12 @@ export function progressExercise(activity: Activity, iso: Iso, exercise: Exercis
 		due = done.effort === 'easy' || moderates >= 2;
 		last = { date, load: load ? formatLoad(load) : '', effort: done.effort };
 	}
-	if (!load) return { load: exercise.load, change: exercise.change, moderates, last };
 	const picked = parseLoad(targets[iso]?.[exercise.name]);
+	if (!load) return picked ? { load: formatLoad(picked), picked: formatLoad(picked), moderates, last } : { load: exercise.load, change: exercise.change, moderates, last };
 	const result: Omit<ProgressExercise, 'name'> = {
 		load: last ? formatLoad(load) : exercise.load, change: last ? undefined : exercise.change, moderates, last, increase: due ? load : null
 	};
-	if (due && picked) {
+	if (picked) {
 		result.load = result.picked = formatLoad(picked);
 		if (picked.value !== load.value) result.change = stepText(load, picked.value - load.value);
 	}
@@ -108,7 +129,7 @@ export function nextTargetText(activity: Activity, iso: Iso, name: string, done:
 	const exercise = workoutForDate(activity, next).workout?.exercises.find((entry) => entry.name === name);
 	if (!exercise) return '';
 	const { load, moderates, increase } = progressExercise(activity, next, exercise, log, {});
-	if (!load) return 'Tap Edit log to add the weight you used.';
+	if (!load) return 'Tap Edit weights to add what you used.';
 	if (!parseLoad(load)) return 'Next time: same target.';
 	if (increase) return `Next time: time to increase. Try ${raiseLoad(increase, stepsFor(increase)[1])}.`;
 	if (done.effort === 'moderate' && moderates === 1) return `Next time: ${load}. One more Moderate and it's time to increase.`;

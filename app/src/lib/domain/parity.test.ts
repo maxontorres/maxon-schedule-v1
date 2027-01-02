@@ -130,7 +130,19 @@ test('dates and art maps match version 1', () => {
 	expect(formatFullDate('2026-12-31')).toBe(formatDayHeading('2026-12-31', '2027-02-01'));
 	expect(formatClock(new Date('2026-12-08T17:05:00Z'), 'Asia/Vientiane')).toBe(v1Text("nowTimeFormatter.format(new Date('2026-12-08T17:05:00Z'))"));
 	const rooted = (name: string) => JSON.parse(JSON.stringify(v1Text(name)).replaceAll('"icons/', '"/icons/'));
-	expect(plain(activityArt)).toEqual(rooted('activityArt'));
-	expect(plain(exerciseArt)).toEqual(rooted('exerciseArt'));
-	expect(plain(muscleGroupArt)).toEqual(rooted('muscleGroupArt'));
+	// The app intentionally extends version 1 with a Lock In sleeping avatar and revised muscle maps.
+	const expectedActivityArt = rooted('activityArt');
+	expectedActivityArt.moon.lockIn = '/icons/lock-in/sleep.png';
+	expect(plain(activityArt)).toEqual(expectedActivityArt);
+	const expectedExerciseArt = rooted('exerciseArt');
+	expectedExerciseArt['Chest-Supported Dumbbell Row'] = {
+		src: '/icons/chest-supported-dumbbell-row.gif',
+		still: '/icons/chest-supported-dumbbell-row.png',
+		alt: 'Avatar lying chest-down on an incline bench, rowing two dumbbells with palms facing inward and lowering them under control'
+	};
+	expect(plain(exerciseArt)).toEqual(expectedExerciseArt);
+	const expectedMuscleArt = rooted('muscleGroupArt');
+	expectedMuscleArt.flex.alt = 'Front and back views with biceps, triceps, forearms and shoulders highlighted in red';
+	expectedMuscleArt.pulldown.alt = 'Front and back views with back, rear shoulders, biceps, forearms and hamstrings highlighted in red';
+	expect(plain(muscleGroupArt)).toEqual(expectedMuscleArt);
 });

@@ -33,12 +33,11 @@
 [data-theme="lock-in"] .now-main h3{font-size:clamp(31px,9.9vw,40px)}
 [data-theme="lock-in"] .workout-page h1{font-size:clamp(31px,4.4vw,48px)}
 [data-theme="lock-in"] #schedule-date{font-size:20px}
-[data-theme="lock-in"] #workout-muscle{font-size:clamp(22px,2.75vw,31px)}
+[data-theme="lock-in"] .workout-summary h2{font-size:clamp(24px,2.75vw,30px)}
 [data-theme="lock-in"] :is(.top h1,.rules summary){font-size:18px}
 [data-theme="lock-in"] .now-top h2{font-size:17px}
 [data-theme="lock-in"] :is(#nutrition-details h3,.audio-cd h3){font-size:16px}
 [data-theme="lock-in"] .exercise-dialog-header h2{font-size:24px}
-[data-theme="lock-in"] .workout-log h2{font-size:22px}
 [data-theme="lock-in"] .exercise-detail-info h3{font-size:20px}
 @media (max-width:600px){[data-theme="lock-in"] .exercise-dialog-header h2{font-size:20px}}
 @media (max-width:560px){[data-theme="lock-in"] #schedule-date{font-size:18px}}
@@ -106,7 +105,7 @@
 [data-theme="lock-in"] .student-input.is-invalid{background:var(--header);box-shadow:0 0 0 3px var(--ink)}
 
 /* ---- Layout: panels are told apart by lightness; only things you can tap keep an outline. ---- */
-[data-theme="lock-in"] :is(.top,.now-card,.rules,.workout-intro,.workout-log,.exercise-dialog,.audio-deck,.workout-table,.workout-table th){box-shadow:none}
+[data-theme="lock-in"] :is(.top,.now-card,.rules,.workout-intro,.exercise-dialog,.audio-deck,.workout-table,.workout-table th){box-shadow:none}
 [data-theme="lock-in"] :is(#day-picker,.workout-page-header){box-shadow:0 8px 12px -6px #000c}
 [data-theme="lock-in"] .timeline{box-shadow:0 0 0 5px var(--face)}
 
@@ -154,16 +153,16 @@
 [data-theme="lock-in"] #week-days button[aria-pressed="true"] .day-maid{color:var(--select-ink)}
 
 /* Workout page: a short summary, then straight to the exercises. */
-[data-theme="lock-in"] .workout-intro{display:flex;flex-wrap:wrap;padding:20px 24px 12px}
-[data-theme="lock-in"] .workout-intro>*{flex:0 0 100%;min-width:0}
+[data-theme="lock-in"] .workout-intro{padding-bottom:8px}
 [data-theme="lock-in"] .workout-intro .workout-eyebrow{display:none}
-[data-theme="lock-in"] #workout-muscle{margin:10px 0 8px}
-[data-theme="lock-in"] #workout-muscle .workout-muscle-map{width:80px;height:80px;box-shadow:none}
-[data-theme="lock-in"] .workout-intro>:is(.workout-total,.workout-duration){display:block;flex:0 0 auto;font-size:15px;color:var(--ink)}
-[data-theme="lock-in"] .workout-duration:not(:empty)::before{content:"\00a0· "}
+[data-theme="lock-in"] .workout-summary:has(.workout-muscle-map) h2{font-size:clamp(29px,3.8vw,42px)}
+[data-theme="lock-in"] .workout-stats strong{font-family:var(--heading-font);font-size:34px;font-weight:700}
+[data-theme="lock-in"] .workout-progress-bar{height:12px;padding:0;background:none;box-shadow:none}
+/* Finished exercises light up like neon tubes: a near-white core, a bright blue edge and a glow. */
+[data-theme="lock-in"] .workout-progress-bar span:not(.is-done){background:#3a3f3c}
+[data-theme="lock-in"] .workout-progress-bar .is-done{background:linear-gradient(#00b7ff,#b8f6ff 50%,#00b7ff);box-shadow:0 0 4px #00d0ff,0 0 10px #00a2ff,0 0 20px #0084ffb3}
 [data-theme="lock-in"] .workout-intro label{margin:14px 0 4px;font-size:14px}
-[data-theme="lock-in"] .workout-plan-status{margin-top:12px;font-size:14px;font-weight:400;color:var(--muted)}
-[data-theme="lock-in"] .workout-more>summary{display:flex;align-items:center;gap:8px;width:max-content;min-height:44px;font-weight:600;list-style:none;cursor:pointer}
+[data-theme="lock-in"] .workout-more>summary{display:flex;margin-top:8px;align-items:center;gap:8px;width:max-content;min-height:44px;font-weight:600;list-style:none;cursor:pointer}
 [data-theme="lock-in"] .workout-more>summary::-webkit-details-marker{display:none}
 [data-theme="lock-in"] .workout-more>summary::after{content:"";border:6px solid transparent;border-top-color:currentColor;transform:translateY(3px)}
 [data-theme="lock-in"] .workout-more[open]>summary::after{border-top-color:transparent;border-bottom-color:currentColor;transform:translateY(-3px)}
@@ -176,45 +175,27 @@
 [data-theme="lock-in"] .workout-table :is(td.load,td.sets) .value{font-family:var(--heading-font);font-size:28px;font-weight:700;line-height:1.15}
 [data-theme="lock-in"] .workout-table .change{width:fit-content;max-width:100%}
 @media (min-width:961px){
-  [data-theme="lock-in"] .workout-table td{padding:14px 16px;vertical-align:middle}
-  [data-theme="lock-in"] .exercise-illustration{height:120px}
   [data-theme="lock-in"] .workout-table td.sets{white-space:nowrap}
 }
 @media (max-width:960px){
-  [data-theme="lock-in"] .workout-intro{padding:16px 16px 8px}
   [data-theme="lock-in"] .workout-session{margin-top:12px}
   [data-theme="lock-in"] .workout-table{background:none}
-  [data-theme="lock-in"] .workout-table tbody tr{grid-template-columns:92px minmax(0,5fr) minmax(0,4fr);grid-template-rows:auto auto 1fr;gap:10px 12px;margin-bottom:10px;padding:14px;background:var(--face);box-shadow:none}
-  [data-theme="lock-in"] .workout-table td.num{grid-area:1 / 1;z-index:1;justify-self:start;align-self:start;pointer-events:none}
-  [data-theme="lock-in"] .workout-table td.illustration{grid-area:1 / 1 / span 3 / auto}
-  [data-theme="lock-in"] .exercise-illustration{height:124px}
-  [data-theme="lock-in"] .workout-table td.illustration{padding-top:16px}
-  [data-theme="lock-in"] .workout-table .student-input{min-width:0}
-  [data-theme="lock-in"] .workout-table td.name{grid-area:1 / 2 / auto / -1}
-  [data-theme="lock-in"] .workout-table td.load{grid-area:2 / 2}
-  [data-theme="lock-in"] .workout-table td.sets{grid-area:2 / 3}
-  [data-theme="lock-in"] .workout-table td.rest{grid-area:3 / 2}
-  [data-theme="lock-in"] .workout-table td.transition{grid-area:3 / 3}
+  [data-theme="lock-in"] .workout-table tbody tr{margin-bottom:10px;padding:14px;background:var(--face);box-shadow:none}
   [data-theme="lock-in"] .workout-table td:is(.rest,.transition){font-size:16px;font-weight:600}
   [data-theme="lock-in"] .workout-table :is(td.load,td.sets) .value{font-size:24px}
-  [data-theme="lock-in"] .workout-table td[data-label]::before{margin-bottom:0}
-  [data-theme="lock-in"] .workout-table td.effort{grid-area:4 / 1 / auto / -1;padding-top:10px;border-top:1px solid var(--line)}
-  [data-theme="lock-in"] .workout-table td.log-load{grid-area:4 / 1 / auto / 3}
-  [data-theme="lock-in"] .workout-table td.log-reps{grid-area:4 / 3}
-  [data-theme="lock-in"] .workout-table td.log-note{grid-area:5 / 1 / auto / -1}
 }
 
 /* ---- Corners: eased like machined steel. Pixel art, dividers and the plates in the progress bar stay square. ---- */
 [data-theme="lock-in"]{--round-panel:8px;--round:6px;--round-tag:4px}
-[data-theme="lock-in"] :is(.top,.now-card,#day-picker,.rules,.workout-page-header,.workout-intro,.workout-log,.exercise-dialog,.audio-deck,.theme-picker){border-radius:var(--round-panel)}
+[data-theme="lock-in"] :is(.top,.now-card,#day-picker,.rules,.workout-page-header,.workout-intro,.exercise-dialog,.audio-deck,.theme-picker){border-radius:var(--round-panel)}
 /* The timeline's edge is a 5px ring around it, which adds to its own radius. */
 [data-theme="lock-in"] .timeline{border-radius:3px}
-[data-theme="lock-in"] :is(.text-button,.week-arrows button,#back-today,#week-days button,.done-toggle,.workout-overview,.workout-close,.class-book,.class-audio,.class-students,.audio-track,.audio-control,.student-input,.week-text-output,.workout-muscle-map,.exercise-preview,.exercise-detail-art,.students-table,.students-save-status,.theme-option,.next-row){border-radius:var(--round)}
+[data-theme="lock-in"] :is(.text-button,.week-arrows button,#back-today,#week-days button,.done-toggle,.workout-overview,.workout-close,.class-book,.class-audio,.class-students,.audio-track,.audio-control,.student-input,.week-text-output,.exercise-preview,.exercise-detail-art,.students-table,.students-save-status,.theme-option,.next-row){border-radius:var(--round)}
 [data-theme="lock-in"] :is(.next-chip,.workout-table .change,.toggle-icon,.theme-swatch,.now-progress,.audio-seek,.audio-thumb){border-radius:var(--round-tag)}
 [data-theme="lock-in"] .item.is-current b::after{border-radius:var(--round-tag)}
 [data-theme="lock-in"] :is(.rules summary,.exercise-dialog-header){border-radius:5px}
 [data-theme="lock-in"] .status-dot{border-radius:50%}
-[data-theme="lock-in"] #week-days button.is-today::after{border-radius:2px}
+[data-theme="lock-in"] :is(#week-days,.workout-days) button.is-today::after{border-radius:2px}
 @media (min-width:961px){[data-theme="lock-in"] .workout-table{overflow:hidden;border-radius:var(--round-panel)}}
 @media (max-width:960px){[data-theme="lock-in"] .workout-table tbody tr{border-radius:var(--round-panel)}}
 @media (max-width:560px){[data-theme="lock-in"] #week-days{gap:4px}}

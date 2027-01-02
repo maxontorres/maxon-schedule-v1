@@ -5,7 +5,7 @@ A personal daily schedule for the browser and Android. It is a SvelteKit app in 
 ## What it does
 
 - **Schedule**: a Now card with the time left and what is next, and a list for each day. Change the week with the arrows or the ← → keys, and change the day with the day buttons or a swipe.
-- **Workouts**: dated gym plans, with Mark done, Easy and Moderate buttons and a log for each session. The app suggests a heavier weight after one Easy, or two Moderates in a row at the same weight.
+- **Workouts**: dated gym plans, with Mark done, Easy and Moderate buttons, and an Edit weights button. The app suggests a heavier weight after one Easy, or two Moderates in a row at the same weight.
 - **Classes**: terms, final exams, lessons, books with audio, student lists and scores.
 - **Daily check**: screens off last night. If you turn it on, the top bar counts your days without alcohol.
 - **Body weight and drinks**: logged in Settings for any day, and included in the weekly fitness report.

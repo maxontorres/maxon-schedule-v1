@@ -8,7 +8,7 @@ import { buildFitnessReport, buildRoutineText, buildWeekText } from './reports.t
 import { activeCourses, activityLabel, allActivities, durationLabel, formatExamDate, formatScheduleTime, getScheduleState, holidayName, scheduleDayLabel, shownOnDate, visibleCourses } from './schedule.ts';
 import { toRoutine, v1Json } from './v1-fixture.ts';
 import { activityErrors, courseErrors, planErrors, planOverlap } from './validate.ts';
-import { formatLoad, hasGymLog, nextTargetText, parseLoad, progressExercise, progressWorkout, raiseLoad, selectWorkout, stepsFor, stepText, trainingDone, workoutForDate } from './workouts.ts';
+import { formatLoad, hasGymLog, nextTargetText, parseLoad, progressExercise, progressWorkout, raiseLoad, selectWorkout, stepsFor, stepText, totalWeightText, trainingDone, workoutForDate } from './workouts.ts';
 
 const zone = 'Asia/Vientiane';
 const routine = toRoutine(v1Json()), activities = allActivities(routine);
@@ -169,7 +169,7 @@ describe('workouts', () => {
 		const friday = workoutForDate(gym, '2027-01-08').workout!.exercises;
 		const legCurl = friday.find((exercise) => !exercise.load)!, body = friday.find((exercise) => exercise.load === 'Bodyweight')!;
 		const log: Log = { '2027-01-08': { exercises: { [legCurl.name]: { reps: 'Done', effort: 'easy' }, [body.name]: { load: 'Bodyweight', reps: 'Done', effort: 'easy' } } } };
-		expect(nextTargetText(gym, '2027-01-08', legCurl.name, { reps: 'Done' }, log)).toBe('Tap Edit log to add the weight you used.');
+		expect(nextTargetText(gym, '2027-01-08', legCurl.name, { reps: 'Done' }, log)).toBe('Tap Edit weights to add what you used.');
 		expect(nextTargetText(gym, '2027-01-08', body.name, { reps: 'Done' }, log)).toBe('Next time: same target.');
 		expect(progressExercise(gym, '2027-01-15', legCurl, { '2027-01-08': { exercises: { [legCurl.name]: done('30 kg', 'easy') } } }, {})).toMatchObject({ load: '30 kg', increase: { value: 30 } });
 	});
@@ -269,4 +269,10 @@ test('a training day that only a plan has is still selected', () => {
 	const workout = { muscleGroup: 'Legs', exercises: [{ name: 'Squat' }] };
 	const gym = { workouts: {}, workoutPlans: [{ id: 'p', title: 'P', startDate: '2027-01-04', workouts: { wednesday: workout } }] } as unknown as Activity;
 	expect(selectWorkout(gym, '2027-01-04')).toMatchObject({ date: '2027-01-06', status: 'dated', today: false });
+});
+
+test('the EZ-bar total counts both sides and the estimated bar', () => {
+	expect(totalWeightText('EZ-Bar Biceps Curl', '12.5 kg/side')).toBe('Total weight: about 35 kg (2 × 12.5 kg + bar, estimated at 10 kg).');
+	expect(totalWeightText('EZ-Bar Biceps Curl', undefined)).toBe('');
+	expect(totalWeightText('Hammer Curl', '10 kg/hand')).toBe('');
 });

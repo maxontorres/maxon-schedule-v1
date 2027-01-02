@@ -13,7 +13,6 @@ vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => native.
 import WeekTextDialog from '#lib/components/WeekTextDialog.svelte';
 import { clock, openWeekText, weekText } from '#lib/ui.svelte.ts';
 import Page from './[date]/+page.svelte';
-import { drafts } from './drafts.svelte.ts';
 import { load } from './[date]/+page.ts';
 
 let app: ReturnType<typeof mount> | undefined;
@@ -34,7 +33,6 @@ beforeEach(() => {
 	vi.useFakeTimers({ toFake: ['Date'], now: new Date('2030-01-14T12:00:00Z') });
 	clock.tick();
 	store.log = {}; store.targets = {}; failing.value = false; native.value = false;
-	for (const key of Object.keys(drafts)) delete drafts[key];
 	goto.mockClear();
 });
 afterEach(() => { if (app) void unmount(app); app = undefined; document.body.innerHTML = ''; vi.useRealTimers(); });
@@ -42,7 +40,9 @@ afterEach(() => { if (app) void unmount(app); app = undefined; document.body.inn
 test('shows the session, its totals and one button per training day', () => {
 	open('2030-01-14');
 	expect($('#workout-title').textContent).toBe('Monday workout');
-	expect($('#workout-total').textContent).toBe('2 exercises · 5 working sets');
+	expect([...document.querySelectorAll('#workout-total li')].map((item) => item.textContent)).toEqual(['2 exercises', '5 working sets']);
+	expect($('.workout-muscles').textContent).toBe('Shoulders, biceps, triceps, forearms');
+	expect($('#workout-plan-status').textContent).toBe('Test plan · from Jan 7');
 	expect($('#workout-muscle img').getAttribute('src')).toBe('/icons/muscles-arms.png');
 	expect($('#workout-notes').textContent).toContain('Warm-up: 5 minutes');
 	expect([...document.querySelectorAll('#workout-head th')].map((cell) => cell.textContent)).toEqual(['#', 'Image', 'Exercise', 'Load', 'Sets × reps', 'How was it?']);
@@ -51,13 +51,46 @@ test('shows the session, its totals and one button per training day', () => {
 	expect(goto).toHaveBeenCalledWith('/workout/2030-01-16', { replace: true, reset: false });
 });
 
+test('the summary counts finished exercises, and only once the day has come', () => {
+	open('2030-01-14');
+	expect($('.workout-page-header .workout-progress p').textContent).toBe('0 of 2 done');
+	click(label('Hammer Curl: done'));
+	expect($('.workout-page-header .workout-progress p').textContent).toBe('1 of 2 done');
+	expect([...document.querySelectorAll('.workout-page-header .workout-progress-bar span')].map((part) => part.classList.contains('is-done'))).toEqual([true, false]);
+	click(label('Test Carry: done'));
+	expect($('.workout-page-header .workout-progress p').textContent).toBe('All done');
+	open('2030-01-16');
+	expect(document.querySelector('.workout-progress')).toBeNull();
+});
+
+test('the arrows change week and the week number follows', () => {
+	open('2030-01-14');
+	expect($('#workout-week-number').textContent).toBe('Week 3');
+	click(label('Previous week'));
+	expect(goto).toHaveBeenLastCalledWith('/workout/2030-01-07', { replace: true, reset: false });
+	click(label('Next week'));
+	expect(goto).toHaveBeenLastCalledWith('/workout/2030-01-21', { replace: true, reset: false });
+	open('2030-01-21');
+	expect($('#workout-week-number').textContent).toBe('Week 4');
+});
+
+test('another week offers a way back, and today is marked', () => {
+	open('2030-01-16');
+	expect(document.querySelector('#workout-this-week')).toBeNull();
+	expect([...document.querySelectorAll('#workout-days .is-today')].map((item) => item.getAttribute('aria-label'))).toEqual(['Monday, Jan 14, today']);
+	open('2030-01-23');
+	expect(document.querySelector('#workout-days .is-today')).toBeNull();
+	click(button('Back to this week'));
+	expect(goto).toHaveBeenLastCalledWith('/workout/2030-01-14', { replace: true, reset: false });
+	expect(document.activeElement).toBe($('#workout-title'));
+});
+
 test('marking saves the target, toggles and keeps focus', () => {
 	open('2030-01-14');
 	click(label('Hammer Curl: Easy'));
 	expect(store.log['2030-01-14'].exercises).toEqual({ 'Hammer Curl': { load: '10 kg/hand', reps: '3 × 8', effort: 'easy' } });
 	expect(document.activeElement).toBe(label('Hammer Curl: Easy'));
 	expect($('.effort-next').textContent).toBe('Next time: time to increase. Try 12 kg/hand.');
-	expect($('#workout-log-status').textContent).toBe('1 of 2 exercises done. Saved. 1 session logged in total.');
 	click(label('Hammer Curl: done'));
 	expect(store.log['2030-01-14'].exercises).toEqual({});
 	failing.value = true;
@@ -85,55 +118,45 @@ test('time to increase takes a step or a custom weight', () => {
 	expect(store.log['2030-01-14'].exercises?.['Hammer Curl'].load).toBe('12.5 kg/hand');
 });
 
-test('a draft survives a sync, a tap, another day and leaving the page', async () => {
+test('Edit weights changes, adds and resets weights, and nothing is editable before', () => {
+	const save = () => { $('#workout-weights').dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true })); flushSync(); };
+	const curl = 'Hammer Curl: weight in kg/hand', carry = 'Test Carry: weight in kg';
 	open('2030-01-14');
-	click(button('Log this session'));
-	type(label('Hammer Curl: Done: load'), '9 kg/hand');
-	type(label('Session note'), 'Tired');
-	await tick();
-	refresh(); flushSync();
-	click($('.exercise-preview'));
-	expect($<HTMLDialogElement>('#exercise-dialog').open).toBe(true);
-	expect(label('Hammer Curl: Done: load').value).toBe('9 kg/hand');
-	open('2030-01-16');
-	expect(document.querySelector('td.log-load')).toBeNull();
-	open('2030-01-14');
-	expect(label('Hammer Curl: Done: load').value).toBe('9 kg/hand');
-	failing.value = true;
-	click(button('Save log'));
-	expect($('#workout-log-status').classList.contains('is-error')).toBe(true);
-	expect(label('Session note').value).toBe('Tired');
-	failing.value = false;
-	click(button('Save log'));
-	await tick(); flushSync();
-	expect(store.log['2030-01-14']).toEqual({ note: 'Tired', exercises: { 'Hammer Curl': { load: '9 kg/hand', reps: '3 × 8' }, 'Test Carry': { reps: '2 × 20' } } });
-	expect($('#workout-log-status').textContent).toBe('Saved.');
-	await vi.waitFor(() => expect(document.activeElement).toBe(button('Edit log')));
-	click(button('Edit log'));
+	expect(document.querySelector('td.load :is(input, button)')).toBeNull();
+	click(button('Edit weights'));
+	type(label(curl), '11');
 	click(button('Cancel'));
-	await tick();
-	expect(button('Edit log')).toBeTruthy();
-});
-
-test('saving keeps ratings and entries that are not in the plan, and empty fields remove the log', async () => {
-	store.log = { '2030-01-14': { exercises: { 'Hammer Curl': { load: '10 kg/hand', effort: 'moderate' }, 'Old Move': { reps: '10' } } } };
-	open('2030-01-14');
-	click(button('Edit log'));
-	click(button('Save log'));
-	expect(store.log['2030-01-14'].exercises).toEqual({ 'Old Move': { reps: '10' }, 'Hammer Curl': { load: '10 kg/hand', effort: 'moderate' } });
-	store.log = {}; flushSync();
-	click(button('Log this session'));
-	document.querySelectorAll<HTMLInputElement>('#workout-exercises input').forEach((box) => type(box, ''));
-	await tick();
-	click(button('Save log'));
-	expect($('#workout-log-status').textContent).toBe("Every field was empty, so this session's log was removed.");
+	expect(document.querySelector('td.load input')).toBeNull();
+	click(button('Edit weights'));
+	expect(label(curl).value).toBe('10');
+	type(label(curl), 'heavy');
+	save();
+	expect($('#workout-weights .effort-error').textContent).toBe('Hammer Curl: enter a weight, for example 12.5.');
+	type(label(curl), '12,5');
+	type(label(carry), '20');
+	failing.value = true;
+	save();
+	expect($('#workout-weights .effort-error').textContent).toContain('Could not save');
+	failing.value = false;
+	save();
+	expect(store.targets['2030-01-14']).toEqual({ 'Hammer Curl': '12.5 kg/hand', 'Test Carry': '20 kg' });
+	expect([...document.querySelectorAll('td.load .value')].map((cell) => cell.textContent)).toEqual(['12.5 kg/hand', '20 kg']);
+	expect(document.activeElement).toBe(button('Edit weights'));
+	click(label('Hammer Curl: done'));
+	click(button('Edit weights'));
+	type(label(curl), '14');
+	save();
+	expect(store.log['2030-01-14'].exercises?.['Hammer Curl']).toEqual({ load: '14 kg/hand', reps: '3 × 8' });
+	click(button('Edit weights'));
+	type(label(curl), '');
+	save();
+	expect(store.targets['2030-01-14']).toEqual({ 'Test Carry': '20 kg' });
+	expect(store.log['2030-01-14'].exercises?.['Hammer Curl'].load).toBe('10 kg/hand');
 });
 
 test('future sessions are switched off, and bad dates go home', () => {
 	open('2030-01-16');
 	expect(label('Test Squat: done').disabled).toBe(true);
-	expect(button('Log this session').disabled).toBe(true);
-	expect($('#workout-log-status').textContent).toBe('This session is on Jan 16, 2030. You can log it on the day. 0 sessions logged in total.');
 	expect(() => load({ params: { date: '2030-02-31' } } as never)).toThrow(expect.objectContaining({ location: '/' }));
 	expect(() => load({ params: { date: '2030-02-28' } } as never)).not.toThrow();
 });

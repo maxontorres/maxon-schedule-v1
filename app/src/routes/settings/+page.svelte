@@ -2,7 +2,6 @@
 	import { auth } from '#lib/data/auth.svelte.ts';
 	import { store } from '#lib/data/store.svelte.ts';
 	import NotificationSettings from '#lib/native/NotificationSettings.svelte';
-	import { drafts } from '../workout/drafts.svelte.ts';
 	import AlcoholSection from './AlcoholSection.svelte';
 	import BackupSection from './BackupSection.svelte';
 	import BooksSection from './BooksSection.svelte';
@@ -29,7 +28,6 @@
 		if (!force && store.sync.pending) { leaving = true; return; }
 		// First, so nothing private is left if the app is closed while signing out.
 		store.clear();
-		for (const date of Object.keys(drafts)) delete drafts[date];
 		await auth.signOut();
 	}
 </script>

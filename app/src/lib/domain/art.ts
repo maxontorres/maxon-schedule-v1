@@ -20,7 +20,7 @@ export const activityArt: Partial<Record<string, ActivityArt>> = {
 	snack: {src: "/icons/almonds-snack.png"},
 	book: {src: "/icons/teaching-avatar.png", kingdom: "/icons/kingdom/teaching.png", lockIn: "/icons/lock-in/teaching.png"},
 	dinner: {src: "/icons/dinner-meal.png"},
-	moon: {src: "/icons/sleep-avatar.png"}
+	moon: {src: "/icons/sleep-avatar.png", lockIn: "/icons/lock-in/sleep.png"}
 };
 
 // Theme art for activities drawn with a sprite icon, which have no activityArt entry.
@@ -43,10 +43,23 @@ export function lockInFallbackArt(activityId: string | undefined, icon: string):
 }
 
 export const muscleGroupArt: Partial<Record<string, ExerciseArt>> = {
-	flex: {src: "/icons/muscles-arms.png", alt: "Front and back views with biceps, triceps and forearms highlighted in red"},
+	flex: {src: "/icons/muscles-arms.png", alt: "Front and back views with biceps, triceps, forearms and shoulders highlighted in red"},
 	squat: {src: "/icons/muscles-legs-core.png", alt: "Front and back views with abdominal muscles, quadriceps, hamstrings, glutes, calves and lower back highlighted in red"},
 	press: {src: "/icons/muscles-chest-shoulders.png", alt: "Front and back views with chest, shoulders and triceps highlighted in red"},
-	pulldown: {src: "/icons/muscles-back-biceps.png", alt: "Front and back views with back, rear shoulders, biceps and forearms highlighted in red"}
+	pulldown: {src: "/icons/muscles-back-biceps.png", alt: "Front and back views with back, rear shoulders, biceps, forearms and hamstrings highlighted in red"}
+};
+
+// The red muscles by name, shown beside the map.
+export const muscleNames: Partial<Record<string, string>> = {
+	flex: "Shoulders, biceps, triceps, forearms",
+	squat: "Quads, hamstrings, glutes, calves, abs, lower back",
+	press: "Chest, shoulders, triceps",
+	pulldown: "Back, rear shoulders, biceps, forearms, hamstrings"
+};
+
+// Backrest angle in degrees from the floor, for exercises where the bench setting matters.
+export const benchAngles: Partial<Record<string, number>> = {
+	"Alternating Incline Dumbbell Curl": 60
 };
 
 export const exerciseArt: Partial<Record<string, ExerciseArt>> = {
@@ -55,8 +68,9 @@ export const exerciseArt: Partial<Record<string, ExerciseArt>> = {
 		alt: "Avatar seated with feet braced, rowing a low cable handle toward his abdomen"
 	},
 	"Chest-Supported Dumbbell Row": {
-		src: "/icons/chest-supported-dumbbell-row.png",
-		alt: "Avatar with chest supported on an incline bench, rowing two dumbbells toward his ribs"
+		src: "/icons/chest-supported-dumbbell-row.gif",
+		still: "/icons/chest-supported-dumbbell-row.png",
+		alt: "Avatar lying chest-down on an incline bench, rowing two dumbbells with palms facing inward and lowering them under control"
 	},
 	"Rear Delt Fly": {
 		src: "/icons/rear-delt-fly.png",

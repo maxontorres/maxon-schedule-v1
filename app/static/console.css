@@ -317,27 +317,49 @@ time,#now-time,#week-days strong{font-variant-numeric:tabular-nums}
 .week-text-filter[hidden]{display:none}
 .week-text-filter input{width:20px;height:20px}
 .workout-close{min-height:44px;padding:0 16px;font-size:16px}
-.workout-intro{padding:28px 24px 24px;margin-top:16px;background:var(--face);box-shadow:var(--raised)}
+.workout-intro{padding:20px 24px;margin-top:16px;background:var(--face);box-shadow:var(--raised)}
 .workout-eyebrow{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin-bottom:8px}
 .workout-page h1{font-size:clamp(28px,4vw,44px);line-height:1.15;overflow-wrap:anywhere}
 .workout-intro label{display:block;font-size:15px;font-weight:700;margin-top:24px;margin-bottom:6px}
-.workout-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px;max-width:480px;margin:14px 0 4px}
-.workout-days .text-button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:54px;padding:6px 2px}
+.workout-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
+.workout-week{align-items:center}
+.workout-week p{flex:1;min-width:88px;margin:0;font-size:18px;font-weight:700;text-align:center}
+.week-arrows .workout-this-week{width:auto;margin-right:12px;padding:0 16px;font-size:15px;white-space:nowrap}
+.workout-days{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin:16px 0}
+.workout-days .text-button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:4px 2px}
 .workout-days span{font-size:13px}
 .workout-days strong{font-size:16px;white-space:nowrap}
 .workout-days .text-button[aria-pressed="true"]{background:var(--select);color:var(--select-ink);box-shadow:var(--pressed)}
-.workout-plan-status{margin-top:20px;font-weight:700;line-height:1.5}
-.workout-notes{margin-top:12px;max-width:80ch;font-size:15px;color:var(--muted);line-height:1.6}
+/* A bar marks today, also while another day is selected. */
+.workout-days .is-today{position:relative}
+.workout-days .is-today::after{content:"";position:absolute;inset:auto 8px 4px;height:3px;background:var(--select)}
+.workout-days .is-today[aria-pressed="true"]::after{background:var(--select-ink)}
+.workout-plan-status{margin-top:16px;font-size:14px;color:var(--muted);line-height:1.4}
+.workout-notes{margin-top:16px;max-width:80ch;font-size:15px;color:var(--muted);line-height:1.6}
 .workout-notes p+p{margin-top:6px}
-#workout-muscle{display:flex;align-items:center;gap:12px;margin-top:20px;margin-bottom:12px;font-size:clamp(20px,2.5vw,28px);line-height:1.3}
+.workout-summary{display:flex;align-items:center;gap:16px}
+.workout-summary>div{flex:1;min-width:0}
+.workout-muscles{font-size:17px;line-height:1.4}
+.workout-stats{display:flex;flex-wrap:wrap;gap:12px 32px;margin:20px 0 0;padding:0;list-style:none}
+.workout-stats strong{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.workout-stats span{font-size:14px;color:var(--muted)}
+.workout-progress{max-width:480px;margin-top:20px}
+.workout-progress p{margin-bottom:6px;font-size:15px;font-weight:700}
+.workout-page-header .workout-progress{display:none}
+.workout-progress-bar{display:flex;gap:3px;height:16px;padding:3px;background:var(--field);box-shadow:var(--sunken)}
+.workout-progress-bar span{flex:1}
+.workout-progress-bar .is-done{background:var(--select)}
+.workout-summary h2{font-size:clamp(20px,2.5vw,26px);line-height:1.2;margin-bottom:4px}
 #workout-muscle .icon{flex:none;width:48px;height:48px}
-#workout-muscle .workout-muscle-map{width:128px;height:128px;background:var(--field);box-shadow:var(--sunken)}
+#workout-muscle .workout-muscle-map{width:min(384px,50%);height:auto;aspect-ratio:1;background:none;box-shadow:none}
+.workout-summary:has(.workout-muscle-map){gap:24px}
+.workout-summary:has(.workout-muscle-map) h2{font-size:clamp(26px,3.4vw,38px);margin-bottom:8px}
 .workout-session{margin-top:20px}
 .workout-table{padding:2px;background:var(--field);box-shadow:var(--sunken)}
 .workout-table[hidden]{display:none}
 .workout-table table{width:100%;border-collapse:collapse;font-size:18px;line-height:1.5}
 .workout-table th{padding:14px 16px;background:var(--face);box-shadow:var(--raised);font-size:15px;font-weight:700;text-align:left;white-space:nowrap}
-.workout-table td{padding:24px 16px;vertical-align:top;border-bottom:1px solid #d0d0d0}
+.workout-table td{padding:14px 16px;vertical-align:middle;border-bottom:1px solid #d0d0d0}
 .workout-table tbody tr:last-child td{border-bottom:0}
 .workout-table tbody tr:nth-child(even){background:#f0f0f0}
 .workout-table .num{width:1%;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
@@ -346,12 +368,13 @@ time,#now-time,#week-days strong{font-variant-numeric:tabular-nums}
 .workout-table td.name strong{display:block;font-size:20px;line-height:1.35}
 .workout-table .tip{display:block;margin-top:10px;color:var(--muted);font-size:16px;line-height:1.6;max-width:58ch}
 .workout-table td.load,.workout-table td.sets,.workout-table td.rest{font-weight:700;min-width:110px}
+.workout-table td.load{min-width:152px}
 .workout-table .change{display:block;width:max-content;margin-top:8px;padding:2px 6px;background:#008000;color:#fff;font-size:13px;font-weight:700}
 .exercise-preview{display:block;width:104px;padding:4px;border:0;background:transparent;cursor:zoom-in}
 .exercise-preview picture{display:block}
 .exercise-preview:hover{background:#dceaea;box-shadow:var(--sunken)}
 .exercise-preview:focus-visible{outline:2px solid var(--select);outline-offset:2px}
-.exercise-illustration{display:block;width:100%;height:168px;object-fit:contain;image-rendering:pixelated}
+.exercise-illustration{display:block;width:100%;height:120px;object-fit:contain;image-rendering:pixelated}
 .exercise-dialog{width:min(880px,calc(100% - 24px));max-height:90dvh;padding:3px;background:var(--face);border:0;border-radius:0;box-shadow:var(--raised);color:var(--ink)}
 .exercise-dialog::backdrop{background:#0009}
 .exercise-dialog-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 8px 6px 16px;background:var(--title);color:white}
@@ -364,22 +387,28 @@ time,#now-time,#week-days strong{font-variant-numeric:tabular-nums}
 .exercise-detail-info dt{font-size:14px;color:var(--muted)}
 .exercise-detail-info dd{font-size:22px;font-weight:700;margin:6px 0 0;overflow-wrap:anywhere}
 .exercise-detail-info h3{font-size:18px;margin-bottom:8px}
-#exercise-detail-tip{font-size:18px;line-height:1.6}
+#exercise-detail-tip,#exercise-detail-total{font-size:18px;line-height:1.6}
+.bench-angle{display:flex;align-items:center;gap:12px;margin-top:10px;color:var(--muted);font-size:16px;line-height:1.5}
+.bench-angle svg{flex:none;fill:none;stroke:currentColor;stroke-width:1.5}
+.bench-angle .bench-angle-guide{stroke-dasharray:4 4}
+.bench-angle .bench-angle-bench{stroke:var(--ink);stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.bench-angle text{fill:var(--ink);stroke:none;font-size:15px;font-weight:700}
 @media(max-width:600px){
   .exercise-detail-body{grid-template-columns:minmax(0,1fr);padding:16px;gap:20px}
   .exercise-detail-art img{height:320px;max-height:45dvh}
   .exercise-dialog-header h2{font-size:18px}
 }
-.workout-total{font-size:16px;color:var(--muted)}
-.workout-log{margin-top:20px;padding:20px 24px;background:var(--face);box-shadow:var(--raised)}
-.workout-log[hidden]{display:none}
-.workout-log h2{font-size:20px;margin-bottom:10px}
-.workout-log .students-save-status{font-size:15px}
-.workout-log-note p{max-width:80ch;font-size:16px;line-height:1.6;margin-bottom:12px}
-.workout-log-note .student-input{max-width:640px}
 .workout-table td.effort{min-width:250px}
 .effort-title{display:none}
 .last-load{display:block;margin-top:6px;font-size:14px;font-weight:400;color:var(--muted)}
+.workout-tools{display:flex;justify-content:flex-end;margin-bottom:12px}
+.load-input{display:flex;align-items:center;gap:4px;max-width:180px;font-size:14px;white-space:nowrap}
+.load-input .student-input{flex:1;width:0;min-width:0;min-height:44px;padding:0 6px;font-size:18px}
+/* Save stays in reach at the bottom of the screen while the weights are edited. */
+.workout-weights{position:sticky;bottom:0;z-index:5;margin-top:12px;padding:10px 10px max(10px,env(safe-area-inset-bottom));background:var(--face);color:var(--ink);box-shadow:var(--raised)}
+.workout-weights .effort-error{margin:0 0 8px}
+#workout-page #workout-weights .text-button{display:block;width:100%;max-width:480px;min-height:48px;margin:0 auto;background:var(--select);color:var(--select-ink);font-weight:700}
+#workout-page #workout-weights .text-button:hover{background:var(--select);color:var(--select-ink)}
 .increase{margin-bottom:14px;padding:10px;background:var(--face);color:var(--ink);box-shadow:var(--raised);font-size:15px;line-height:1.5}
 .increase-title{display:block;font-size:17px}
 .increase p{margin:2px 0 8px}
@@ -396,41 +425,41 @@ time,#now-time,#week-days strong{font-variant-numeric:tabular-nums}
 .effort-buttons .effort-done{grid-column:1 / -1}
 .effort-buttons .text-button[aria-pressed="true"]{background:var(--select);color:var(--select-ink);box-shadow:var(--pressed);font-weight:700}
 .workout-table .done{margin-top:10px;font-weight:700}
-@media(min-width:961px) and (max-width:1180px){.workout-table td,.workout-table th{padding-left:8px;padding-right:8px}.workout-table td.name{min-width:120px}.workout-table td.effort{min-width:220px}.workout-table td:is(.load,.sets,.rest){min-width:80px}}
+@media(min-width:961px) and (max-width:1180px){.workout-table td,.workout-table th{padding-left:8px;padding-right:8px}.workout-table td.name{min-width:120px}.workout-table td.effort{min-width:220px}.workout-table td:is(.sets,.rest){min-width:80px}.workout-table td.load{min-width:132px}}
 .effort-next,.effort-error{display:block;margin-top:6px;font-size:15px;line-height:1.5}
 .effort-error{color:var(--holiday,#a00000);font-weight:700}
-.workout-table td.log-load,.workout-table td.log-reps,.workout-table td.log-note{min-width:120px;padding-top:18px}
 .workout-empty{color:var(--muted)}
-/* Only the Lock In theme folds the session notes and shows the duration beside the total. */
-.workout-duration,.workout-more>summary{display:none}
+/* Only the Lock In theme folds the session notes. */
+.workout-more>summary{display:none}
 
 @media(max-width:960px){
   .workout-page{padding:8px 12px max(32px,env(safe-area-inset-bottom))}
   .workout-page-header>span{display:none}
-  .workout-intro{padding:24px 16px}
+  /* The header is sticky, so progress stays in view while scrolling through the exercises. */
+  .workout-summary .workout-progress{display:none}
+  .workout-page-header .workout-progress{display:block;flex:1;min-width:0;max-width:320px;margin:0;padding-right:4px}
+  .workout-page-header .workout-progress p{margin-bottom:4px;font-size:14px;line-height:1.2;text-align:right}
+  .workout-intro{padding:16px}
   .workout-table{padding:0;background:none;box-shadow:none}
   .workout-table table,.workout-table tbody{display:block}
   .workout-table thead{display:none}
-  .workout-table tbody tr{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px 6px;padding:22px 16px;background:var(--field);box-shadow:var(--sunken);margin-bottom:16px}
-  .workout-table td{padding:0;border:0;min-width:0}
-  .workout-table td.num{grid-row:1;grid-column:1;width:auto;text-align:left}
-  .workout-table td.illustration{grid-row:1;grid-column:2 / 5;width:auto}
+  .workout-table tbody tr{display:grid;grid-template-columns:92px minmax(0,5fr) minmax(0,4fr);grid-template-rows:auto auto 1fr;gap:10px 12px;margin-bottom:12px;padding:16px;background:var(--field);box-shadow:var(--sunken)}
+  .workout-table td{padding:0;border:0;min-width:0;vertical-align:top}
+  .workout-table td.num{grid-area:1 / 1;z-index:1;justify-self:start;align-self:start;width:auto;pointer-events:none}
+  .workout-table td.illustration{grid-area:1 / 1 / span 3 / auto;width:auto;padding-top:16px}
   .exercise-preview{width:100%;padding:0}
-  .exercise-illustration{width:100%;height:128px}
-  .workout-table td.name{grid-row:1;grid-column:5 / -1;width:auto}
-  .workout-table td.load,.workout-table td.sets,.workout-table td.rest{grid-row:2;min-width:0;overflow-wrap:anywhere;font-size:17px}
-  .workout-table td.load{grid-column:2 / 6}
-  .workout-table td.sets{grid-column:6 / 10}
-  .workout-table td.rest{grid-column:10 / -1}
-  .workout-table td.transition{grid-row:3;grid-column:2 / -1;font-size:16px;font-weight:700;min-width:0}
+  .exercise-illustration{width:100%;height:124px}
+  .workout-table td.name{grid-area:1 / 2 / auto / -1;width:auto}
+  .workout-table td:is(.load,.sets,.rest){min-width:0;overflow-wrap:anywhere;font-size:18px}
+  .workout-table td.load{grid-area:2 / 2}
+  .workout-table td.sets{grid-area:2 / 3}
+  .workout-table td.rest{grid-area:3 / 2}
+  .workout-table td.transition{grid-area:3 / 3;font-weight:700}
+  .workout-table td:is(.rest,.transition){font-size:16px}
   .effort-title{display:block;margin:0 0 6px;font-size:13px;font-weight:400;color:var(--muted)}
-  .workout-table td.effort{grid-row:4;grid-column:1 / -1;font-size:17px;min-width:0}
-  .workout-table td.log-load,.workout-table td.log-reps,.workout-table td.log-note{grid-row:4;min-width:0;padding:0}
-  .workout-table td.log-load{grid-column:2 / 7}
-  .workout-table td.log-reps{grid-column:7 / -1}
-  .workout-table td.log-note{grid-row:5;grid-column:2 / -1}
-  .workout-log{padding:20px 16px}
-  .workout-table td[data-label]::before{content:attr(data-label);display:block;font-size:13px;font-weight:400;color:var(--muted);margin-bottom:6px}
+  .workout-table td.effort{grid-area:4 / 1 / auto / -1;padding-top:12px;border-top:1px solid var(--line);font-size:17px;min-width:0}
+  .workout-table .student-input{min-width:0}
+  .workout-table td[data-label]::before{content:attr(data-label);display:block;font-size:13px;font-weight:400;color:var(--muted)}
 }
 
 /* Phones */
@@ -439,7 +468,19 @@ time,#now-time,#week-days strong{font-variant-numeric:tabular-nums}
   .students-table :is(thead,tbody) th.student{width:152px;min-width:152px;max-width:152px;padding-left:10px;padding-right:6px;font-size:13px;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
   .students-table thead th.activity{min-width:112px;padding-left:8px;padding-right:8px;white-space:normal}
   .students-table th.student .student-input{min-width:0;padding-left:8px;padding-right:8px}
-  #workout-muscle .workout-muscle-map{width:96px;height:96px}
+  .workout-week{width:100%}
+  /* On phones it sits between the week number and the next arrow, so the arrows never move. */
+  .week-arrows .workout-this-week{order:1;margin:0;padding:0 10px}
+  #workout-next-week{order:2}
+  .workout-days{gap:6px;margin:8px 0 16px}
+  .workout-days .text-button{flex-direction:column;gap:0;min-height:54px}
+  .workout-summary:has(.workout-muscle-map){flex-direction:column;align-items:stretch;gap:12px}
+  #workout-muscle .workout-muscle-map{width:100%}
+  .workout-summary:has(.workout-muscle-map) h2{margin-bottom:4px}
+  .workout-muscles{font-size:16px}
+  .workout-stats{justify-content:space-between;gap:8px 12px;margin-top:14px}
+  .workout-stats strong{font-size:26px}
+  .workout-plan-status{margin-top:12px}
   .item{grid-template-columns:32px minmax(0,1fr);row-gap:1px}
   .item:has(.icon--art){grid-template-columns:48px minmax(0,1fr)}
   .item time{grid-column:2;grid-row:1;font-size:13px;padding:0}
