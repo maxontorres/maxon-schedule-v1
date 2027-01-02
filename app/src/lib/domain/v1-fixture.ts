@@ -4,7 +4,7 @@ import type { Activity, Course, Routine, Workouts, WorkoutPlan } from '#lib/type
 import { shiftDay, weekdays } from './dates.ts';
 
 type Json = any;
-export const v1File = (name: string) => readFileSync(new URL(`../../../../${name}`, import.meta.url), 'utf8');
+export const v1File = (name: string) => readFileSync(new URL(`../../../fixtures/v1/${name}`, import.meta.url), 'utf8');
 export function v1Json(): Json {
 	return {
 		...JSON.parse(v1File('schedule.json')),

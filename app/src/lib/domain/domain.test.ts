@@ -222,7 +222,7 @@ describe('texts', () => {
 });
 
 describe('art', () => {
-	test('every picture exists in version 1 and starts at the site root', () => {
+	test('every picture exists in static/ and starts at the site root', () => {
 		const maps = [activityArt, exerciseArt, muscleGroupArt].flatMap((map) => Object.values(map)).flatMap((art) => Object.values(art ?? {}));
 		const paths = maps.filter((value): value is string => typeof value === 'string' && /\.(png|gif)$/.test(value));
 		for (const icon of ['screens-off', 'finish', 'bag']) paths.push(kingdomFallbackArt('x', icon) ?? '', lockInFallbackArt('x', icon) ?? '');
@@ -230,7 +230,7 @@ describe('art', () => {
 		expect(paths.length).toBeGreaterThan(60);
 		for (const path of paths) {
 			expect(path).toMatch(/^\/icons\//);
-			expect(existsSync(new URL(`../../../..${path}`, import.meta.url)), path).toBe(true);
+			expect(existsSync(new URL(`../../../static${path}`, import.meta.url)), path).toBe(true);
 		}
 		expect(kingdomFallbackArt('activity-other', 'squat')).toBeUndefined();
 	});

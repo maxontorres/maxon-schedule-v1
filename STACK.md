@@ -1,6 +1,6 @@
 # Tech stack for the real app
 
-Decided December 30, 2026. Version 1 stays as it is until this replaces it.
+Decided December 30, 2026. The Svelte app in `app/` has replaced version 1, the plain HTML app, which is kept in git under the tag `v1-final`.
 
 | Part | Choice |
 |---|---|
@@ -12,7 +12,7 @@ Decided December 30, 2026. Version 1 stays as it is until this replaces it.
 
 ## Why Svelte
 
-- The current HTML, CSS and themes carry over with few changes.
+- The HTML, CSS and themes from version 1 carry over with few changes.
 - Less ceremony than React, and nothing here needs React.
 - SvelteKit sets the routing and structure.
 - Static output works with Capacitor.

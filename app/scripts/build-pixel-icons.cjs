@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// Builds the full-color pixel-art icons in icons/*.txt into <symbol>s inside index.html.
+// Builds the full-color pixel-art icons in art/icons/*.txt into <symbol>s inside src/lib/sprite.html.
 // Usage: node scripts/build-pixel-icons.cjs [--check]
 "use strict";
 const fs = require("fs");
 const path = require("path");
 
 const root = path.join(__dirname, "..");
-const iconsDir = path.join(root, "icons");
-const htmlPath = path.join(root, "index.html");
+const iconsDir = path.join(root, "art", "icons");
+const spritePath = path.join(root, "src", "lib", "sprite.html");
 const START = "<!-- pixel-icons:start -->";
 const END = "<!-- pixel-icons:end -->";
 const SIZE = 32;
@@ -50,15 +50,15 @@ function toSymbol({name, palette, grid}) {
 
 const files = fs.readdirSync(iconsDir).filter((f) => f.endsWith(".txt")).sort();
 const block = [START, ...files.map((f) => toSymbol(parseIcon(path.join(iconsDir, f)))), END].join("\n");
-const html = fs.readFileSync(htmlPath, "utf8");
+const html = fs.readFileSync(spritePath, "utf8");
 const start = html.indexOf(START), end = html.indexOf(END);
-if (start < 0 || end < start) throw new Error(`index.html needs ${START} and ${END} markers.`);
+if (start < 0 || end < start) throw new Error(`src/lib/sprite.html needs ${START} and ${END} markers.`);
 const next = html.slice(0, start) + block + html.slice(end + END.length);
 
 if (process.argv.includes("--check")) {
   if (next !== html) { console.error("Pixel icons are out of date. Run: node scripts/build-pixel-icons.cjs"); process.exit(1); }
   console.log("Pixel icons are up to date.");
 } else {
-  fs.writeFileSync(htmlPath, next);
-  console.log(`Built ${files.length} pixel icon(s) into index.html.`);
+  fs.writeFileSync(spritePath, next);
+  console.log(`Built ${files.length} pixel icon(s) into src/lib/sprite.html.`);
 }

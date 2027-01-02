@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { importV1 } from '../../src/lib/data/importV1.ts';
 import { freshUser } from './local.mjs';
 
-const schedule = JSON.parse(readFileSync(new URL('../../../schedule.json', import.meta.url), 'utf8'));
+const schedule = JSON.parse(readFileSync(new URL('../../fixtures/v1/schedule.json', import.meta.url), 'utf8'));
 const items = schedule.sections.flatMap((section) => section.items);
 const invented = ['Alba Finch', 'Bruno Hale', 'Cora Lind', 'Dario Penn', 'Edda Quill', 'Felix Rowe', 'Greta Stone', 'Hugo Vale'];
 const students = Object.fromEntries(items.flatMap((item) => item.classes ?? []).map((course, index) => [

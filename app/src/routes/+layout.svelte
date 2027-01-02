@@ -5,7 +5,7 @@
 	import WeekTextDialog from '#lib/components/WeekTextDialog.svelte';
 	import { auth } from '#lib/data/auth.svelte.ts';
 	import { store } from '#lib/data/store.svelte.ts';
-	import sprite from '#lib/generated/sprite.html?raw';
+	import sprite from '#lib/sprite.html?raw';
 	import { startNative } from '#lib/native/notifications.svelte.ts';
 	import type { LayoutProps } from './$types';
 	import { colorBrowserBar } from './settings/theme.ts';

@@ -16,15 +16,15 @@ Thumbs.db
 node_modules/
 *.log
 
-# Private locations (see places.example.js)
+# Private locations (see app/fixtures/v1/places.example.js)
 places.js
 
-# Private class rosters (see students.example.js)
+# Private class rosters (see app/fixtures/v1/students.example.js)
 students.js
 
-# Private class books (see books.example.js)
+# Private class books (see app/fixtures/v1/books.example.js)
 books/
 books.js
 
-# Private workout log (see workout-log.example.js)
+# Private workout log (see app/fixtures/v1/workout-log.example.js)
 workout-log.js

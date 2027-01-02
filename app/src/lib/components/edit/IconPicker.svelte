@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
 	import { activityArt } from '#lib/domain/art.ts';
-	import sprite from '#lib/generated/sprite.html?raw';
+	import sprite from '#lib/sprite.html?raw';
 
 	let { icon = $bindable(), color, activityId }: { icon: string; color: string; activityId?: string } = $props();
 	const icons = [...new Set([...Object.keys(activityArt), ...[...sprite.matchAll(/<symbol id="icon-([a-z-]+)"/g)].map((match) => match[1])])];

@@ -6,7 +6,7 @@ import { importV1, parseV1File, type V1Files, type V1Schedule } from './importV1
 import { rowKey } from './tables.ts';
 
 const user = '00000000-0000-4000-8000-000000000001';
-const schedule = JSON.parse(readFileSync('../schedule.json', 'utf8')) as V1Schedule;
+const schedule = JSON.parse(readFileSync('fixtures/v1/schedule.json', 'utf8')) as V1Schedule;
 const small: V1Schedule = {
 	timezone: 'Asia/Vientiane', timezoneLabel: 'Vientiane', maidDays: ['2027-01-04'], holidays: [{ date: '2027-01-01', name: 'New Year' }],
 	sections: [{ id: 'phase-day', title: 'Day', items: [
@@ -31,7 +31,7 @@ test('reads the private files as data, never as code', () => {
 	expect(parseV1File('\uFEFF{"sections": []}').part).toBe('schedule');
 	expect(parseV1File('/* list */ window.routinePlaces = [{"id": "gym", "name": "Gym"}]').part).toBe('places');
 	for (const text of ['window.routineStudents = {"a": alert(1)}', 'window.other = {}', '[]', 'window.routineBooks = {}', 'alert(1)', '{"sections": 1}']) expect(() => parseV1File(text)).toThrow();
-	for (const file of ['students', 'places', 'books', 'workout-log']) expect(() => parseV1File(readFileSync(`../${file}.example.js`, 'utf8'))).not.toThrow();
+	for (const file of ['students', 'places', 'books', 'workout-log']) expect(() => parseV1File(readFileSync(`fixtures/v1/${file}.example.js`, 'utf8'))).not.toThrow();
 });
 
 test('imports every part of version 1', () => {

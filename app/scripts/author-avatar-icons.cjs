@@ -21,7 +21,7 @@ function body({shirt=true,arms=true}={}){
 function avatar(opts){body(opts);head();}
 function dumbbell(x,y){rect(x,y+3,10,2,'h');box(x,y,3,8,'P');box(x+7,y,3,8,'P');}
 function cup(x,y){box(x,y,8,7,'W');rect(x+1,y+1,6,1,'B');box(x+7,y+1,4,4,'W');rect(x+8,y+2,2,2,'.');rect(x+2,y-4,1,2,'h');rect(x+5,y-3,1,2,'h');}
-function save(name,desc,draw){g=Array.from({length:32},()=>Array(32).fill('.'));draw();fs.writeFileSync(path.join(root,'icons',name+'.txt'),`# ${desc}. Avatar reference: main-avatar.png.\n`+Object.entries(palette).map(([k,v])=>`${k} = ${v}`).join('\n')+'\n\n'+g.map(r=>r.join('')).join('\n')+'\n');}
+function save(name,desc,draw){g=Array.from({length:32},()=>Array(32).fill('.'));draw();fs.writeFileSync(path.join(root,'art','icons',name+'.txt'),`# ${desc}. Avatar reference: main-avatar.png.\n`+Object.entries(palette).map(([k,v])=>`${k} = ${v}`).join('\n')+'\n\n'+g.map(r=>r.join('')).join('\n')+'\n');}
 save('wake','Shirtless morning stretch, closed eyes and yawn',()=>{
  body({shirt:false,arms:false});
  stamp(2,2,['.KKK..','KSSsK.','KSSsK.','.KSsK.','.KSsK.','.KSsK.','.KSsK.','..KSsK','..KSsK','..KSsK','..KSsK','..KSsK','..KSsK','...KSS','...KSS','....KS']);

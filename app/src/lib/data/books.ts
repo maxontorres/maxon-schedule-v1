@@ -14,7 +14,7 @@ export async function bookUrl(path: string): Promise<string> {
 	return data.signedUrl;
 }
 // Storage serves pages as plain text, so a web page book is fetched and opened from this app instead.
-// Its "../console.css" links point at version 1's files, which this app serves too.
+// Its "../console.css" links point at the files in static/.
 export async function pageUrl(path: string): Promise<string> {
 	const response = await fetch(await bookUrl(path));
 	if (!response.ok) throw new Error('Could not open this file. Check your connection.');

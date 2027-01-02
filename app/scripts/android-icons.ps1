@@ -1,6 +1,6 @@
-# Makes the launcher icons from version 1's icon-512.png. Run again only when that icon changes.
+# Makes the launcher icons from static/icon-512.png. Run again only when that icon changes.
 Add-Type -AssemblyName System.Drawing
-$source = [System.Drawing.Bitmap]::new((Resolve-Path "$PSScriptRoot/../../icon-512.png").Path)
+$source = [System.Drawing.Bitmap]::new((Resolve-Path "$PSScriptRoot/../static/icon-512.png").Path)
 $res = "$PSScriptRoot/../android/app/src/main/res"
 $back = $source.GetPixel(60, 60)
 
