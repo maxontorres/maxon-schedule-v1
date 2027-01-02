@@ -13,9 +13,11 @@ A personal daily schedule for the browser and Android. It is a SvelteKit app in 
 - **Sync**: changes are saved on the device first and sent when the server answers, so a loaded schedule still shows when the server cannot be reached.
 - **Notifications**: on Android only, when each activity starts.
 
-## Set up
+## Run on localhost
 
-You need Node.js 24 or later, Docker, and the [Supabase CLI](https://supabase.com/docs/guides/local-development). Run every command in this README from `app/`.
+### First time
+
+You need Node.js 24 or later, Docker, and the [Supabase CLI](https://supabase.com/docs/guides/local-development). Start Docker, and run every command in this README from `app/`.
 
 ```sh
 cd app
@@ -32,9 +34,33 @@ node supabase/tests/seed-demo.mjs
 npm run dev
 ```
 
-Sign in as `demo@example.com` with the password `demo-password-1`. The demo user exists only in the local Supabase, and running the script again resets it.
+Open <http://localhost:5173> and sign in as `demo@example.com` with the password `demo-password-1`. The demo user exists only in the local Supabase, and running the script again resets it.
 
 Public signups are off. To add another user, create it in Supabase Studio. A new account starts empty: fill it in Settings with **Import from version 1** or **Restore backup**.
+
+### Every other time
+
+Start Docker, then:
+
+```sh
+cd app
+supabase start
+npm run dev
+```
+
+Open <http://localhost:5173>. If that port is busy, the terminal shows the address to use instead. Press Ctrl+C to stop the app, and run `supabase stop` to stop the database. Its data is kept.
+
+After you pull changes, run `npm install` and `supabase migration up` to get new packages and database changes.
+
+### With the hosted database
+
+To use your real account on localhost, put the hosted Supabase address and publishable key in `.env.production`, then run:
+
+```sh
+npm run dev -- --mode production
+```
+
+This needs neither Docker nor the local Supabase. **Changes you make here are saved to your real data.**
 
 ## Commands
 
